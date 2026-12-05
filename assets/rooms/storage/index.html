@@ -102,17 +102,17 @@
     <header class="room-head">
       <span class="eyebrow">NIKKIFLIXS — OWNER ONLY</span>
       <h1>Storage Room</h1>
-      <p>The full copies live here. Everything stored in this room is also kept in the Drive folder below. <strong>Nothing in this room or that folder is ever deleted.</strong></p>
+      <p>Two folders. <strong>YouTube Uploads</strong> holds the edited versions ready to go up on YouTube — every film in there is already uncut in the theater. <strong>Nikkiflixs Originals</strong> holds the uncut master of every movie already up in the theater and on YouTube. <strong>Nothing in this room is ever deleted.</strong></p>
     </header>
 
-    <p class="folder-line">Drive folder: <a id="folderLink" href="https://drive.google.com/drive/folders/1FKuQJylZpKTR7blkS4nbeOCZsJT4OCcR" target="_blank" rel="noopener">THEATER MASTERS — DO NOT DELETE</a> — open the folder to see every stored file.</p>
+    <p class="folder-line">Drive folders: <a href="https://drive.google.com/drive/folders/1s2mvDhSwv2hUSMZto1mi-R6pI6tbuzwm" target="_blank" rel="noopener">YouTube Uploads</a> — edited versions ready to upload. <a href="https://drive.google.com/drive/folders/1LBmvcyCiVrDuNDsfoUguY2q5HR5HQHUH" target="_blank" rel="noopener">Nikkiflixs Originals</a> — the uncut masters.</p>
 
     <p class="folder-line"><label>Find a video: <input id="rowFilter" type="search" placeholder="Type part of a title" autocomplete="off" style="margin-left:8px;padding:8px 10px;border-radius:5px;border:1px solid var(--line);background:var(--input);color:var(--ink)" /></label></p>
 
     <div id="shelves"></div>
 
     <footer class="room-foot">
-      Locked room. Owner PIN only — a wrong PIN is rejected. To store a video here, add one row to the folder list in this page and put the file in the Drive folder above. The master handoff copy on the shelf is a snapshot — re-upload it whenever the master handoff file changes.
+      Locked room. Owner PIN only — a wrong PIN is rejected. How it works: every film goes uncut into the theater first. Then its edited version goes in YouTube Uploads until it is up on YouTube. Once it is on both, its uncut master goes in Nikkiflixs Originals. Uncut masters not on YouTube yet live in the Drive folder THEATER MASTERS — DO NOT DELETE. The master handoff copy is a snapshot — re-upload it whenever the master handoff file changes.
     </footer>
   </main>
 
@@ -168,121 +168,126 @@
     });
     lockBtn.addEventListener('click', function () { lockRoom(''); });
 
-    /* One folder of uncut videos + the master file. To add a video, copy
-       one row in the folder below and fill in name, file, size, kind, and
-       url (the Drive webViewLink for the file). */
+    /* Two folders + the master file.
+       YouTube Uploads: edited versions ready to upload straight to YouTube;
+       every film in here is already uncut in the Nikkiflixs theater.
+       Nikkiflixs Originals: the uncut master of every movie already up in
+       the theater AND on YouTube.
+       To add a video, copy one row in the right folder and fill in name,
+       file, size, kind, and url (the Drive webViewLink for the file). */
     var SHELVES = [
-      { title: 'YouTube Uncut Videos', folder: true, note: 'Tap the folder to open it — every uncut video inside, the full copies. Tap a row to open it in Drive. Drive folder: THEATER MASTERS — DO NOT DELETE (link above).', files: [
-        { name: 'A 16-Year-Old Murdered in 1968 — DNA Just Named Her Killer 58 Years Later', file: 'dunleavy-THEATER.mp4', size: '37.5 MB · 9:24', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1xSs2BNFfml_PPg_x7ALcT5pjN4cZq5HZ/view?usp=drivesdk' },
-        { name: 'A Brain Bleed Nearly Ended His Career in 2024 — Now He\'s Back on France\'s World Cup Ski Team', file: 'sarrazin-THEATER.mp4', size: '115.2 MB · 16:00', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1nI-ogb4FTuatxdSIOfVXmUWiJs92PjmK/view?usp=drivesdk' },
-        { name: 'A Governor, a Pregnant Student, and a Murder That Took Eight Years to Punish', file: 'obado-THEATER.mp4', size: '37.5 MB · 11:48', kind: 'UNCUT', url: 'https://drive.google.com/file/d/14-OJ2AGInSA6uoNKSd98gUw1DNX5wckJ/view?usp=drivesdk' },
-        { name: 'Adam Toledo: 838 Milliseconds — The Full Story and the Lesson', file: 'toledo-THEATER.mp4', size: '77.8 MB · 19:37', kind: 'UNCUT', url: 'https://drive.google.com/file/d/13CHktpqCes4P-WOrLiEeU5T4RgBqigJu/view?usp=drivesdk' },
-        { name: 'Aileen Wuornos: Seven Men on the Florida Highways — and the Morning She Died', file: 'wuornos-FINAL.mp4', size: '30.0 MB · 9:50', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1pgeVmAnUTW6p5uMXsCkibd9-ial9ni4t/view?usp=drivesdk' },
-        { name: 'Alex Smith: 17 Surgeries, One Leg, and the Comeback Nobody Believed', file: 'alex-smith-FINAL.mp4', size: '41.0 MB · 10:31', kind: 'UNCUT', url: 'https://drive.google.com/file/d/198vdAe2BrM5cheeM4mlDXy9V_o7F7bPC/view?usp=drivesdk' },
-        { name: '"AlphaSadist" — Uncut', file: 'hall-THEATER.mp4', size: '187.7 MB · 21:38', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1WlVvkZ50t-qIM9Uf5mJj5y7EJXa7CeJ6/view?usp=drivesdk' },
-        { name: 'Amityville: The Night Ronald DeFeo Murdered His Family', file: 'Amityville - The Night Ronald DeFeo Murdered His Family (THEATER MASTER).mp4', size: '41.8 MB · 11:31', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1_P-KmANSTnKPPXLdibisWT6YM-KaLTeP/view?usp=drivesdk' },
-        { name: 'Anastasia Survived — the Grand Duchess Who Escaped the Basement. The DNA Says Otherwise', file: 'anastasia-FINAL.mp4', size: '28.7 MB · 11:03', kind: 'UNCUT', url: 'https://drive.google.com/file/d/12oYS5PaBosfcaxOSW71vqBYimoLmzCn3/view?usp=drivesdk' },
-        { name: 'Awaiting Trial for Stabbing His Own Mother to Death — Then He Killed His Cellmate', file: 'colato-FINAL.mp4', size: '31.5 MB · 10:40', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1qp3ueRsXmIbV0buswN7jZmogiow7LzBo/view?usp=drivesdk' },
-        { name: 'Billy Chemirmir: The Survivor Who Stopped the Pillowcase Murderer', file: 'chemirmir-FINAL.mp4', size: '28.7 MB · 9:46', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1Sss-qgZKkRX9dMi_zdCiRSiDj8UVk27O/view?usp=drivesdk' },
-        { name: 'Billy the Kid: They Lied About Everything — 139 Claims Graded Against the Record', file: 'Billy the Kid.mp4', size: '95.2 MB · 2:00:21', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1mvP2duMbh6NUkQuF_xxCdZCTjdHOzF_D/view?usp=drivesdk' },
-        { name: 'Brian Walshe: The Murder of Ana Walshe — A Wife With No Body', file: 'walshe-THEATER.mp4', size: '51.4 MB · 17:49', kind: 'UNCUT', url: 'https://drive.google.com/file/d/13-t-lNSv6IOJscPeNa6T_i36lpWopuBR/view?usp=drivesdk' },
-        { name: 'Charles Rumbaugh: The Boy They Executed', file: 'rumbaugh-FINAL.mp4', size: '25.3 MB · 8:49', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1NwlQXjeIUMTS36lOvCxFYvkXaQcGSxau/view?usp=drivesdk' },
-        { name: 'Cheat and You Die: The Wedding-Night Pact That Ended in Two Murders', file: 'cochran-THEATER.mp4', size: '38.3 MB · 12:48', kind: 'UNCUT', url: 'https://drive.google.com/file/d/15sBJL_YDphauMSxb5PzK_LTCfeCcZvtv/view?usp=drivesdk' },
-        { name: 'Daniel Shaver: "Please Don\'t Shoot Me" — The Full Story and the Lesson the Hallway Taught', file: 'shaver-THEATER.mp4', size: '98.1 MB · 19:07', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1xGWV7YV4FLhrd2UDEhl6JQZZQ-FM89lT/view?usp=drivesdk' },
-        { name: 'Darian Jarrott: The Warning That Never Came — The Full Story and the Lesson', file: 'jarrott-THEATER.mp4', size: '70.7 MB · 14:52', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1NKgjOgPExjRGgThrNygJexqrBHzFAQVb/view?usp=drivesdk' },
-        { name: 'Daunte Wright: "Taser! Taser! Taser!" — The Full Story and the Lesson of the Wrong Draw', file: 'wright-THEATER.mp4', size: '164.5 MB · 13:13', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1y6Pv0nfBzXyxOozWtUp5_o_b0zK65-2s/view?usp=drivesdk' },
-        { name: 'Dorothea Puente: The Death House Landlady | Seven Bodies in the Garden', file: 'Dorothea Puente - The Death House Landlady (THEATER MASTER).mp4', size: '62.4 MB · 12:53', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1hfyBE2taHi8X4VeesmUk2IsNUirnrmSe/view?usp=drivesdk' },
-        { name: 'Every Game. One Site. — Nikkiflixs Commercial', file: 'gameroom-FINAL.mp4', size: '3.3 MB · 0:23', kind: 'COMMERCIAL', url: 'https://drive.google.com/file/d/1hTCNlyFZHbA2KkrG-H7uqO9TOEFfFk-h/view?usp=drivesdk' },
-        { name: 'Fifty-Three Dead in One Prison: How Gangs Took Over Dooly State Prison', file: 'dooly-THEATER.mp4', size: '40.7 MB · 14:44', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1K2n0vPQ5WhYWpQxX7HdqPsDJiPQB9_Pf/view?usp=drivesdk' },
-        { name: 'Gary Graham: One Witness, Nineteen Years, and the Execution of Shaka Sankofa', file: 'graham-FINAL.mp4', size: '29.7 MB · 9:44', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1y7gSUvQd-4w-ED_rU5fZhQq13Z56VIWR/view?usp=drivesdk' },
-        { name: 'George Sotelo — Uncut', file: 'sotelo-THEATER.mp4', size: '35.9 MB · 8:16', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1HoUzN8h0pkewhYMLQrCdEWmfdk_OQOuM/view?usp=drivesdk' },
-        { name: 'He Admitted Cutting Up Her Body — Then Said He Didn\'t Kill Her | Mamta Kafle Bhatt Verdict', file: 'mamta-FINAL.mp4', size: '45.6 MB · 11:23', kind: 'UNCUT', url: 'https://drive.google.com/file/d/15cqFquiRcVoGWuNC4q9Wi47Q8ZAfEZHJ/view?usp=drivesdk' },
-        { name: 'He Installed the Camera Six Minutes Before the Attack', file: 'henthorn-THEATER.mp4', size: '30.8 MB · 9:17', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1VqJp8N6Y2Vzvio8CYjrd83FLvwACM9-Z/view?usp=drivesdk' },
-        { name: 'He Killed Both His Parents — the Jury Said It Was for the Money', file: 'navarrete-THEATER.mp4', size: '34.9 MB · 12:20', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1egVItVADyreMf4Q9oGg5XmHWRj6f_NbM/view?usp=drivesdk' },
-        { name: 'He Offered to Plead Guilty for a Cheesesteak — the Jury Gave Him Life Instead', file: 'kessler-FINAL.mp4', size: '26.5 MB · 9:21', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1_zt2Cq8qeZ2w-5euL2c7z2hBLNKq-Ozm/view?usp=drivesdk' },
-        { name: 'He Planned the Perfect Valentine\'s Day to Save His Marriage — Then Texted a Photo of Her Body', file: 'meyer-FINAL.mp4', size: '26.1 MB · 9:44', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1CMhj0WbxCGt-q5Oh-TljR5Lo_jFqdiPe/view?usp=drivesdk' },
-        { name: 'He Was Warned 3 Days Before He Died: Zeary Davis & Georgia\'s Gang Prisons', file: 'georgia-FINAL.mp4', size: '30.7 MB · 10:36', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1Wucj4yx1fC5R4jI39DQEPvb2S7zIf6hX/view?usp=drivesdk' },
-        { name: 'He Watched His Son Die on Police Bodycam — Hours Later He Killed a Deputy', file: 'He Watched His Son Die on Police Bodycam — Hours Later He Killed a Deputy (UNCUT).mp4', size: '75.2 MB · 13:46', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1loZvSi_cirfZuuNTxuASIwShSA4wP2pV/view?usp=drivesdk' },
-        { name: 'Helen Keller: Blind and Deaf at Nineteen Months, She Came Back and Changed the World', file: 'keller-FINAL.mp4', size: '22.2 MB · 7:39', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1c6sNEC6YRiFBMDngE_xoxW0pzospk4M2/view?usp=drivesdk' },
-        { name: 'His Ex-Wife and His 16-Year-Old Son Killed Him for $500,000', file: 'His Ex-Wife and His 16-Year-Old Son Killed Him for $500,000 (THEATER MASTER).mp4', size: '30.4 MB · 11:25', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1C0_tqVnDK34BwGfHXhNVGWVWLU2TA_cu/view?usp=drivesdk' },
-        { name: '"I Shot Him to Put Him Out of His Misery" — 30 Years for Killing His Stepson', file: 'morgan-THEATER.mp4', size: '29.4 MB · 11:15', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1VLjd2U13_lj43f_viQ6mB-oUoVXzOQr6/view?usp=drivesdk' },
-        { name: 'Israel Keyes: The Confessions, the Kits, and the Victims He Would Not Name', file: 'keyes-FINAL.mp4', size: '28.9 MB · 9:31', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1Lu5VvIUtj70_p1w5ARYaWX50K5jYQIgs/view?usp=drivesdk' },
-        { name: 'Jackson Nystrom: A Tumour the Size of a Melon, a 13% Chance to Live — Two Years Later He Was an All-Tournament Star', file: 'nystrom-FINAL.mp4', size: '25.2 MB · 7:39', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1K41zMzsTnQiyuSwKAh0Tfo21z1cRCx5J/view?usp=drivesdk' },
-        { name: 'James Pavatt Executed: The $800,000 Insurance Murder — and Brenda Andrew Is Still on Death Row', file: 'pavatt-THEATER.mp4', size: '38.8 MB · 14:50', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1am-dx3Rj-8E1pgDLNQWTM560DT6_L1kL/view?usp=drivesdk' },
-        { name: 'Joanne Burdick: Murdered at 16, Nameless for 57 Years', file: 'Joanne Burdick: Murdered at 16, Nameless for 57 Years - THEATER MASTER.mp4', size: '42.3 MB · 12:05', kind: 'UNCUT', url: 'https://drive.google.com/file/d/13QbdBB1VguSr9Wz2d5BMrgq0gwlqsbT2/view?usp=drivesdk' },
-        { name: 'Joaquín Murrieta: The Gold Rush Robin Hood — Legend or Lie?', file: 'murrieta-THEATER.mp4', size: '35.5 MB · 10:52', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1YT5RcT8i5bJLziAB7LSKWGuiNmHDaIlM/view?usp=drivesdk' },
-        { name: 'Juan David Ortiz: The Border Patrol Agent Who Killed Four Women in Twelve Days', file: 'Juan David Ortiz - THEATER.mp4', size: '27.3 MB · 9:58', kind: 'UNCUT', url: 'https://drive.google.com/file/d/19dt8-bhj0QTVFHrp8kF9ATdStByR3rGw/view?usp=drivesdk' },
-        { name: 'Karen Read: A Boston Cop Dead in the Snow', file: 'Karen Read - A Boston Cop Dead in the Snow (THEATER MASTER).mp4', size: '57.5 MB · 19:13', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1pz5qGTe2vOtsUh98EAfxFokUjiXrZlUv/view?usp=drivesdk' },
-        { name: 'LaNell Barsock: The \'Friend\' Who Found the Body Was the Killer', file: 'barsock-FINAL.mp4', size: '56.0 MB · 23:00', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1hiiAWh_N5jGeb9672br2yXaOia-MhWvK/view?usp=drivesdk' },
-        { name: 'Loch Ness Monster: Real or Hoax? Every Claim Graded', file: 'loch-ness-FINAL.mp4', size: '35.7 MB · 10:33', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1hcjBysEZTEbXPL_16tGkMt_kePrUDcGw/view?usp=drivesdk' },
-        { name: 'Marcola: The Prison Gangster Who Stopped São Paulo', file: 'marcola-FINAL.mp4', size: '31.4 MB · 10:31', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1hbgGzUPwAb6oD2Y-ZYg6D27JKLCSUXIv/view?usp=drivesdk' },
-        { name: 'Miguel Treviño Morales: Z-40, the Street Kid Who Led Los Zetas', file: 'trevino-FINAL.mp4', size: '35.1 MB · 12:33', kind: 'UNCUT', url: 'https://drive.google.com/file/d/14XIMHJiBx18FoSRL5VNhMbASXAs5pVMi/view?usp=drivesdk' },
-        { name: 'Morgan Pack: Her Mother Died of the Same Cancer — Then She Got It Too. She Went Back to Compete Anyway', file: 'pack-FINAL.mp4', size: '24.8 MB · 7:50', kind: 'UNCUT', url: 'https://drive.google.com/file/d/19UM2PECHKHOkZ6VVvLFRO3GGhFTzJ1E3/view?usp=drivesdk' },
-        { name: 'Pelican Bay: The SHU, the Gangs, and the Hunger Strike That Changed It All', file: 'pelican-FINAL.mp4', size: '31.8 MB · 10:03', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1YGXt7JPstYSdauFGt9gSNelS3pV5AGVA/view?usp=drivesdk' },
-        { name: 'Pretty Boy Floyd, Dillinger, Kelly & Ma Barker: They Lied About Everything — 31 Claims Graded', file: 'Pretty Boy Floyd, Dillinger, Kelly & Ma Barker - THEATER UNCUT v2.mp4', size: '41.6 MB · 15:05', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1xqGqy0hgR-EoktS5E5ryfUVqFhoW25kw/view?usp=drivesdk' },
-        { name: 'Shane James: The Austin Shooting Spree — Four Killed, Insanity Rejected, Life Without Parole', file: 'shane-james-FINAL.mp4', size: '191.8 MB · 14:33', kind: 'UNCUT', url: 'https://drive.google.com/file/d/125pBHc3k5P4uxBCPguUT0AbC0B3f9GQR/view?usp=drivesdk' },
-        { name: 'She Stayed Late at Her Salon and Never Left — Ten Years Later, a Mechanic Broke the Case', file: 'satterfield-FINAL.mp4', size: '26.0 MB · 10:48', kind: 'UNCUT', url: 'https://drive.google.com/file/d/11MX7-CUSnXRZhW-CNNVKoFzd5-8y2Qyl/view?usp=drivesdk' },
-        { name: 'She Vanished From a Stone Cabin — the Bloody Mattress and a Confession Seven Years Later', file: 'amanda-dean-THEATER.mp4', size: '117.2 MB · 12:17', kind: 'UNCUT', url: 'https://drive.google.com/file/d/19JkQXEvoRpCsxpOlQUahQwVYaMDoYu_Q/view?usp=drivesdk' },
-        { name: 'She Zipped Her Boyfriend Into a Suitcase — and Filmed Him Dying', file: 'boone-THEATER.mp4', size: '149.0 MB · 24:14', kind: 'UNCUT', url: 'https://drive.google.com/file/d/11hKYQEvr_NPOsKecI0K3TThPFOuUQ0il/view?usp=drivesdk' },
-        { name: 'Snowtown: Eight Bodies in Barrels — and One Killer Is Getting Out', file: 'Snowtown - Eight Bodies in Barrels - THEATER MASTER.mp4', size: '67.8 MB · 15:44', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1bms5pqogM58DHPjZuJPPq9LIERItmjn0/view?usp=drivesdk' },
-        { name: 'Sonya Massey: She Called 911 for Help — The Full Story and the Lesson', file: 'massey-THEATER.mp4', size: '133.6 MB · 29:32', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1GLZfr-wwnr6Nio0GowxAM3XfFP8G9RCV/view?usp=drivesdk' },
-        { name: 'Stabbed to Death in the Dayroom While Officers Watched — The Folsom Killing', file: 'Folsom - Stabbed to Death in the Dayroom - UNCUT.mp4', size: '38.7 MB · 12:12', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1L1MvB-X5ODO9Kgma4T3rGjXe-XfX1exi/view?usp=drivesdk' },
-        { name: 'Stephon Clark: Sixteen Feet — The Full Story and the Lesson', file: 'clark-THEATER.mp4', size: '129.1 MB · 21:33', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1xMif2bTDQYy3J4d6kvmE85NeMlL8_jk3/view?usp=drivesdk' },
-        { name: 'Ted Bundy: They Lied About Everything — 62 Claims Graded Against the Record', file: 'bundy-FINAL-v2.mp4', size: '192.7 MB · 1:03:45', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1QvHcXoCED0XPCGWriyhj7ledx1-Fws9H/view?usp=drivesdk' },
-        { name: 'The 2009 Chino Prison Riot: How California Prisons Really Run — The Lesson', file: 'chino-FINAL.mp4', size: '34.7 MB · 10:12', kind: 'UNCUT', url: 'https://drive.google.com/file/d/127zcA14kqGZUw46_88vg93eML7YErqiZ/view?usp=drivesdk' },
-        { name: 'The Chicken King Who Killed His Mother and Sister', file: 'zankou-THEATER.mp4', size: '37.9 MB · 11:53', kind: 'UNCUT', url: 'https://drive.google.com/file/d/19r7Pn95XWf8iaVQzKNhvd54KS3rwKcgz/view?usp=drivesdk' },
-        { name: 'The Corcoran Lesson: Gladiator Fights in a California Supermax', file: 'corcoran-FINAL.mp4', size: '29.8 MB · 8:35', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1azphzHSg1-YcUxowxPamGwdO_B6cwtEL/view?usp=drivesdk' },
-        { name: 'The Covenant School: Fourteen Minutes — The Full Story and the Lesson', file: 'covenant-THEATER.mp4', size: '69.1 MB · 13:42', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1lLpNBQ2K8qK6I2MY_vT_morzHciDKB00/view?usp=drivesdk' },
-        { name: 'The Disturbing Truth Behind the Cecil Hotel\'s Most Famous Mystery', file: 'Elisa Lam.mp4', size: '98.8 MB · 54:09', kind: 'UNCUT', url: 'https://drive.google.com/file/d/11npBU2YZJ808WatE-oApbWC9M1TLzih1/view?usp=drivesdk' },
-        { name: 'The Fairy Photos That Fooled Sherlock Holmes\'s Creator', file: 'cottingley-THEATER.mp4', size: '35.2 MB · 12:13', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1q6fcFEEYUmWM5MkxLdxKoqhGgtTRYmpH/view?usp=drivesdk' },
-        { name: 'The Golden Boy | The Heavyweight Debt – Episode 1', file: 'The Heavyweight Debt — Episode 1 — Theater.mp4', size: '99.4 MB · 12:52', kind: 'THEATER', url: 'https://drive.google.com/file/d/12BlbmMetfeUFxMLsrTvLNnLl6U1mIDgs/view?usp=drivesdk' },
-        { name: 'The Heavyweight Debt – Episode 17: Blood of My Blood', file: 'The Heavyweight Debt — Episode 17 — Theater.mp4', size: '39.8 MB · 4:48', kind: 'THEATER', url: 'https://drive.google.com/file/d/1GwAyU4usNhyqvnp5XZESPhft9adjUUgF/view?usp=drivesdk' },
-        { name: 'The Heavyweight Debt – Episode 18: The Perp Walk', file: 'The Heavyweight Debt — Episode 18 — Theater.mp4', size: '47.4 MB · 5:14', kind: 'THEATER', url: 'https://drive.google.com/file/d/1O8rn36SZ70kpS-F7arfpeKTs4uAgQ6O1/view?usp=drivesdk' },
-        { name: 'The Heavyweight Debt – Episode 20: Not Guilty', file: 'The Heavyweight Debt — Episode 20 — Theater.mp4', size: '47.6 MB · 5:05', kind: 'THEATER', url: 'https://drive.google.com/file/d/1OFao3okLsm2L6ar0sNLm4gk265N-hqzi/view?usp=drivesdk' },
-        { name: 'The Heavyweight Debt – Episode 3: The Delta Shipyards Ambush', file: 'The Heavyweight Debt — Episode 3 — Theater.mp4', size: '158.1 MB · 20:11', kind: 'THEATER', url: 'https://drive.google.com/file/d/1kGhSugVIaqTOacqIEa3k-gXdq43f7Mit/view?usp=drivesdk' },
-        { name: 'The Heavyweight Debt – Episode 8: The Weight of Steel', file: 'The Heavyweight Debt — Episode 8 — Theater.mp4', size: '174.1 MB · 22:13', kind: 'THEATER', url: 'https://drive.google.com/file/d/1CWroYfdij1Ip9-a9x6RnlASTMPeY7eew/view?usp=drivesdk' },
-        { name: 'The Highway Patrol Captain\'s Wife, the Fake Realtor, and the Burner Phone — 194 Calls to a Murder', file: 'harding-THEATER.mp4', size: '43.5 MB · 15:08', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1xXs36ocX8CQfuuWBSjQva2AttXVw89s-/view?usp=drivesdk' },
-        { name: 'The Killer Lived With Six Corpses for Three Days — the Hinterkaifeck Murders', file: 'hinterkaifeck-THEATER.mp4', size: '43.5 MB · 13:03', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1yx_IdLoA8sckils8NTxYYEidUWh5CdrN/view?usp=drivesdk' },
-        { name: 'The Lovely Bones Lied to You: The Real Story Behind the Movie', file: 'lovely-bones-THEATER.mp4', size: '41.1 MB · 14:03', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1_pbn904OXzT9vTEG2lAC_ga4RMelz60X/view?usp=drivesdk' },
-        { name: 'The Man Who Killed the Cash App Founder Just Got 16 Years to Life', file: 'momeni-FINAL.mp4', size: '24.4 MB · 8:54', kind: 'UNCUT', url: 'https://drive.google.com/file/d/15d9F8GczsTxOuslbBXTU0r58Xlx4MHfI/view?usp=drivesdk' },
-        { name: 'The Moon Landing Hoax: Did We Really Go to the Moon? Every Claim Graded', file: 'moon-FINAL.mp4', size: '37.3 MB · 13:22', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1oy_vXt8vBooO-_plQ5enuSiPdFbKCZsG/view?usp=drivesdk' },
-        { name: 'The Pilot Who Staged His Wife\'s Death as a Lawnmower Accident', file: 'crawford-THEATER.mp4', size: '75.7 MB · 12:33', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1GNY7EyCqomqJlBuKQ_wNT9VhdkqBnhNk/view?usp=drivesdk' },
-        { name: 'The Plastic Surgeon Who Killed His Lawyer in the Bathroom', file: 'kosowski-THEATER.mp4', size: '48.2 MB · 14:28', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1RBISJmZZSEcD1hZ9t0oxsxh2lQvfxd3V/view?usp=drivesdk' },
-        { name: 'The Practice-Squad Quarterback Who Beat His Old Team on Thanksgiving', file: 'milton-THEATER.mp4', size: '52.7 MB · 10:51', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1CovdAWN7rC8PBviRKGWScklgH1NaL8W8/view?usp=drivesdk' },
-        { name: 'The Promise | The Heavyweight Debt – Episode 6', file: 'The Heavyweight Debt — Episode 6 — Theater.mp4', size: '198.6 MB · 15:39', kind: 'THEATER', url: 'https://drive.google.com/file/d/1-wJfBymiydYuLjVIZoxnggO-VxTA8ohs/view?usp=drivesdk' },
-        { name: 'The Red Table Never Closes — Nikkiflixs Poker Commercial', file: 'poker-FINAL.mp4', size: '5.1 MB · 0:26', kind: 'COMMERCIAL', url: 'https://drive.google.com/file/d/1TLZONJbf0nnS5n__GynBv3BDWM45PATi/view?usp=drivesdk' },
-        { name: 'The Salem Witch Trials Were Caused by Poisoned Bread — the Famous Theory, Graded', file: 'salem-FINAL.mp4', size: '42.7 MB · 11:49', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1qr9gLxL74aFhQaVQay9WKcTPlZC5M3Y_/view?usp=drivesdk' },
-        { name: 'The Spoiled Son Who Killed His Whole Family to Keep Spending', file: 'hruby-THEATER.mp4', size: '34.2 MB · 11:49', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1SDC43VfXr1cQ9PSLlzyxIvRQEbSXBS5K/view?usp=drivesdk' },
-        { name: 'The Uncut Films YouTube Won\'t Show You — Nikkiflixs Theater Commercial', file: 'theater-FINAL.mp4', size: '4.4 MB · 0:19', kind: 'COMMERCIAL', url: 'https://drive.google.com/file/d/1GfFYehZf-XB4aXppENuSK6CE-CibZShB/view?usp=drivesdk' },
-        { name: 'Velma Barfield: The Grandmother Who Poisoned Four People With Arsenic', file: 'barfield-FINAL.mp4', size: '30.8 MB · 12:05', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1aLNDtSZhSgEb7X5IEbKGEL_HhvMiBpZO/view?usp=drivesdk' },
-        { name: 'Vincent Groves: The Colfax Killer — DNA From Paper Bags Solved a 1987 Murder After 38 Years', file: 'groves-FINAL.mp4', size: '176.6 MB · 29:11', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1xNkJhGiYLn1eskJczBe6OVQJIhestyxH/view?usp=drivesdk' },
-        { name: 'Zapata Was Never Villa\'s Right-Hand Man — And Villa Didn\'t Die at a Cockfight', file: 'Zapata Was Never Villa\'s Right-Hand Man — And Villa Didn\'t Die at a Cockfight.mp4', size: '39.5 MB · 14:04', kind: 'UNCUT', url: 'https://drive.google.com/file/d/1V58LI_W76vff3jtYBGzexcFwLO45g7ZG/view?usp=drivesdk' }
+      { title: 'YouTube Uploads', folder: true, note: 'Edited versions, ready to upload straight to YouTube. Every film in here is already uncut in the Nikkiflixs theater — it just needs to go up on YouTube. Tap a row to open it in Drive.', files: [
+        { name: "A Body in a Drainage Ditch for 24 Years — DNA Just Gave Him His Name Back", file: "1 - THE VIDEO - A Body in a Drainage Ditch for 24 Years — DNA Just Gave Him His Name Back.mp4", size: "35.9 MB \u00b7 8:16", kind: "EDITED", url: "https://drive.google.com/file/d/1eg6uOewW9AdJ3BRv2MwHFMNALOqlILI4/view?usp=drivesdk" },
+        { name: "A Governor, a Pregnant Student, and a Murder That Took Eight Years to Punish", file: "1 - THE VIDEO - A Governor, a Pregnant Student, and a Murder That Took Eight Years to Punish.mp4", size: "37.5 MB \u00b7 11:48", kind: "EDITED", url: "https://drive.google.com/file/d/1wiTRh1RkIwJJXFtpUun_0kQDCXqlZzJT/view?usp=drivesdk" },
+        { name: "Alex Smith: 17 Surgeries, One Leg, and the Comeback Nobody Believed", file: "1 - THE VIDEO - Alex Smith: 17 Surgeries, One Leg, and the Comeback Nobody Believed.mp4", size: "41.0 MB \u00b7 10:31", kind: "EDITED", url: "https://drive.google.com/file/d/1sPii2oUiL2HhwjLXeCT4aR3vlQCzMDhw/view?usp=drivesdk" },
+        { name: "\"AlphaSadist\" — He Met Her Online, Kidnapped Her, and Killed Her. The Jury Took One Hour.", file: "1 - THE VIDEO - \"AlphaSadist\" — He Met Her Online, Kidnapped Her, and Killed Her. The Jury Took One Hour..mp4", size: "187.7 MB \u00b7 21:38", kind: "EDITED", url: "https://drive.google.com/file/d/1oSn_gvxAK0rRjJBi3JgrmitzvAA5suCL/view?usp=drivesdk" },
+        { name: "Awaiting Trial for Stabbing His Own Mother to Death — Then He Killed His Cellmate", file: "1 - THE VIDEO - Awaiting Trial for Stabbing His Own Mother to Death — Then He Killed His Cellmate.mp4", size: "31.5 MB \u00b7 10:40", kind: "EDITED", url: "https://drive.google.com/file/d/1NsmfnHEPCt1CBdI8Zw-6TfGUOTLYGAdT/view?usp=drivesdk" },
+        { name: "Brian Walshe: The Murder of Ana Walshe — A Wife With No Body", file: "Brian Walshe: The Murder of Ana Walshe — A Wife With No Body.mp4", size: "51.4 MB \u00b7 17:49", kind: "EDITED", url: "https://drive.google.com/file/d/1tLYdNEHokjVwykN9Ibk1ZeLsjdlMFP3z/view?usp=drivesdk" },
+        { name: "Cheat and You Die: The Wedding-Night Pact That Ended in Two Murders", file: "1 - THE VIDEO - Cheat and You Die: The Wedding-Night Pact That Ended in Two Murders.mp4", size: "38.3 MB \u00b7 12:48", kind: "EDITED", url: "https://drive.google.com/file/d/10VtaxqNtffcVz3ik1Sv5WKZZGbopKslT/view?usp=drivesdk" },
+        { name: "Fifty-Three Dead in One Prison: How Gangs Took Over Dooly State Prison", file: "1 - THE VIDEO - Fifty-Three Dead in One Prison: How Gangs Took Over Dooly State Prison.mp4", size: "40.7 MB \u00b7 14:44", kind: "EDITED", url: "https://drive.google.com/file/d/1pHyyy8xT-AUhIEiTXiKxJKDx2-Zu6EjH/view?usp=drivesdk" },
+        { name: "He Installed the Camera Six Minutes Before the Attack", file: "He Installed the Camera Six Minutes Before the Attack.mp4", size: "30.9 MB \u00b7 9:17", kind: "EDITED", url: "https://drive.google.com/file/d/1XPclEZVmNdJqeSK3L7_gffzRBJQc6aFQ/view?usp=drivesdk" },
+        { name: "He Offered to Plead Guilty for a Cheesesteak — the Jury Gave Him Life Instead", file: "1 - THE VIDEO - He Offered to Plead Guilty for a Cheesesteak — the Jury Gave Him Life Instead.mp4", size: "26.5 MB \u00b7 9:21", kind: "EDITED", url: "https://drive.google.com/file/d/1_Quzl61LjZeJMkzt9jKRKzvZXUGImziU/view?usp=drivesdk" },
+        { name: "Her Mother Died of the Same Cancer — Then She Got It Too. She Went Back to Compete Anyway", file: "1 - THE VIDEO - Her Mother Died of the Same Cancer — Then She Got It Too. She Went Back to Compete Anyway.mp4", size: "24.8 MB \u00b7 7:50", kind: "EDITED", url: "https://drive.google.com/file/d/1NktPK0s6SZh3CiP-RnBKr0o2pswxOh0F/view?usp=drivesdk" },
+        { name: "\"I Shot Him to Put Him Out of His Misery\" — 30 Years for Killing His Stepson", file: "1 - THE VIDEO - \"I Shot Him to Put Him Out of His Misery\" — 30 Years for Killing His Stepson.mp4", size: "29.4 MB \u00b7 11:15", kind: "EDITED", url: "https://drive.google.com/file/d/14cmVZPhP8OW3rmIhA68JYS0Jd6Cv82cR/view?usp=drivesdk" },
+        { name: "James Pavatt Executed: The $800,000 Insurance Murder — and Brenda Andrew Is Still on Death Row", file: "1 - THE VIDEO - James Pavatt Executed: The $800,000 Insurance Murder — and Brenda Andrew Is Still on Death Row.mp4", size: "38.8 MB \u00b7 14:50", kind: "EDITED", url: "https://drive.google.com/file/d/1xeJGBmiGKDVrd6S4zMdoCtykaVO2-FSa/view?usp=drivesdk" },
+        { name: "Joanne Burdick: Murdered at 16, Nameless for 57 Years", file: "Joanne Burdick: Murdered at 16, Nameless for 57 Years.mp4", size: "42.4 MB \u00b7 12:05", kind: "EDITED", url: "https://drive.google.com/file/d/1Kbc1KfK16jYSQM-wiD4kcXRRjYQmoOvO/view?usp=drivesdk" },
+        { name: "Juan David Ortiz: The Border Patrol Agent Who Killed Four Women in Twelve Days", file: "Juan David Ortiz: The Border Patrol Agent Who Killed Four Women in Twelve Days.mp4", size: "27.3 MB \u00b7 9:58", kind: "EDITED", url: "https://drive.google.com/file/d/15GjDRmGj-wy9SpmwDlI6Dcymwofd1fcI/view?usp=drivesdk" },
+        { name: "Karen Read: A Boston Cop Dead in the Snow", file: "karen-read-FINAL.mp4", size: "57.5 MB \u00b7 19:13", kind: "EDITED", url: "https://drive.google.com/file/d/1iQIvZKTXnHTthvn6Gnp6N54FDkmpDtiV/view?usp=drivesdk" },
+        { name: "She Zipped Her Boyfriend Into a Suitcase — and Filmed Him Dying", file: "She Zipped Her Boyfriend Into a Suitcase — and Filmed Him Dying.mp4", size: "149.0 MB \u00b7 24:14", kind: "EDITED", url: "https://drive.google.com/file/d/17i25EAq7kOt70Zf8ZHJ4xvmoWJCL5wBy/view?usp=drivesdk" },
+        { name: "Snowtown: Eight Bodies in Barrels — and One Killer Is Getting Out", file: "1 - THE VIDEO - Snowtown: Eight Bodies in Barrels — and One Killer Is Getting Out.mp4", size: "67.8 MB \u00b7 15:44", kind: "EDITED", url: "https://drive.google.com/file/d/1eth6w1g9u5B0WN_hEIbfSK7k8ZGkdd5I/view?usp=drivesdk" },
+        { name: "Stabbed to Death in the Dayroom While Officers Watched — The Folsom Killing", file: "1 - THE VIDEO - Stabbed to Death in the Dayroom While Officers Watched — The Folsom Killing.mp4", size: "38.7 MB \u00b7 12:12", kind: "EDITED", url: "https://drive.google.com/file/d/1DV7uwXK3eLzimTXOWlr1jvysoV2SXO-S/view?usp=drivesdk" },
+        { name: "The Chicken King Who Killed His Mother and Sister", file: "1 - THE VIDEO - The Chicken King Who Killed His Mother and Sister.mp4", size: "37.9 MB \u00b7 11:53", kind: "EDITED", url: "https://drive.google.com/file/d/1Z6gFB1AUEjCH_CXLK2BmbIj8IAGCD5_k/view?usp=drivesdk" },
+        { name: "The Fairy Photos That Fooled Sherlock Holmes's Creator", file: "1 - THE VIDEO - The Fairy Photos That Fooled Sherlock Holmes's Creator.mp4", size: "35.2 MB \u00b7 12:13", kind: "EDITED", url: "https://drive.google.com/file/d/1FHKJcUWpRyx_2cS1rJlroS6yyG6Zd4HP/view?usp=drivesdk" },
+        { name: "The Killer Lived With Six Corpses for Three Days — the Hinterkaifeck Murders", file: "1 - THE VIDEO - The Killer Lived With Six Corpses for Three Days — the Hinterkaifeck Murders.mp4", size: "43.5 MB \u00b7 13:03", kind: "EDITED", url: "https://drive.google.com/file/d/1GQHlYb6_mxDBX0Eum5zCKuJgKqIAqYCn/view?usp=drivesdk" },
+        { name: "The Man Who Killed the Cash App Founder Just Got 16 Years to Life", file: "1 - THE VIDEO - The Man Who Killed the Cash App Founder Just Got 16 Years to Life.mp4", size: "24.4 MB \u00b7 8:54", kind: "EDITED", url: "https://drive.google.com/file/d/1oeooUFIcLuv4cNRi3NFsZ_pjLLLtQ80o/view?usp=drivesdk" },
+        { name: "The Pilot Who Staged His Wife's Death as a Lawnmower Accident", file: "1 - THE VIDEO - The Pilot Who Staged His Wife's Death as a Lawnmower Accident.mp4", size: "75.7 MB \u00b7 12:33", kind: "EDITED", url: "https://drive.google.com/file/d/1bNaPnUXUikiqhLlNsF2Ho_X85yHFxlXT/view?usp=drivesdk" },
+        { name: "The Practice-Squad Quarterback Who Beat His Old Team on Thanksgiving", file: "1 - THE VIDEO - The Practice-Squad Quarterback Who Beat His Old Team on Thanksgiving.mp4", size: "52.7 MB \u00b7 10:51", kind: "EDITED", url: "https://drive.google.com/file/d/1LhyMvbIamuMXcVlm3m8CshitfK1Qfyi5/view?usp=drivesdk" },
+        { name: "The Spoiled Son Who Killed His Whole Family to Keep Spending", file: "1 - THE VIDEO - The Spoiled Son Who Killed His Whole Family to Keep Spending.mp4", size: "34.2 MB \u00b7 11:49", kind: "EDITED", url: "https://drive.google.com/file/d/1cbMQUdEcrRvh2OZ1T2dtSg1bRGkMWJCY/view?usp=drivesdk" }
+      ]},
+      { title: 'Nikkiflixs Originals', folder: true, note: 'The uncut master of every movie already up in the theater and on YouTube. If anything ever happens to the theater, every movie is in here and can be put back. Tap a row to open it in Drive.', files: [
+        { name: "A 16-Year-Old Murdered in 1968 — DNA Just Named Her Killer 58 Years Later", file: "dunleavy-THEATER.mp4", size: "37.5 MB \u00b7 9:24", kind: "UNCUT", url: "https://drive.google.com/file/d/1xSs2BNFfml_PPg_x7ALcT5pjN4cZq5HZ/view?usp=drivesdk" },
+        { name: "A Brain Bleed Nearly Ended His Career in 2024 — Now He's Back on France's World Cup Ski Team", file: "sarrazin-THEATER.mp4", size: "115.2 MB \u00b7 16:00", kind: "UNCUT", url: "https://drive.google.com/file/d/1nI-ogb4FTuatxdSIOfVXmUWiJs92PjmK/view?usp=drivesdk" },
+        { name: "Adam Toledo: 838 Milliseconds — The Full Story and the Lesson", file: "toledo-THEATER.mp4", size: "77.8 MB \u00b7 19:37", kind: "UNCUT", url: "https://drive.google.com/file/d/13CHktpqCes4P-WOrLiEeU5T4RgBqigJu/view?usp=drivesdk" },
+        { name: "Aileen Wuornos: Seven Men on the Florida Highways — and the Morning She Died", file: "wuornos-FINAL.mp4", size: "30.0 MB \u00b7 9:50", kind: "UNCUT", url: "https://drive.google.com/file/d/1pgeVmAnUTW6p5uMXsCkibd9-ial9ni4t/view?usp=drivesdk" },
+        { name: "Amityville: The Night Ronald DeFeo Murdered His Family", file: "Amityville - The Night Ronald DeFeo Murdered His Family (THEATER MASTER).mp4", size: "41.8 MB \u00b7 11:31", kind: "UNCUT", url: "https://drive.google.com/file/d/1_P-KmANSTnKPPXLdibisWT6YM-KaLTeP/view?usp=drivesdk" },
+        { name: "Anastasia Survived — the Grand Duchess Who Escaped the Basement. The DNA Says Otherwise", file: "anastasia-FINAL.mp4", size: "28.7 MB \u00b7 11:03", kind: "UNCUT", url: "https://drive.google.com/file/d/12oYS5PaBosfcaxOSW71vqBYimoLmzCn3/view?usp=drivesdk" },
+        { name: "Billy Chemirmir: The Survivor Who Stopped the Pillowcase Murderer", file: "chemirmir-FINAL.mp4", size: "28.7 MB \u00b7 9:46", kind: "UNCUT", url: "https://drive.google.com/file/d/1Sss-qgZKkRX9dMi_zdCiRSiDj8UVk27O/view?usp=drivesdk" },
+        { name: "Billy the Kid: They Lied About Everything — 139 Claims Graded Against the Record", file: "Billy the Kid.mp4", size: "95.2 MB \u00b7 2:00:21", kind: "UNCUT", url: "https://drive.google.com/file/d/1mvP2duMbh6NUkQuF_xxCdZCTjdHOzF_D/view?usp=drivesdk" },
+        { name: "Charles Rumbaugh: The Boy They Executed", file: "rumbaugh-FINAL.mp4", size: "25.3 MB \u00b7 8:49", kind: "UNCUT", url: "https://drive.google.com/file/d/1NwlQXjeIUMTS36lOvCxFYvkXaQcGSxau/view?usp=drivesdk" },
+        { name: "Daniel Shaver: \"Please Don't Shoot Me\" — The Full Story and the Lesson the Hallway Taught", file: "shaver-THEATER.mp4", size: "98.1 MB \u00b7 19:07", kind: "UNCUT", url: "https://drive.google.com/file/d/1xGWV7YV4FLhrd2UDEhl6JQZZQ-FM89lT/view?usp=drivesdk" },
+        { name: "Darian Jarrott: The Warning That Never Came — The Full Story and the Lesson", file: "jarrott-THEATER.mp4", size: "70.7 MB \u00b7 14:52", kind: "UNCUT", url: "https://drive.google.com/file/d/1NKgjOgPExjRGgThrNygJexqrBHzFAQVb/view?usp=drivesdk" },
+        { name: "Daunte Wright: \"Taser! Taser! Taser!\" — The Full Story and the Lesson of the Wrong Draw", file: "wright-THEATER.mp4", size: "164.5 MB \u00b7 13:13", kind: "UNCUT", url: "https://drive.google.com/file/d/1y6Pv0nfBzXyxOozWtUp5_o_b0zK65-2s/view?usp=drivesdk" },
+        { name: "Dorothea Puente: The Death House Landlady | Seven Bodies in the Garden", file: "Dorothea Puente - The Death House Landlady (THEATER MASTER).mp4", size: "62.4 MB \u00b7 12:53", kind: "UNCUT", url: "https://drive.google.com/file/d/1hfyBE2taHi8X4VeesmUk2IsNUirnrmSe/view?usp=drivesdk" },
+        { name: "Every Game. One Site. — Nikkiflixs Commercial", file: "gameroom-FINAL.mp4", size: "3.3 MB \u00b7 0:23", kind: "COMMERCIAL", url: "https://drive.google.com/file/d/1hTCNlyFZHbA2KkrG-H7uqO9TOEFfFk-h/view?usp=drivesdk" },
+        { name: "Gary Graham: One Witness, Nineteen Years, and the Execution of Shaka Sankofa", file: "graham-FINAL.mp4", size: "29.7 MB \u00b7 9:44", kind: "UNCUT", url: "https://drive.google.com/file/d/1y7gSUvQd-4w-ED_rU5fZhQq13Z56VIWR/view?usp=drivesdk" },
+        { name: "He Admitted Cutting Up Her Body — Then Said He Didn't Kill Her | Mamta Kafle Bhatt Verdict", file: "mamta-FINAL.mp4", size: "45.6 MB \u00b7 11:23", kind: "UNCUT", url: "https://drive.google.com/file/d/15cqFquiRcVoGWuNC4q9Wi47Q8ZAfEZHJ/view?usp=drivesdk" },
+        { name: "He Killed Both His Parents — the Jury Said It Was for the Money", file: "navarrete-THEATER.mp4", size: "34.9 MB \u00b7 12:20", kind: "UNCUT", url: "https://drive.google.com/file/d/1egVItVADyreMf4Q9oGg5XmHWRj6f_NbM/view?usp=drivesdk" },
+        { name: "He Planned the Perfect Valentine's Day to Save His Marriage — Then Texted a Photo of Her Body", file: "meyer-FINAL.mp4", size: "26.1 MB \u00b7 9:44", kind: "UNCUT", url: "https://drive.google.com/file/d/1CMhj0WbxCGt-q5Oh-TljR5Lo_jFqdiPe/view?usp=drivesdk" },
+        { name: "He Was Warned 3 Days Before He Died: Zeary Davis & Georgia's Gang Prisons", file: "georgia-FINAL.mp4", size: "30.7 MB \u00b7 10:36", kind: "UNCUT", url: "https://drive.google.com/file/d/1Wucj4yx1fC5R4jI39DQEPvb2S7zIf6hX/view?usp=drivesdk" },
+        { name: "He Watched His Son Die on Police Bodycam — Hours Later He Killed a Deputy", file: "He Watched His Son Die on Police Bodycam — Hours Later He Killed a Deputy (UNCUT).mp4", size: "75.2 MB \u00b7 13:46", kind: "UNCUT", url: "https://drive.google.com/file/d/1loZvSi_cirfZuuNTxuASIwShSA4wP2pV/view?usp=drivesdk" },
+        { name: "Helen Keller: Blind and Deaf at Nineteen Months, She Came Back and Changed the World", file: "keller-FINAL.mp4", size: "22.2 MB \u00b7 7:39", kind: "UNCUT", url: "https://drive.google.com/file/d/1c6sNEC6YRiFBMDngE_xoxW0pzospk4M2/view?usp=drivesdk" },
+        { name: "His Ex-Wife and His 16-Year-Old Son Killed Him for $500,000", file: "His Ex-Wife and His 16-Year-Old Son Killed Him for $500,000 (THEATER MASTER).mp4", size: "30.4 MB \u00b7 11:25", kind: "UNCUT", url: "https://drive.google.com/file/d/1C0_tqVnDK34BwGfHXhNVGWVWLU2TA_cu/view?usp=drivesdk" },
+        { name: "Israel Keyes: The Confessions, the Kits, and the Victims He Would Not Name", file: "keyes-FINAL.mp4", size: "28.9 MB \u00b7 9:31", kind: "UNCUT", url: "https://drive.google.com/file/d/1Lu5VvIUtj70_p1w5ARYaWX50K5jYQIgs/view?usp=drivesdk" },
+        { name: "Jackson Nystrom: A Tumour the Size of a Melon, a 13% Chance to Live — Two Years Later He Was an All-Tournament Star", file: "nystrom-FINAL.mp4", size: "25.2 MB \u00b7 7:39", kind: "UNCUT", url: "https://drive.google.com/file/d/1K41zMzsTnQiyuSwKAh0Tfo21z1cRCx5J/view?usp=drivesdk" },
+        { name: "Joaquín Murrieta: The Gold Rush Robin Hood — Legend or Lie?", file: "murrieta-THEATER.mp4", size: "35.5 MB \u00b7 10:52", kind: "UNCUT", url: "https://drive.google.com/file/d/1YT5RcT8i5bJLziAB7LSKWGuiNmHDaIlM/view?usp=drivesdk" },
+        { name: "LaNell Barsock: The 'Friend' Who Found the Body Was the Killer", file: "barsock-FINAL.mp4", size: "56.0 MB \u00b7 23:00", kind: "UNCUT", url: "https://drive.google.com/file/d/1hiiAWh_N5jGeb9672br2yXaOia-MhWvK/view?usp=drivesdk" },
+        { name: "Loch Ness Monster: Real or Hoax? Every Claim Graded", file: "loch-ness-FINAL.mp4", size: "35.7 MB \u00b7 10:33", kind: "UNCUT", url: "https://drive.google.com/file/d/1hcjBysEZTEbXPL_16tGkMt_kePrUDcGw/view?usp=drivesdk" },
+        { name: "Marcola: The Prison Gangster Who Stopped São Paulo", file: "marcola-FINAL.mp4", size: "31.4 MB \u00b7 10:31", kind: "UNCUT", url: "https://drive.google.com/file/d/1hbgGzUPwAb6oD2Y-ZYg6D27JKLCSUXIv/view?usp=drivesdk" },
+        { name: "Miguel Treviño Morales: Z-40, the Street Kid Who Led Los Zetas", file: "trevino-FINAL.mp4", size: "35.1 MB \u00b7 12:33", kind: "UNCUT", url: "https://drive.google.com/file/d/14XIMHJiBx18FoSRL5VNhMbASXAs5pVMi/view?usp=drivesdk" },
+        { name: "Pelican Bay: The SHU, the Gangs, and the Hunger Strike That Changed It All", file: "pelican-FINAL.mp4", size: "31.8 MB \u00b7 10:03", kind: "UNCUT", url: "https://drive.google.com/file/d/1YGXt7JPstYSdauFGt9gSNelS3pV5AGVA/view?usp=drivesdk" },
+        { name: "Pretty Boy Floyd, Dillinger, Kelly & Ma Barker: They Lied About Everything — 31 Claims Graded", file: "Pretty Boy Floyd, Dillinger, Kelly & Ma Barker - THEATER UNCUT v2.mp4", size: "41.6 MB \u00b7 15:05", kind: "UNCUT", url: "https://drive.google.com/file/d/1xqGqy0hgR-EoktS5E5ryfUVqFhoW25kw/view?usp=drivesdk" },
+        { name: "Shane James: The Austin Shooting Spree — Four Killed, Insanity Rejected, Life Without Parole", file: "shane-james-FINAL.mp4", size: "191.8 MB \u00b7 14:33", kind: "UNCUT", url: "https://drive.google.com/file/d/125pBHc3k5P4uxBCPguUT0AbC0B3f9GQR/view?usp=drivesdk" },
+        { name: "She Stayed Late at Her Salon and Never Left — Ten Years Later, a Mechanic Broke the Case", file: "satterfield-FINAL.mp4", size: "26.0 MB \u00b7 10:48", kind: "UNCUT", url: "https://drive.google.com/file/d/11MX7-CUSnXRZhW-CNNVKoFzd5-8y2Qyl/view?usp=drivesdk" },
+        { name: "She Vanished From a Stone Cabin — the Bloody Mattress and a Confession Seven Years Later", file: "amanda-dean-THEATER.mp4", size: "117.2 MB \u00b7 12:17", kind: "UNCUT", url: "https://drive.google.com/file/d/19JkQXEvoRpCsxpOlQUahQwVYaMDoYu_Q/view?usp=drivesdk" },
+        { name: "Sonya Massey: She Called 911 for Help — The Full Story and the Lesson", file: "massey-THEATER.mp4", size: "133.6 MB \u00b7 29:32", kind: "UNCUT", url: "https://drive.google.com/file/d/1GLZfr-wwnr6Nio0GowxAM3XfFP8G9RCV/view?usp=drivesdk" },
+        { name: "Stephon Clark: Sixteen Feet — The Full Story and the Lesson", file: "clark-THEATER.mp4", size: "129.1 MB \u00b7 21:33", kind: "UNCUT", url: "https://drive.google.com/file/d/1xMif2bTDQYy3J4d6kvmE85NeMlL8_jk3/view?usp=drivesdk" },
+        { name: "Ted Bundy: They Lied About Everything — 62 Claims Graded Against the Record", file: "bundy-FINAL-v2.mp4", size: "192.7 MB \u00b7 1:03:45", kind: "UNCUT", url: "https://drive.google.com/file/d/1QvHcXoCED0XPCGWriyhj7ledx1-Fws9H/view?usp=drivesdk" },
+        { name: "The 2009 Chino Prison Riot: How California Prisons Really Run — The Lesson", file: "chino-FINAL.mp4", size: "34.7 MB \u00b7 10:12", kind: "UNCUT", url: "https://drive.google.com/file/d/127zcA14kqGZUw46_88vg93eML7YErqiZ/view?usp=drivesdk" },
+        { name: "The Corcoran Lesson: Gladiator Fights in a California Supermax", file: "corcoran-FINAL.mp4", size: "29.8 MB \u00b7 8:35", kind: "UNCUT", url: "https://drive.google.com/file/d/1azphzHSg1-YcUxowxPamGwdO_B6cwtEL/view?usp=drivesdk" },
+        { name: "The Covenant School: Fourteen Minutes — The Full Story and the Lesson", file: "covenant-THEATER.mp4", size: "69.1 MB \u00b7 13:42", kind: "UNCUT", url: "https://drive.google.com/file/d/1lLpNBQ2K8qK6I2MY_vT_morzHciDKB00/view?usp=drivesdk" },
+        { name: "The Disturbing Truth Behind the Cecil Hotel's Most Famous Mystery", file: "Elisa Lam.mp4", size: "98.8 MB \u00b7 54:09", kind: "UNCUT", url: "https://drive.google.com/file/d/11npBU2YZJ808WatE-oApbWC9M1TLzih1/view?usp=drivesdk" },
+        { name: "The Golden Boy | The Heavyweight Debt – Episode 1", file: "The Heavyweight Debt — Episode 1 — Theater.mp4", size: "99.4 MB \u00b7 12:52", kind: "THEATER", url: "https://drive.google.com/file/d/12BlbmMetfeUFxMLsrTvLNnLl6U1mIDgs/view?usp=drivesdk" },
+        { name: "The Heavyweight Debt – Episode 17: Blood of My Blood", file: "The Heavyweight Debt — Episode 17 — Theater.mp4", size: "39.8 MB \u00b7 4:48", kind: "THEATER", url: "https://drive.google.com/file/d/1GwAyU4usNhyqvnp5XZESPhft9adjUUgF/view?usp=drivesdk" },
+        { name: "The Heavyweight Debt – Episode 18: The Perp Walk", file: "The Heavyweight Debt — Episode 18 — Theater.mp4", size: "47.4 MB \u00b7 5:14", kind: "THEATER", url: "https://drive.google.com/file/d/1O8rn36SZ70kpS-F7arfpeKTs4uAgQ6O1/view?usp=drivesdk" },
+        { name: "The Heavyweight Debt – Episode 20: Not Guilty", file: "The Heavyweight Debt — Episode 20 — Theater.mp4", size: "47.6 MB \u00b7 5:05", kind: "THEATER", url: "https://drive.google.com/file/d/1OFao3okLsm2L6ar0sNLm4gk265N-hqzi/view?usp=drivesdk" },
+        { name: "The Heavyweight Debt – Episode 3: The Delta Shipyards Ambush", file: "The Heavyweight Debt — Episode 3 — Theater.mp4", size: "158.1 MB \u00b7 20:11", kind: "THEATER", url: "https://drive.google.com/file/d/1kGhSugVIaqTOacqIEa3k-gXdq43f7Mit/view?usp=drivesdk" },
+        { name: "The Heavyweight Debt – Episode 8: The Weight of Steel", file: "The Heavyweight Debt — Episode 8 — Theater.mp4", size: "174.1 MB \u00b7 22:13", kind: "THEATER", url: "https://drive.google.com/file/d/1CWroYfdij1Ip9-a9x6RnlASTMPeY7eew/view?usp=drivesdk" },
+        { name: "The Highway Patrol Captain's Wife, the Fake Realtor, and the Burner Phone — 194 Calls to a Murder", file: "harding-THEATER.mp4", size: "43.5 MB \u00b7 15:08", kind: "UNCUT", url: "https://drive.google.com/file/d/1xXs36ocX8CQfuuWBSjQva2AttXVw89s-/view?usp=drivesdk" },
+        { name: "The Lovely Bones Lied to You: The Real Story Behind the Movie", file: "lovely-bones-THEATER.mp4", size: "41.1 MB \u00b7 14:03", kind: "UNCUT", url: "https://drive.google.com/file/d/1_pbn904OXzT9vTEG2lAC_ga4RMelz60X/view?usp=drivesdk" },
+        { name: "The Moon Landing Hoax: Did We Really Go to the Moon? Every Claim Graded", file: "moon-FINAL.mp4", size: "37.3 MB \u00b7 13:22", kind: "UNCUT", url: "https://drive.google.com/file/d/1oy_vXt8vBooO-_plQ5enuSiPdFbKCZsG/view?usp=drivesdk" },
+        { name: "The Plastic Surgeon Who Killed His Lawyer in the Bathroom", file: "kosowski-THEATER.mp4", size: "48.2 MB \u00b7 14:28", kind: "UNCUT", url: "https://drive.google.com/file/d/1RBISJmZZSEcD1hZ9t0oxsxh2lQvfxd3V/view?usp=drivesdk" },
+        { name: "The Promise | The Heavyweight Debt – Episode 6", file: "The Heavyweight Debt — Episode 6 — Theater.mp4", size: "198.6 MB \u00b7 15:39", kind: "THEATER", url: "https://drive.google.com/file/d/1-wJfBymiydYuLjVIZoxnggO-VxTA8ohs/view?usp=drivesdk" },
+        { name: "The Red Table Never Closes — Nikkiflixs Poker Commercial", file: "poker-FINAL.mp4", size: "5.1 MB \u00b7 0:26", kind: "COMMERCIAL", url: "https://drive.google.com/file/d/1TLZONJbf0nnS5n__GynBv3BDWM45PATi/view?usp=drivesdk" },
+        { name: "The Salem Witch Trials Were Caused by Poisoned Bread — the Famous Theory, Graded", file: "salem-FINAL.mp4", size: "42.7 MB \u00b7 11:49", kind: "UNCUT", url: "https://drive.google.com/file/d/1qr9gLxL74aFhQaVQay9WKcTPlZC5M3Y_/view?usp=drivesdk" },
+        { name: "The Uncut Films YouTube Won't Show You — Nikkiflixs Theater Commercial", file: "theater-FINAL.mp4", size: "4.4 MB \u00b7 0:19", kind: "COMMERCIAL", url: "https://drive.google.com/file/d/1GfFYehZf-XB4aXppENuSK6CE-CibZShB/view?usp=drivesdk" },
+        { name: "Velma Barfield: The Grandmother Who Poisoned Four People With Arsenic", file: "barfield-FINAL.mp4", size: "30.8 MB \u00b7 12:05", kind: "UNCUT", url: "https://drive.google.com/file/d/1aLNDtSZhSgEb7X5IEbKGEL_HhvMiBpZO/view?usp=drivesdk" },
+        { name: "Vincent Groves: The Colfax Killer — DNA From Paper Bags Solved a 1987 Murder After 38 Years", file: "groves-FINAL.mp4", size: "176.6 MB \u00b7 29:11", kind: "UNCUT", url: "https://drive.google.com/file/d/1xNkJhGiYLn1eskJczBe6OVQJIhestyxH/view?usp=drivesdk" },
+        { name: "Zapata Was Never Villa's Right-Hand Man — And Villa Didn't Die at a Cockfight", file: "Zapata Was Never Villa's Right-Hand Man — And Villa Didn't Die at a Cockfight.mp4", size: "39.5 MB \u00b7 14:04", kind: "UNCUT", url: "https://drive.google.com/file/d/1V58LI_W76vff3jtYBGzexcFwLO45g7ZG/view?usp=drivesdk" }
       ]},
       { title: 'Master Handoff', note: 'Snapshot of the master handoff file. Re-upload it whenever the master handoff file changes.', files: [
-        { name: 'Master Handoff — YouTube', file: 'youtube-handoff-2026-11-16.md', size: '57 KB', kind: 'HANDOFF', url: 'https://docs.google.com/document/d/1QtKdNNDfOm3OKlwWpAaDm03HfT8uUKYS/edit?usp=drivesdk&ouid=100738911135270612702&rtpof=true&sd=true' }
+        { name: "Master Handoff — YouTube", file: "youtube-handoff-2026-11-16.md", size: "57 KB", kind: "HANDOFF", url: "https://docs.google.com/document/d/1QtKdNNDfOm3OKlwWpAaDm03HfT8uUKYS/edit?usp=drivesdk&ouid=100738911135270612702&rtpof=true&sd=true" }
       ]}
     ];
 
     function esc(s){return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
-    var folderOpen = false;
 
     function renderShelves(){
       var filterInput = document.getElementById('rowFilter');
       var filterText = filterInput ? filterInput.value.trim().toLowerCase() : '';
       var host = document.getElementById('shelves');
       var html = '';
-      SHELVES.forEach(function (shelf) {
+      SHELVES.forEach(function (shelf, shelfIdx) {
         var isFolder = !!shelf.folder;
-        var isOpen = !isFolder || folderOpen;
+        var isOpen = !isFolder || !!shelf.open;
         html += '<section class="shelf">';
         if (isFolder) {
-          html += '<h2><button class="folder-toggle" id="folderToggle" type="button" aria-expanded="' + (folderOpen ? 'true' : 'false') + '" aria-controls="folderFiles"><span class="folder-chevron" aria-hidden="true">' + (folderOpen ? '▾' : '▸') + '</span><span>' + esc(shelf.title) + '</span><span class="folder-count">' + shelf.files.length + ' videos</span></button></h2>';
+          html += '<h2><button class="folder-toggle" data-shelf="' + shelfIdx + '" type="button" aria-expanded="' + (shelf.open ? 'true' : 'false') + '" aria-controls="folderFiles-' + shelfIdx + '"><span class="folder-chevron" aria-hidden="true">' + (shelf.open ? '▾' : '▸') + '</span><span>' + esc(shelf.title) + '</span><span class="folder-count">' + shelf.files.length + ' videos</span></button></h2>';
         } else {
           html += '<h2>' + esc(shelf.title) + '</h2>';
         }
         if (shelf.note) html += '<p class="shelf-note">' + esc(shelf.note) + '</p>';
-        html += '<div class="file-list"' + (isFolder ? ' id="folderFiles"' : '') + (isOpen ? '' : ' hidden') + '>';
+        html += '<div class="file-list"' + (isFolder ? ' id="folderFiles-' + shelfIdx + '"' : '') + (isOpen ? '' : ' hidden') + '>';
         if (!shelf.files.length) {
           html += '<p class="empty-note">Nothing stored here yet.</p>';
         }
@@ -305,21 +310,24 @@
         html += '</div></section>';
       });
       host.innerHTML = html;
-      var toggle = document.getElementById('folderToggle');
-      if (toggle) toggle.addEventListener('click', function () {
-        folderOpen = !folderOpen;
-        renderShelves();
-        var next = document.getElementById('folderToggle');
-        if (next) next.focus();
+      var toggles = host.querySelectorAll('.folder-toggle');
+      Array.prototype.forEach.call(toggles, function (toggle) {
+        toggle.addEventListener('click', function () {
+          var idx = Number(toggle.getAttribute('data-shelf'));
+          SHELVES[idx].open = !SHELVES[idx].open;
+          renderShelves();
+          var next = host.querySelector('.folder-toggle[data-shelf="' + idx + '"]');
+          if (next) next.focus();
+        });
       });
     }
 
     document.getElementById('rowFilter').addEventListener('input', function () {
-      if (this.value.trim()) folderOpen = true;
+      if (this.value.trim()) SHELVES.forEach(function (s) { if (s.folder) s.open = true; });
       renderShelves();
     });
     document.getElementById('storageLockBtn').addEventListener('click', function () {
-      folderOpen = false;
+      SHELVES.forEach(function (s) { s.open = false; });
       document.getElementById('rowFilter').value = '';
       renderShelves();
     });
