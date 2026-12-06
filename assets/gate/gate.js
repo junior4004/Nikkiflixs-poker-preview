@@ -1,13 +1,23 @@
-/* NIKKIFLIXS LOGIN GATE — Build 272 (Jerry's order 2026-10-24).
-   Nobody gets into anything without passing it, in this order:
-   18-or-older warning → username + password (NO rules at all — any password, any length) →
-   location ON (hard block until granted; no VPN check is possible from
-   the browser, so none is claimed) → avatar pick (chosen + stuck) → in.
+/* NIKKIFLIXS LOGIN GATE — Build 272, location-switch revision
+   (Jerry's orders 2026-10-24 and 2026-12-04).
+   Flow: 18-or-older warning (always; no guest bypass) → username +
+   password (NO rules at all — any password, any length) OR BROWSE AS
+   GUEST → avatar pick (chosen + stuck) → in. A recognized guest (18+
+   passed, guest flag stored) passes every gate.js page — lobby, table
+   pages, direct links, fresh tabs — without a wall.
+   LOCATION SWITCH: LOCATION_GATE_ENABLED is OFF for gold-coins play
+   (not real-money gambling; play from anywhere). The location step and
+   its permission ask are skipped entirely while off. The location code
+   below is retained, not deleted: flip the switch ON only if/when
+   sweepstakes coins (SC) launch. The lobby sets the same switch on
+   window before this file loads; an explicit window value wins.
    Shared module: included by index.html and both Hold'em table files.
-   State keys (all localStorage): nikkiflixs_age_ok ('1'),
+   State keys (localStorage unless noted): nikkiflixs_age_ok ('1'),
    nikkiflixs_session + nikkiflixs_account (existing account keys),
-   nikkiflixs_location_ok (ms timestamp, re-asked after 24h),
-   nikkiflixs_avatar (existing picker key), nikkiflixs_gate_done ('1').
+   nikkiflixs_guest ('1') + sessionStorage nikkiflixs_guest_session,
+   nikkiflixs_location_ok (ms timestamp, re-asked after 24h when the
+   location switch is ON), nikkiflixs_avatar (existing picker key),
+   nikkiflixs_gate_done ('1').
    Steps are checked independently: a returner missing only one step sees
    only that step. No dependencies on table internals — on table pages the
    gate talks to the live wire only through window.__NIKKIFLIXS_START_LIVE__
@@ -18,26 +28,44 @@
   window.__NIKKIFLIXS_GATE_LOADED__ = true;
 
   var API_BASE = 'https://nikkiflixs-poker-server.onrender.com';
+  /* LOCATION SWITCH — OFF for gold-coins play; turn ON only for
+     sweepstakes coins (SC). Do not delete the location step below. */
+  var LOCATION_GATE_ENABLED = false;
+  if (window.NIKKIFLIXS_LOCATION_GATE_ENABLED === true) LOCATION_GATE_ENABLED = true;
+  if (window.NIKKIFLIXS_LOCATION_GATE_ENABLED === false) LOCATION_GATE_ENABLED = false;
+  window.__NIKKIFLIXS_LOCATION_GATE_ENABLED__ = LOCATION_GATE_ENABLED;
   var AGE_KEY = 'nikkiflixs_age_ok';
   var SESSION_KEY = 'nikkiflixs_session';
   var ACCOUNT_KEY = 'nikkiflixs_account';
   var LOC_KEY = 'nikkiflixs_location_ok';
   var AVATAR_KEY = 'nikkiflixs_avatar';
   var DONE_KEY = 'nikkiflixs_gate_done';
+  var GUEST_KEY = 'nikkiflixs_guest';
+  var GUEST_SESSION_KEY = 'nikkiflixs_guest_session';
   var LOC_TTL = 24 * 60 * 60 * 1000;
   var AVATAR_RE = /^\/assets\/avatars\/gallery\/avatar-(0[1-9]|1[0-9]|2[0-4])\.png$/;
 
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function ssRemove(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+  function isGuest() { return lsGet(GUEST_KEY) === '1' || ssGet(GUEST_SESSION_KEY) === '1'; }
   function avatarPathFor(n) { return '/assets/avatars/gallery/avatar-' + (n < 10 ? '0' : '') + n + '.png'; }
   function avatarKeyForPath(p) { var m = String(p || '').match(/avatar-(\d+)\.png$/); return m ? 'avatar-' + Number(m[1]) : ''; }
 
   function missingSteps() {
     var steps = [];
     if (lsGet(AGE_KEY) !== '1') steps.push('age');
+    /* Recognized guest: 18+ is the only step that can still apply.
+       Login, location, and avatar never re-block a guest. */
+    if (isGuest()) return steps;
     if (!lsGet(SESSION_KEY)) steps.push('login');
-    var loc = Number(lsGet(LOC_KEY) || 0);
-    if (!loc || (Date.now() - loc) > LOC_TTL) steps.push('location');
+    if (LOCATION_GATE_ENABLED) {
+      var loc = Number(lsGet(LOC_KEY) || 0);
+      if (!loc || (Date.now() - loc) > LOC_TTL) steps.push('location');
+    }
     if (!AVATAR_RE.test(lsGet(AVATAR_KEY))) steps.push('avatar');
     return steps;
   }
@@ -45,7 +73,7 @@
   var pending = missingSteps();
   if (pending.length === 0) {
     lsSet(DONE_KEY, '1');
-    window.__NIKKIFLIXS_GATE__ = { done: true, step: null };
+    window.__NIKKIFLIXS_GATE__ = { done: true, step: null, guest: isGuest(), locationGateEnabled: LOCATION_GATE_ENABLED };
     return;
   }
 
@@ -55,7 +83,7 @@
   var style = document.createElement('style');
   style.textContent =
     '#nkGate{position:fixed;inset:0;z-index:99999;background:rgba(10,7,5,.97);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}' +
-    '#nkGate .nk-panel{width:100%;max-width:420px;max-height:92dvh;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#241a12,#120d09);border:2px solid #d9b557;border-radius:14px;box-shadow:0 18px 50px #000;padding:20px;box-sizing:border-box;color:#f2e7c8;font-family:sans-serif}' +
+    '#nkGate .nk-panel{width:100%;max-width:420px;max-height:92dvh;max-height:92vh;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#241a12,#120d09);border:2px solid #d9b557;border-radius:14px;box-shadow:0 18px 50px #000;padding:20px;box-sizing:border-box;color:#f2e7c8;font-family:sans-serif}' +
     '#nkGate h2{margin:0 0 10px;font-size:21px;letter-spacing:.04em;color:#ffd968;text-align:center}' +
     '#nkGate p{margin:0 0 12px;font-size:15px;line-height:1.5;color:#e8ddc4}' +
     '#nkGate p.nk-small{font-size:13px;color:#c9b489}' +
@@ -126,9 +154,9 @@
 
   function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-  function finish() {
+  function finish(asGuest) {
     lsSet(DONE_KEY, '1');
-    window.__NIKKIFLIXS_GATE__ = { done: true, step: null };
+    window.__NIKKIFLIXS_GATE__ = { done: true, step: null, guest: !!asGuest || isGuest(), locationGateEnabled: LOCATION_GATE_ENABLED };
     if (root.parentNode) root.parentNode.removeChild(root);
     try { if (typeof window.__NIKKIFLIXS_START_LIVE__ === 'function') window.__NIKKIFLIXS_START_LIVE__(); } catch (e) {}
     /* Creator role is applied by the table's own load path (it validates the
@@ -138,8 +166,29 @@
     if (creatorLogin) { try { location.reload(); } catch (e) {} }
   }
 
+  function dismissAsGuest() {
+    if (lsGet(AGE_KEY) !== '1') return false;
+    ssSet(GUEST_SESSION_KEY, '1');
+    lsSet(GUEST_KEY, '1');
+    finish(true);
+    return true;
+  }
+
+  /* BROWSE AS GUEST on every step after 18+ (login, avatar, and the
+     location step when the switch is ON). Never on the 18+ step. */
+  function addGuestButton() {
+    if (lsGet(AGE_KEY) !== '1' || document.getElementById('nkGuestBrowse')) return;
+    var btn = document.createElement('button');
+    btn.className = 'nk-btn nk-secondary';
+    btn.id = 'nkGuestBrowse';
+    btn.type = 'button';
+    btn.textContent = 'BROWSE AS GUEST';
+    btn.addEventListener('click', dismissAsGuest);
+    body.appendChild(btn);
+  }
+
   function showStep(step) {
-    window.__NIKKIFLIXS_GATE__ = { done: false, step: step };
+    window.__NIKKIFLIXS_GATE__ = { done: false, step: step, guest: isGuest(), locationGateEnabled: LOCATION_GATE_ENABLED };
     if (step === 'age') {
       body.innerHTML =
         '<h2>18 OR OLDER ONLY</h2>' +
@@ -173,6 +222,8 @@
             if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'Something went wrong.'; return; }
             lsSet(SESSION_KEY, x.j.token || '');
             lsSet(ACCOUNT_KEY, JSON.stringify({ username: x.j.username, role: x.j.role }));
+            lsRemove(GUEST_KEY);
+            ssRemove(GUEST_SESSION_KEY);
             if (x.j.role === 'creator') creatorLogin = true;
             nextStep();
           })
@@ -180,6 +231,7 @@
       };
       document.getElementById('nkSignup').addEventListener('click', function () { doAuth('signup'); });
       document.getElementById('nkLogin').addEventListener('click', function () { doAuth('login'); });
+      addGuestButton();
     } else if (step === 'location') {
       body.innerHTML =
         '<h2>LOCATION MUST BE ON</h2>' +
@@ -207,6 +259,7 @@
         }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
       };
       document.getElementById('nkLocBtn').addEventListener('click', askLoc);
+      addGuestButton();
     } else if (step === 'avatar') {
       var stored = AVATAR_RE.test(lsGet(AVATAR_KEY)) ? lsGet(AVATAR_KEY) : '';
       pickedAvatar = stored;
@@ -246,6 +299,7 @@
         } catch (e) {}
         finish();
       });
+      addGuestButton();
     }
   }
 
