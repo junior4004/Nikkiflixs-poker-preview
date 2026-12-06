@@ -2990,7 +2990,7 @@ body.farkle-mode.farkle-lobby #fkRoll,body.farkle-mode.farkle-lobby #fkBank{disp
     display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
     padding:calc(var(--s)*.11);position:relative;flex:0 0 auto;cursor:pointer;
     box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),
-      0 4px 8px rgba(0,0,0,.55);transition:transform .12s ease}.fk-dice .die.held{outline:3px solid #ffd76a;outline-offset:2px;transform:translateY(-4px)}.fk-dice .die.rolling{animation:fkTumble .55s ease}@keyframes fkTumble{0%{transform:rotate(0) scale(1)}30%{transform:rotate(140deg) scale(1.12)}60%{transform:rotate(260deg) scale(.94)}100%{transform:rotate(360deg) scale(1)}}.fk-dice .pip{width:82%;aspect-ratio:1;border-radius:50%;place-self:center;
+      0 4px 8px rgba(0,0,0,.55);transition:transform .12s ease}.fk-dice .die.held{outline:3px solid #ffd76a;outline-offset:2px;transform:translateY(-4px)}.fk-dice .die.rolling{animation:fkTumble var(--fkdur,.95s) linear both;will-change:transform;z-index:3}@keyframes fkTumble{0%{transform:translate(var(--fkdx,0px),var(--fkdy,320px)) rotate(var(--fkrot,-620deg)) scale(.55);box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 26px 22px rgba(0,0,0,.45)}42%{transform:translate(calc(var(--fkdx,0px)*.26),-68px) rotate(calc(var(--fkrot,-620deg)*.42)) scale(1.15);box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 32px 26px rgba(0,0,0,.40)}60%{transform:translate(calc(var(--fkdx,0px)*.07),7px) rotate(-30deg) scale(1.07,.88);box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)}74%{transform:translate(0,-36px) rotate(17deg) scale(1.05);box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 21px 19px rgba(0,0,0,.45)}85%{transform:translate(0,4px) rotate(-8deg) scale(1.04,.92);box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)}93%{transform:translate(0,-13px) rotate(3deg) scale(1.01);box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 13px 13px rgba(0,0,0,.50)}100%{transform:translate(0,0) rotate(0deg) scale(1)}}.fk-dice .pip{width:82%;aspect-ratio:1;border-radius:50%;place-self:center;
     background:#111;box-shadow:inset 0 1px 2px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.35);
     display:grid;place-items:center;font-size:calc(var(--s)*.16);line-height:1}.fk-dice .pip.p1{grid-area:1/1}.fk-dice .pip.p2{grid-area:1/2}.fk-dice .pip.p3{grid-area:1/3}.fk-dice .pip.p4{grid-area:2/1}.fk-dice .pip.p5{grid-area:2/2}.fk-dice .pip.p6{grid-area:2/3}.fk-dice .pip.p7{grid-area:3/1}.fk-dice .pip.p8{grid-area:3/2}.fk-dice .pip.p9{grid-area:3/3}.fk-dice .die[data-value="1"] .pip:not(.p5), .fk-dice .die[data-value="2"] .pip:not(.p1):not(.p9), .fk-dice .die[data-value="3"] .pip:not(.p1):not(.p5):not(.p9), .fk-dice .die[data-value="4"] .pip:not(.p1):not(.p3):not(.p7):not(.p9), .fk-dice .die[data-value="5"] .pip:not(.p1):not(.p3):not(.p5):not(.p7):not(.p9), .fk-dice .die[data-value="6"] .pip:not(.p1):not(.p3):not(.p4):not(.p6):not(.p7):not(.p9){display:none}.fk-dice .die.set-white{background:linear-gradient(145deg,#ffffff 0%,#f2f2ee 45%,#d9d9d4 100%)}.fk-dice .die.set-white .pip{background:#151515}.fk-dice .die.set-yellow{background:linear-gradient(145deg,#ffe45c 0%,#ffd21f 45%,#d9a400 100%)}.fk-dice .die.set-yellow .pip{background:#161616}.fk-dice .die.set-brown{background:
     repeating-linear-gradient(96deg,rgba(0,0,0,.10) 0 3px,transparent 3px 9px),
@@ -3325,6 +3325,7 @@ function render(){
     n.setAttribute('data-idx',i);
     n.addEventListener('click',function(){holdDie(i);});
     trayEl.appendChild(n);
+    if(S.rollingAnim&&S.rollVec&&S.rollVec[i])applyRolling(n,i);
   });
   var canRoll=S.phase==='roll'&&S.turn===0&&!S.over;
   var canRollAgain=S.phase==='held'&&S.turn===0&&!S.over&&heldScore()>0;
@@ -3380,6 +3381,17 @@ function buildUI(){
   if(seat0){seat0.classList.remove('folded','empty-seat');seat0.setAttribute('aria-label','You');}
 }
 
+var FK_ROLL_MS=950,FK_STAG_MS=70;
+function rollBaseMs(){return FK_ROLL_MS+Math.max(0,S.dice.length-1)*FK_STAG_MS;}
+function applyRolling(n,i){
+  var v=S.rollVec[i];
+  n.classList.add('rolling');
+  n.style.setProperty('--fkdx',v.dx+'px');
+  n.style.setProperty('--fkdy',v.dy+'px');
+  n.style.setProperty('--fkrot',v.rot+'deg');
+  n.style.setProperty('--fkdur',Math.max(60,Math.round(FK_ROLL_MS*S.speed))+'ms');
+  n.style.animationDelay=Math.round(i*FK_STAG_MS*S.speed-(Date.now()-S.rollStart))+'ms';
+}
 function doRoll(who){
   var n=S.diceLeft,vals,i;
   if(S.nextRoll&&S.nextRoll.length===n){vals=S.nextRoll.slice();S.nextRoll=null;}
@@ -3388,11 +3400,40 @@ function doRoll(who){
   var det=scoreDiceDetail(vals);
   S.hot=(det.used===vals.length&&vals.length===6);
   render();
-  if(trayEl){trayEl.querySelectorAll('.die').forEach(function(d){d.classList.add('rolling');});}
+  /* Throw: measure settled slots, start every die clustered at the hand
+     (bottom centre), tumble+bounce into its slot, faces cycling, settling
+     on the already-decided result above. */
+  var els=trayEl?trayEl.querySelectorAll('.die'):[];
+  var cx=window.innerWidth/2,cy=window.innerHeight*0.79;
+  S.rollVec=[];
+  els.forEach(function(d,i){
+    var r=d.getBoundingClientRect(),sc=(r.width/52)||1;
+    var jx=(i-(els.length-1)/2)*16;
+    S.rollVec.push({dx:Math.round((cx+jx-(r.left+r.width/2))/sc),
+      dy:Math.round((cy-(r.top+r.height/2))/sc),
+      rot:(i%2?1:-1)*(560+i*45)});
+  });
+  S.rollingAnim=true;S.rollStart=Date.now();
+  els.forEach(function(d,i){applyRolling(d,i);});
+  var finals=vals.slice(),total=rollBaseMs()*S.speed;
+  var cyc=setInterval(function(){
+    if(!trayEl)return;
+    var now=Date.now()-S.rollStart;
+    trayEl.querySelectorAll('.die').forEach(function(d,i){
+      var start=i*FK_STAG_MS*S.speed,end=start+FK_ROLL_MS*S.speed-110*S.speed;
+      if(now>=start&&now<end)d.setAttribute('data-value',String(1+Math.floor(Math.random()*6)));
+      else if(now>=end)d.setAttribute('data-value',String(finals[i]));
+    });
+  },Math.max(30,Math.round(75*S.speed)));
+  setTimeout(function(){
+    clearInterval(cyc);
+    S.rollingAnim=false;S.rollVec=null;
+    render(); /* settled faces = scored faces, exactly */
+  },Math.max(70,Math.round(total+40)));
   return det;
 }
 function roll(){
-  if(S.over||S.turn!==0)return;
+  if(S.over||S.turn!==0||S.rollingAnim)return;
   if(S.phase==='held'){
     var hs=heldScore();
     if(hs<=0)return;
@@ -3406,21 +3447,30 @@ function roll(){
   if(det.score===0){farkle(0);return;}
   S.phase='held';
   render();
-  hint((S.hot?'HOT DICE! All 6 scored \u2014 ':'')+'Tap scoring dice to hold them, then BANK or ROLL AGAIN.');
-  log('You rolled '+S.dice.map(function(d){return d.v;}).join(' \u2013 ')+' \u2014 '+det.score+' on the table'+(S.hot?' \u2014 HOT DICE, all 6 scored!':'')+'.');
-  maybeAuto();
+  var rolledVals=S.dice.map(function(d){return d.v;}),hot=S.hot;
+  later(rollBaseMs()+80,function(){
+    if(S.phase!=='held'||S.turn!==0||S.over)return;
+    hint((hot?'HOT DICE! All 6 scored \u2014 ':'')+'Tap scoring dice to hold them, then BANK or ROLL AGAIN.');
+    log('You rolled '+rolledVals.join(' \u2013 ')+' \u2014 '+det.score+' on the table'+(hot?' \u2014 HOT DICE, all 6 scored!':'')+'.');
+    render();
+    maybeAuto();
+  });
 }
 function farkle(who){
   var lost=S.banked;
   S.banked=0;
-  log((who===0?'You':NAMES[1])+' rolled '+S.dice.map(function(d){return d.v;}).join(' \u2013 ')+' \u2014 FARKLE! No scoring die, turn\u2019s '+lost+' points lost.');
+  var rolledVals=S.dice.map(function(d){return d.v;});
   render();
-  hint('FARKLE! No scoring die \u2014 the turn\u2019s '+lost+' points are lost.');
   S.phase='farkle';
-  later(900,function(){endTurn();});
+  later(rollBaseMs()+80,function(){
+    log((who===0?'You':NAMES[1])+' rolled '+rolledVals.join(' \u2013 ')+' \u2014 FARKLE! No scoring die, turn\u2019s '+lost+' points lost.');
+    hint('FARKLE! No scoring die \u2014 the turn\u2019s '+lost+' points are lost.');
+    render();
+  });
+  later(rollBaseMs()+900,function(){endTurn();});
 }
 function holdDie(i){
-  if(S.phase!=='held'||S.turn!==0||S.over)return;
+  if(S.phase!=='held'||S.turn!==0||S.over||S.rollingAnim)return;
   if(!S.dice[i])return;
   S.dice[i].held=!S.dice[i].held;
   render();
@@ -3429,7 +3479,7 @@ function holdDie(i){
   maybeAuto();
 }
 function bank(){
-  if(S.phase!=='held'||S.turn!==0||S.over)return;
+  if(S.phase!=='held'||S.turn!==0||S.over||S.rollingAnim)return;
   var hs=heldScore();
   if(hs<=0)return;
   var pts=S.banked+hs;
@@ -3469,9 +3519,12 @@ function botStep(){
   var det=doRoll(1);
   if(det.score===0){farkle(1);return;}
   var idx=scoringIndices(S.dice.map(function(d){return d.v;}));
+  var rolledVals=S.dice.map(function(d){return d.v;});
+  later(rollBaseMs()+80,function(){
+  if(S.phase!=='bot'||S.over)return;
   idx.forEach(function(i){S.dice[i].held=true;});
   S.banked+=det.score;
-  log(NAMES[1]+' rolled '+S.dice.map(function(d){return d.v;}).join(' \u2013 ')+' and held '+det.score+' \u2014 turn points '+S.banked+'.');
+  log(NAMES[1]+' rolled '+rolledVals.join(' \u2013 ')+' and held '+det.score+' \u2014 turn points '+S.banked+'.');
   render();
   if(policyShouldBank(S.banked,S.reRolls)){
     later(650,function(){
@@ -3491,6 +3544,7 @@ function botStep(){
     S.reRolls++;
     log(NAMES[1]+' rolls again with '+S.diceLeft+' dice.');
     botStep();
+  });
   });
 }
 function maybeAuto(){
