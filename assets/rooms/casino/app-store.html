@@ -9,7 +9,7 @@
 html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#fff;color:#111;overscroll-behavior:none}
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid #dadce0}
-.topbar .back{min-height:40px;padding:8px 14px;border:1px solid #dadce0;background:#fff;color:#111;border-radius:8px;font-weight:600}
+.topbar .back{min-height:44px;padding:8px 14px;border:1px solid #dadce0;background:#fff;color:#111;border-radius:8px;font-weight:600}
 .topbar h1{margin:0;font-size:20px;font-weight:700;letter-spacing:0;color:#111;flex:1}
 .wrap{max-width:640px;margin:0 auto;padding:16px 16px 60px}
 .search{width:100%;min-height:46px;padding:10px 14px;border-radius:8px;border:1px solid #dadce0;background:#fff;color:#111;font-size:16px;margin-bottom:12px}
@@ -44,7 +44,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 </head>
 <body>
 <div class="topbar">
-  <button class="back" id="backBtn" type="button">← Poker Club</button>
+  <button class="back" id="backBtn" type="button">← STORE</button>
   <h1>Nikkiflixs Apps</h1>
 </div>
 <div class="wrap">
@@ -71,7 +71,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 var APPS=[
   {slug:"poker-club",name:"Nikkiflixs Poker Club",desc:"The main event. Slots, poker, craps, blackjack and more.",icon:"app-icon-poker-club.webp",url:"./index.html",cat:"Games",badge:""},
   {slug:"talk-to-text",name:"Talk to Text",desc:"Talk instead of type. Numbered lines, emotion carried into the words, proofread by line, fix it by voice.",icon:"mono:TT",url:"",cat:"Tools",badge:"NEW"},
-  {slug:"checkmate",name:"Checkmate",desc:"Ask anything. It goes out, grabs the answer live, and brings it back — answer first, sources underneath.",icon:"../../checkmate-avatar.png",url:"",cat:"AI",badge:"NEW"},
+  {slug:"checkmate",name:"Checkmate",desc:"Ask anything. Straight answers.",icon:"../../checkmate-avatar.png",url:"",cat:"AI",badge:"NEW"},
   {slug:"card-value-scanner",name:"Card Value Scanner",desc:"Snap the front and back of a card — it tells you what that card really sold for on eBay.",icon:"mono:CV",url:"",cat:"Tools",badge:""},
   {slug:"shortstack-studio",name:"ShortStack Studio",desc:"Turn long videos into captioned shorts. Type the times — it does the cutting.",icon:"mono:SS",url:"",cat:"AI",badge:""},
   {slug:"habla-translator",name:"Habla Translator",desc:"Spanish ↔ English voice translator. Talk, it translates.",icon:"app-icon-habla-translator.webp",url:"https://chipper-khapse-26fe06.netlify.app",cat:"Tools",badge:""},
@@ -196,7 +196,7 @@ document.getElementById("q").addEventListener("input",function(e){
   curQ=e.target.value; renderGrid();
 });
 document.getElementById("backBtn").addEventListener("click",function(){
-  window.location.href="index.html";
+  window.location.href="../../../store-hub.html";
 });
 render();
 </script>

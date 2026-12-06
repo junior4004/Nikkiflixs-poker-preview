@@ -2,33 +2,36 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(#1b1b1b,#050505);color:#fff;font-family:Georgia,serif;user-select:none;touch-action:manipulation}
-.wrap{height:100dvh;display:flex;flex-direction:column;align-items:center;padding:6px;gap:5px}
+.wrap{height:100dvh;display:flex;flex-direction:column;align-items:center;padding:6px 6px calc(18px + env(safe-area-inset-bottom,0px));gap:5px}
 .top{width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center;font-size:clamp(15px,2.4vh,22px)}
 .bal{color:#ffd76a;font-weight:bold}
+.backbtn{min-height:44px;display:inline-flex;align-items:center;padding:8px 12px;margin-right:8px;border:2px solid #ffd76a;border-radius:10px;background:#1a1205;color:#ffd76a;font:bold 15px Georgia,serif;text-decoration:none;flex:none;white-space:nowrap}
 .main{flex:1;min-height:0;width:100%;max-width:1100px;display:flex;gap:8px;align-items:center;justify-content:center}
 #wheel{width:min(80vh,44vw);height:min(80vh,44vw)}
-@media (orientation:portrait){.main{flex-direction:column}#wheel{width:min(30vh,90vw);height:min(30vh,90vw);flex:none}.tb{overflow:hidden}}
+@media (orientation:portrait){.main{flex-direction:column}#wheel{width:min(26.5vh,88vw);height:min(26.5vh,88vw);flex:none}.tb{overflow:hidden}}
 .tb{flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center}
 #tbl{background:#0c5a2c;border:6px solid #5a3317;border-radius:12px;box-shadow:inset 0 0 30px #000a;display:grid;gap:2px;padding:5px;max-width:100%;max-height:100%}
 .c{display:flex;align-items:center;justify-content:center;border:1.5px solid #e8d9a8;border-radius:3px;font-weight:bold;position:relative;font-size:min(1em,2.2vh);overflow:visible}
 .r{background:#b3121d}.b{background:#151515}.g{background:#0b7a35}
 .c.win{outline:3px solid #ffd76a;box-shadow:0 0 14px 4px #ffd76a}
-.chip{position:absolute;width:1.8em;height:1.8em;border-radius:50%;border:3px dashed #fff;display:flex;align-items:center;justify-content:center;font:bold 10px Arial;box-shadow:0 2px 3px #000;z-index:2;writing-mode:horizontal-tb}
-.bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chip{position:absolute;width:2.1em;height:2.1em;border-radius:50%;border:3px dashed #fff;display:flex;align-items:center;justify-content:center;font:bold 11px Arial;color:#fff;text-shadow:0 1px 2px #000;box-shadow:0 2px 3px #000;z-index:2;writing-mode:horizontal-tb}
+.bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;width:100%;max-width:1100px}
 .pc{width:clamp(42px,6.5vh,58px);height:clamp(42px,6.5vh,58px);border-radius:50%;border:4px dashed #fff;font:bold 14px Arial;color:#fff;box-shadow:0 3px 5px #000}
 .pc.sel{transform:translateY(-6px);box-shadow:0 0 0 3px #ffd76a}
-.btn{padding:clamp(8px,1.5vh,13px) 15px;border-radius:10px;border:2px solid #ffd76a;background:#1a1205;color:#ffd76a;font:bold clamp(14px,2.1vh,19px) Georgia}
-.btn.spin{background:linear-gradient(#e8bd45,#9c7414);color:#1a1205}
+.btn{padding:clamp(8px,1.5vh,13px) 13px;min-height:52px;border-radius:10px;border:2px solid #ffd76a;background:#1a1205;color:#ffd76a;font:bold clamp(14px,2.1vh,19px) Georgia}
+.btn.spin{background:linear-gradient(#ffd76a,#c9971c);color:#1a1205;flex:1;max-width:200px;font-size:clamp(21px,3vh,27px);letter-spacing:2px;border-width:3px;box-shadow:0 0 12px #ffd76a66}
+.btn.spin.ready{animation:nfspin 1s ease-in-out infinite alternate}
+@keyframes nfspin{from{box-shadow:0 0 6px #ffd76a55}to{box-shadow:0 0 22px #ffd76a}}
 .btn:disabled{opacity:.4}
 #msg{min-height:1.3em;font-size:clamp(14px,2.3vh,20px);color:#ffd76a;text-align:center}
 #hist span{display:inline-flex;width:1.7em;height:1.7em;border-radius:50%;align-items:center;justify-content:center;font:bold 12px Arial;margin-left:2px}
 #pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;z-index:9}
 #pop div{background:#1a1205;border:3px solid #ffd76a;border-radius:14px;padding:22px;font-size:22px;text-align:center;max-width:85vw}
 </style></head><body><div class="wrap">
-<div class="top"><div>Roulette</div><div id="hist"></div><div>Gold: <span class="bal" id="bal">0</span></div></div>
+<div class="top"><a class="backbtn" id="backBtn" href="index.html">← TABLES</a><div>Roulette</div><div id="hist"></div><div>Gold: <span class="bal" id="bal">0</span></div></div>
 <div class="main"><canvas id="wheel"></canvas><div class="tb"><div id="tbl"></div></div></div>
-<div id="msg">Place your bets</div><div class="bar" id="chips"></div>
-<div class="bar"><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear</button><button class="btn" id="rebet">Rebet</button><button class="btn spin" id="spin">SPIN</button></div>
+<div id="msg">Place your bets, then tap SPIN</div><div class="bar" id="chips"></div>
+<div class="bar"><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear</button><button class="btn" id="rebet">Rebet</button><button class="btn spin" id="spin">SPIN</button><button class="btn" id="addcoins" style="display:none">ADD COINS</button></div>
 </div><div id="pop"><div id="poptxt"></div></div>
 <script>
 (function(){"use strict";
@@ -43,7 +46,7 @@ var CH=[[1,'#8a8a8a'],[5,'#c0121b'],[25,'#118a3a'],[100,'#151515'],[500,'#6a2a9a
 function cc(v){var c=CH[0][1];CH.forEach(function(x){if(v>=x[0])c=x[1];});return c;}
 function rg(a,b,f){var o=[];for(var i=a;i<=b;i++)if(!f||f(i))o.push(i);return o;}
 var tbl=$('tbl'),cells={},bets={},stack=[],lastBets=null,spinning=false,PM=matchMedia('(orientation:portrait)');
-function add(k,l,c,r,col,rs,cs,nums,pay,vert){var d=document.createElement('div');d.className='c '+c;d.textContent=l;d.style.gridArea=r+' / '+col+' / span '+rs+' / span '+cs;if(vert)d.style.writingMode='vertical-rl';tbl.appendChild(d);cells[k]={el:d,nums:nums,pay:pay};d.addEventListener('click',function(){place(k);});}
+function add(k,l,c,r,col,rs,cs,nums,pay,vert){var d=document.createElement('div');d.className='c '+c;d.textContent=l;d.setAttribute('data-k',k);d.setAttribute('role','button');d.setAttribute('aria-label','Bet '+l);d.style.gridArea=r+' / '+col+' / span '+rs+' / span '+cs;if(vert)d.style.writingMode='vertical-rl';tbl.appendChild(d);cells[k]={el:d,nums:nums,pay:pay};d.addEventListener('click',function(){place(k);});}
 function fitT(){var r=tbl.parentNode.getBoundingClientRect(),w=Math.min(r.width-4,(r.height-4)*5/8);tbl.style.width=Math.floor(w)+'px';tbl.style.height=Math.floor(w*8/5)+'px';tbl.style.fontSize=Math.max(9,Math.floor(w/16))+'px';}
 function build(){tbl.innerHTML='';cells={};var P=PM.matches,i,n;
 var O=[['1-18','1-18',rg(1,18)],['EVEN','EVEN',rg(1,36,function(i){return i%2==0})],['RED','RED',RED],['BLACK','BLACK',rg(1,36,function(i){return RED.indexOf(i)<0})],['ODD','ODD',rg(1,36,function(i){return i%2})],['19-36','19-36',rg(19,36)]];
@@ -70,11 +73,12 @@ function pop(t){$('poptxt').innerHTML=t;$('pop').style.display='flex';clearTimeo
 $('pop').onclick=function(){this.style.display='none';};
 var AC=null;function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state=='suspended')AC.resume();return AC;}
 function clack(vol,dur){var a=ac();if(!a)return;var len=Math.floor(a.sampleRate*(dur||.05)),b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);var s=a.createBufferSource();s.buffer=b;var f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=1.2;var g=a.createGain();g.gain.value=vol||.5;s.connect(f);f.connect(g);g.connect(a.destination);s.start();}
-function ub(){var u=$('undo'),c=$('clear'),off=spinning||!stack.length;u.disabled=off;c.disabled=off;u.style.opacity=c.style.opacity=off?.35:1;u.style.pointerEvents=c.style.pointerEvents=off?'none':'';}
+function ub(){var u=$('undo'),c=$('clear'),off=spinning||!stack.length;u.disabled=off;c.disabled=off;u.style.opacity=c.style.opacity=off?.35:1;u.style.pointerEvents=c.style.pointerEvents=off?'none':'';var rb=$('rebet'),roff=spinning||!lastBets;rb.disabled=roff;rb.style.opacity=roff?.35:1;rb.style.pointerEvents=roff?'none':'';$('spin').classList.toggle('ready',!spinning&&tot()>0);$('addcoins').style.display=(!spinning&&bal<=0&&tot()===0)?'':'none';}
 function place(k){if(spinning){pop('Wait for the wheel to stop');return;}
 if(cv>bal-tot()){pop(bal-tot()<=0?'You are out of gold coins':'Pick a smaller chip');return;}
 bets[k]=(bets[k]||0)+cv;stack.push([k,cv]);clack(.6,.06);draw();ub();msg('Total bet: '+tot().toLocaleString());}
 $('undo').onclick=function(){if(spinning||!stack.length)return;var s=stack.pop();bets[s[0]]-=s[1];if(bets[s[0]]<=0)delete bets[s[0]];draw();ub();msg('Total bet: '+tot().toLocaleString());};
+$('addcoins').onclick=function(){if(spinning||bal>0)return;bal=10000;sb();ub();msg('Place your bets, then tap SPIN');};
 $('clear').onclick=function(){if(spinning)return;bets={};stack=[];draw();ub();msg('Place your bets');};
 $('rebet').onclick=function(){if(spinning||!lastBets)return;var t=0;for(var k in lastBets)t+=lastBets[k];if(t>bal){pop('Not enough gold coins to rebet');return;}bets=JSON.parse(JSON.stringify(lastBets));stack=[];for(k in bets)stack.push([k,bets[k]]);draw();ub();msg('Total bet: '+tot().toLocaleString());};
 var cb=$('chips');CH.forEach(function(x){var b=document.createElement('button');b.className='pc'+(x[0]==cv?' sel':'');b.style.background=x[1];b.textContent=x[0]>=1000?'1K':x[0];b.onclick=function(){cv=x[0];Array.prototype.forEach.call(cb.children,function(e){e.classList.remove('sel');});b.classList.add('sel');clack(.4,.04);};cb.appendChild(b);});
@@ -126,7 +130,7 @@ var hist=[];
 function finish(res){ball={land:1,pa:spinState?0:ball.a-wa,r:S/2*.61};ball.a=wa+ball.pa;
 var win=0;for(var k in bets){var c=cells[k];if(c&&c.nums.indexOf(res)>=0)win+=bets[k]*(c.pay+1);}
 bal+=win;sb();clack(.7,.08);if(cells[''+res])cells[''+res].el.classList.add('win');
-hist.unshift(res);hist=hist.slice(0,8);$('hist').innerHTML=hist.map(function(n){return '<span style="background:'+(n===0?'#0b8a3c':RED.indexOf(n)>=0?'#b0101a':'#111')+'">'+n+'</span>';}).join('');
+hist.unshift(res);hist=hist.slice(0,window.innerWidth<500?4:8);$('hist').innerHTML=hist.map(function(n){return '<span style="background:'+(n===0?'#0b8a3c':RED.indexOf(n)>=0?'#b0101a':'#111')+'">'+n+'</span>';}).join('');
 var cn=res===0?'Green':RED.indexOf(res)>=0?'Red':'Black';
 pop('<b style="font-size:40px">'+res+'</b><br>'+cn+'<br>'+(win>0?'You win '+win.toLocaleString()+' gold!':'No win this spin'));
 msg(win>0?'Won '+win.toLocaleString()+' on '+res+' '+cn:res+' '+cn+' - place your bets');

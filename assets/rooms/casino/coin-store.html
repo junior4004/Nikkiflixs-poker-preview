@@ -11,7 +11,7 @@ html,body{margin:0;min-height:100%;font-family:"Source Sans 3",sans-serif;backgr
 body{background:#070304;background-image:radial-gradient(ellipse 130% 55% at 50% -8%,#4a1016 0%,#1c0709 46%,#070304 78%),radial-gradient(ellipse 90% 40% at 50% 112%,#2a0d10 0%,transparent 70%)}
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(180deg,#1c0709f5,#0d0405f5);border-bottom:1px solid #f2c76f44;box-shadow:0 6px 18px #0009,0 1px 0 #00000080}
-.topbar .back{min-height:42px;padding:8px 14px;border:1px solid #a37c33;background:linear-gradient(180deg,#241708,#170e05);color:#f2c76f;border-radius:8px;font-weight:700;box-shadow:inset 0 1px 0 #f2c76f30,0 3px 9px #0008;text-shadow:0 1px 4px #000}
+.topbar .back{min-height:44px;padding:8px 14px;border:1px solid #a37c33;background:linear-gradient(180deg,#241708,#170e05);color:#f2c76f;border-radius:8px;font-weight:700;box-shadow:inset 0 1px 0 #f2c76f30,0 3px 9px #0008;text-shadow:0 1px 4px #000}
 .topbar h1{margin:0;font:800 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#f2c76f;flex:1;text-shadow:0 2px 10px #000,0 0 18px #f2c76f40}
 .bal{background:linear-gradient(180deg,#221407,#180e05);border:1px solid #77592c;border-radius:8px;padding:6px 10px;text-align:right;box-shadow:inset 0 1px 0 #f2c76f24,0 2px 6px #0007}
 .bal small{display:block;color:#cdb088;font-size:9px;letter-spacing:.14em}
@@ -46,7 +46,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 </head>
 <body>
 <div class="topbar">
-  <button class="back" id="backBtn" type="button">← Back</button>
+  <button class="back" id="backBtn" type="button">← STORE</button>
   <h1>🪙 Coin Store</h1>
   <div class="bal"><small>COINS</small><strong id="balance">0</strong></div>
 </div>
@@ -201,7 +201,7 @@ function money(n){return '$'+n.toFixed(2);}
       onError:function(err){alert('Payment failed. Please try again.');}
     }).render('#paypal-buttons');
   };
-  document.getElementById('backBtn').addEventListener('click',function(){window.history.back();});
+  document.getElementById('backBtn').addEventListener('click',function(){window.location.href='../../../store-hub.html';});
   var POPS=[
     {name:'Loser-Taunt Pops',key:'nikkiflixs_pops_taunt',count:6,price:1.00,icon:'😂',per:'For popping a player who lost — head blows up, funny line included'},
     {name:'Loser-Taunt Pops',key:'nikkiflixs_pops_taunt',count:20,price:3.00,icon:'😂',per:'Stock up — 20 taunt pops, cheaper per pop'},

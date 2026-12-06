@@ -211,7 +211,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 </head>
 <body>
 <div class="topbar">
-  <button class="back" id="backBtn" type="button">← Poker Club</button>
+  <button class="back" id="backBtn" type="button" style="min-height:44px">← LOBBY</button>
   <h1>🏈 Sportsbook</h1>
   <button class="back" id="myBetsBtn" type="button">🎫 My Bets</button>
   <button class="back" id="parlayBtn" type="button">🎟️ Parlay <span id="parlayCount" class="pbadge"></span></button>
@@ -296,7 +296,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
     <div id="slpList"></div>
   </div>
   <div id="fantCmpView" style="display:none">
-    <div class="fant-note">Head-to-head · live season stats via ESPN — Checkmate calls the pick</div>
+    <div class="fant-note">Head-to-head · live season stats — Checkmate calls the pick</div>
     <div class="cmp-box">
       <input id="cmpA" type="text" placeholder="Player 1 — e.g. Brock Purdy" autocomplete="off" aria-label="First player">
       <span class="cmp-vs">VS</span>
@@ -364,7 +364,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 
 <div class="toast" id="toast" role="status"></div>
 <button id="cmBtn" type="button" aria-label="Ask Checkmate"><img src="../../checkmate-avatar.png" alt="Checkmate"></button>
-<div id="cmBubble" role="button" tabindex="0">Looking for odds, schedules, news or fantasy? It's all right here. <b>Tap me to ask.</b></div>
+<div id="cmBubble" role="button" tabindex="0">Odds, schedules, news, fantasy. <b>Tap me to ask.</b></div>
 <div id="cmPanel" role="dialog" aria-label="Checkmate sports guide">
   <div class="cmhead"><span><img src="../../checkmate-avatar.png" alt="Checkmate" class="cmhead-img"> CHECKMATE</span><button id="cmClose" type="button" aria-label="Close">✕</button></div>
   <div id="cmLog" aria-live="polite"></div>
@@ -1734,6 +1734,486 @@ function cmLog(q,a){
   }catch(e){}
 }
 
+/* ============ CHECKMATE SPORTS BRAIN (per-placement: sportsbook only) ============
+   This Checkmate's own memory for his sports job. Other placements get their
+   own brains; nothing here is shared with them.
+   - Seed knowledge below: leagues, teams, divisions, rules, schedule shape.
+     General facts only. No current standings, records, or scores are seeded.
+   - Question memory: every successful factual answer Checkmate gives here is
+     memorized (normalized key, original question, answer, created/updated
+     dates, hit count, category, expiry). The same or a near-identical
+     question is then answered instantly from memory, before any pattern
+     branch, news fact, or outside answer path runs.
+   - Expiry: live scores / odds 15 min, scores / injuries 2 h, news 3 h,
+     standings 6 h, schedules 12 h, general facts 7 days, league structure
+     180 days, rules and history never expire. A stale entry is NEVER served:
+     it is refreshed through the normal answer path and the memory updated;
+     if the refresh fails the answer is exactly the plain failure line.
+   - Failures, greetings, and picks refusals are never memorized.
+   - Persistence is LOCAL ONLY for now: this device/browser, localStorage key
+     below. Clearing site data erases it; it does not follow the player to
+     another device yet. Server sync is structured for later but DISABLED:
+     CM_BRAIN_SYNC_URL is empty and the sync functions are no-ops. No server
+     endpoint exists yet, so none is invented here.
+   - cmLog stays the plain question/answer log; cmLearn news facts stay the
+     headline fact store. The brain is the question memory on top of both:
+     recall runs first, a fresh news fact can still answer a new question
+     (and is then memorized with the fact's own date so it ages honestly),
+     and a stale brain entry refreshes without re-serving old headlines. */
+var CM_BRAIN_KEY='nikkiflixs_checkmate_sports_brain_v1';
+var CM_BRAIN_SYNC_URL=''; /* disabled: no server endpoint configured yet */
+var CM_BRAIN_MAX=300;
+var CM_BRAIN_MAX_BYTES=180000;
+var CM_BRAIN_TTL={
+  live:15*60*1000, odds:15*60*1000,
+  score:2*60*60*1000, injury:2*60*60*1000,
+  news:3*60*60*1000, standings:6*60*60*1000,
+  schedule:12*60*60*1000, general:7*24*60*60*1000,
+  structure:180*24*60*60*1000, permanent:null
+};
+function cmBrainSync(entry){
+  /* Future plug-in point: when a server endpoint exists, set CM_BRAIN_SYNC_URL
+     and send the entry there. Until then this is a deliberate no-op and makes
+     no network call of any kind. */
+  try{ if(!CM_BRAIN_SYNC_URL) return false; return false; }catch(e){ return false; }
+}
+function cmBrainSyncPull(){
+  try{ if(!CM_BRAIN_SYNC_URL) return false; return false; }catch(e){ return false; }
+}
+var CM_BRAIN_STOP={the:1,a:1,an:1,is:1,are:1,was:1,were:1,do:1,does:1,did:1,of:1,in:1,on:1,at:1,for:1,to:1,me:1,please:1,tell:1,have:1,has:1,had:1,be:1,been:1,with:1,by:1,from:1,about:1,can:1,you:1};
+var CM_BRAIN_SYN={wins:'win',won:'win',winning:'win',winner:'win',beat:'defeat',beats:'defeat',beaten:'defeat',defeated:'defeat',scores:'score',games:'game',played:'play',playing:'play',plays:'play',injuries:'injury',injured:'injury',upcoming:'next',latest:'current',recent:'current',currently:'current',standings:'standing',records:'record',teams:'team',points:'point',yards:'yard',touchdowns:'touchdown',championships:'championship',titles:'title',rules:'rule',quarters:'quarter',innings:'inning',periods:'period',downs:'down',strikes:'strike',niners:'49ers',kc:'kansas city',ny:'new york',la:'los angeles',sf:'san francisco',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',first:'1',second:'2',third:'3',fourth:'4',fifth:'5'};
+function cmBrainTokens(q){
+  var s=' '+String(q||'').toLowerCase()+' ';
+  s=s.replace(/don't/g,'do not').replace(/can't/g,'can not').replace(/won't/g,'will not').replace(/isn't/g,'is not');
+  s=s.replace(/'s\b/g,' is');
+  s=s.replace(/superbowl/g,'super bowl').replace(/head coach/g,'coach');
+  s=s.replace(/\bno\.?\s*1\b/g,'number 1');
+  s=s.replace(/[^a-z0-9]+/g,' ');
+  var raw=s.trim().split(/\s+/),out=[];
+  raw.forEach(function(w){
+    if(!w||CM_BRAIN_STOP[w])return;
+    var m=CM_BRAIN_SYN[w]||w;
+    m.split(' ').forEach(function(x){out.push(x);});
+  });
+  return out;
+}
+function cmBrainKey(q){return cmBrainTokens(q).join(' ');}
+function cmBrainClassify(q){
+  var s=' '+String(q||'').toLowerCase()+' ';
+  var ym=s.match(/\b(19|20)\d\d\b/),yr=ym?parseInt(ym[0],10):null;
+  if(/injur|hurt|questionable|doubtful|day.to.day|ruled out|is out\b|player status|injury status/.test(s))return 'injury';
+  if(/odds|spread|moneyline|betting line|over\/under|point total|over under/.test(s))return 'odds';
+  if(/\blive\b|leading|in progress|right now|who is winning/.test(s))return 'live';
+  if(/standing|playoff picture|playoff seed/.test(s))return 'standings';
+  if(yr&&yr<new Date().getFullYear()&&/won|win|champion|score|final|beat|result|super bowl|world series|stanley cup|finals/.test(s))return 'permanent';
+  if(/rule|how many (downs|quarters|innings|periods|outs|strikes|balls|fouls)|points.*touchdown|touchdown.*points|shot clock|founded|all.time|history of|how many (championships|titles|super bowls|world series|stanley cups)/.test(s))return 'permanent';
+  if(/how many teams|how many games.*season|how many divisions|how many conferences|games in a season|games in the season/.test(s))return 'structure';
+  if(/schedule|when.*(play|game|kickoff|tip)|next game|kickoff|tipoff|first pitch|play next/.test(s))return 'schedule';
+  if(/score|final score|who won|who win|beat|result of/.test(s))return 'score';
+  if(/news|headline|trade|traded|signed|signing|latest|recent|update on/.test(s))return 'news';
+  return 'general';
+}
+function cmBrainTtlFor(cat){
+  return (cat==='permanent')?null:((CM_BRAIN_TTL[cat]!=null)?CM_BRAIN_TTL[cat]:CM_BRAIN_TTL.general);
+}
+function cmBrainValid(e){
+  return !!(e&&typeof e.key==='string'&&e.key&&typeof e.q==='string'&&typeof e.a==='string'&&e.a&&
+    typeof e.createdAt==='number'&&typeof e.updatedAt==='number'&&typeof e.category==='string');
+}
+function cmBrainLoad(){
+  try{
+    var l=JSON.parse(localStorage.getItem(CM_BRAIN_KEY)||'[]');
+    if(!Array.isArray(l))return [];
+    return l.filter(cmBrainValid);
+  }catch(e){return [];}
+}
+function cmBrainIsFresh(e,now){
+  now=(typeof now==='number')?now:Date.now();
+  if(e.category==='permanent'||e.expiresAt===null)return true;
+  if(typeof e.expiresAt==='number')return now<e.expiresAt;
+  var ttl=(typeof e.ttlMs==='number')?e.ttlMs:cmBrainTtlFor(e.category);
+  if(ttl===null)return true;
+  return (now-e.updatedAt)<ttl;
+}
+function cmBrainPrune(list){
+  /* Dedupe by key (newest wins), then cap: expired entries go first, then
+     lowest hit count / oldest update. Permanent entries are pruned last. */
+  var byKey={},out=[],i,e;
+  for(i=0;i<list.length;i++){
+    e=list[i];
+    if(!byKey[e.key]||e.updatedAt>byKey[e.key].updatedAt)byKey[e.key]=e;
+  }
+  Object.keys(byKey).forEach(function(k){out.push(byKey[k]);});
+  function dropOne(){
+    var now=Date.now(),victim=-1,victimScore=null;
+    for(var j=0;j<out.length;j++){
+      var x=out[j];
+      var expired=!cmBrainIsFresh(x,now);
+      var score=(expired?0:1000000)+(x.category==='permanent'?1000000:0)+((x.hits||0)*1000)+(x.updatedAt/1e13);
+      if(victimScore===null||score<victimScore){victimScore=score;victim=j;}
+    }
+    if(victim>=0)out.splice(victim,1);
+  }
+  while(out.length>CM_BRAIN_MAX)dropOne();
+  while(out.length>1&&JSON.stringify(out).length>CM_BRAIN_MAX_BYTES)dropOne();
+  return out;
+}
+function cmBrainSave(list){
+  try{
+    var pruned=cmBrainPrune(list);
+    localStorage.setItem(CM_BRAIN_KEY,JSON.stringify(pruned));
+    return pruned;
+  }catch(e){return list;}
+}
+function cmBrainAnswerClean(a){
+  /* Direct-answer law: an answer carrying process talk or a referral is not
+     served and not memorized. */
+  return !/let me|looking up|i'll check|i will check|check out|visit (the|www|http)|according to|as an ai|source\s*:/i.test(String(a||''));
+}
+function cmBrainShouldRemember(q,a){
+  if(!q||!a)return false;
+  var s=String(a).trim();
+  if(s==='I don\'t have that one.'||s==='…'||s==='I don\'t make picks.')return false;
+  if(/^hey\. odds/i.test(s))return false;
+  if(/^\s*(hello|hi|hey|thanks|thank you)\b[^a-z0-9]*$/i.test(String(q)))return false;
+  if(!cmBrainAnswerClean(s))return false;
+  return true;
+}
+function cmBrainRemember(q,a,opts){
+  opts=opts||{};
+  if(!cmBrainShouldRemember(q,a))return null;
+  var key=opts.updateKey||cmBrainKey(q);
+  if(!key)return null;
+  var cat=opts.category||cmBrainClassify(q);
+  var ttl=cmBrainTtlFor(cat);
+  var now=Date.now();
+  var answerAt=(typeof opts.answerAt==='number'&&opts.answerAt>0)?opts.answerAt:now;
+  var list=cmBrainLoad(),entry=null,i;
+  for(i=0;i<list.length;i++){if(list[i].key===key){entry=list[i];break;}}
+  if(entry){
+    entry.q=String(q).slice(0,300);
+    entry.a=String(a).slice(0,1000);
+    entry.category=cat;
+    entry.ttlMs=ttl;
+    entry.updatedAt=now;
+    entry.updatedISO=new Date(now).toISOString();
+    entry.expiresAt=(ttl===null)?null:(answerAt+ttl);
+    entry.expiresISO=(ttl===null)?null:new Date(answerAt+ttl).toISOString();
+    if(opts.countHit)entry.hits=(entry.hits||0)+1;
+    if(opts.seedVersion)entry.seedVersion=opts.seedVersion;else delete entry.seedVersion;
+  }else{
+    entry={
+      key:key,placement:'sportsbook',
+      q:String(q).slice(0,300),a:String(a).slice(0,1000),
+      category:cat,ttlMs:ttl,
+      createdAt:now,updatedAt:now,
+      createdISO:new Date(now).toISOString(),updatedISO:new Date(now).toISOString(),
+      expiresAt:(ttl===null)?null:(answerAt+ttl),
+      expiresISO:(ttl===null)?null:new Date(answerAt+ttl).toISOString(),
+      hits:0
+    };
+    if(opts.seedVersion)entry.seedVersion=opts.seedVersion;
+    list.push(entry);
+  }
+  cmBrainSave(list);
+  cmBrainSync(entry);
+  return entry;
+}
+function cmBrainTouch(key){
+  var list=cmBrainLoad(),now=Date.now(),i;
+  for(i=0;i<list.length;i++){
+    if(list[i].key===key){
+      list[i].hits=(list[i].hits||0)+1;
+      list[i].lastHitAt=now;
+      list[i].lastHitISO=new Date(now).toISOString();
+      cmBrainSave(list);
+      cmBrainSync(list[i]);
+      return list[i];
+    }
+  }
+  return null;
+}
+function cmBrainRecall(q){
+  /* Exact normalized key first; then a conservative near match: token-set
+     similarity at least 0.80, at most 2 differing tokens, identical numbers
+     and negations, same question word, compatible category. Anything looser
+     risks answering a different question, so it misses on purpose. */
+  var tokens=cmBrainTokens(q),key=tokens.join(' ');
+  if(!key)return null;
+  var list=cmBrainLoad(),i,e;
+  for(i=0;i<list.length;i++){
+    if(list[i].key===key){
+      e=list[i];
+      return {entry:e,match:'exact',fresh:cmBrainIsFresh(e)&&(!e.seedVersion||e.seedVersion===CM_BRAIN_SEED_VERSION)};
+    }
+  }
+  if(tokens.length<3)return null;
+  var qSet={},qNums=[],qNeg=0;
+  tokens.forEach(function(t){
+    qSet[t]=1;
+    if(/^\d+$/.test(t))qNums.push(t);
+    if(t==='not'||t==='no'||t==='never')qNeg++;
+  });
+  var qCat=cmBrainClassify(q);
+  var timeSensitive={live:1,score:1,odds:1,injury:1,news:1,standings:1,schedule:1};
+  var best=null,bestScore=0;
+  for(i=0;i<list.length;i++){
+    e=list[i];
+    var et=e.key.split(' '),eSet={},eNums=[],eNeg=0,shared=0;
+    et.forEach(function(t){
+      eSet[t]=1;
+      if(/^\d+$/.test(t))eNums.push(t);
+      if(t==='not'||t==='no'||t==='never')eNeg++;
+    });
+    if(qNums.sort().join(',')!==eNums.sort().join(','))continue;
+    if(qNeg!==eNeg)continue;
+    if(/^(who|what|when|where|how|why|which)$/.test(tokens[0])&&et[0]!==tokens[0])continue;
+    if((timeSensitive[qCat]||timeSensitive[e.category])&&qCat!==e.category)continue;
+    Object.keys(qSet).forEach(function(t){if(eSet[t])shared++;});
+    var union=Object.keys(qSet).length+Object.keys(eSet).length-shared;
+    var diff=union-shared;
+    var score=union?shared/union:0;
+    if(score>=0.80&&diff<=2&&score>bestScore){bestScore=score;best=e;}
+  }
+  if(!best)return null;
+  return {entry:best,match:'near',fresh:cmBrainIsFresh(best)&&(!best.seedVersion||best.seedVersion===CM_BRAIN_SEED_VERSION)};
+}
+
+/* ---- Seed knowledge: leagues, teams, rules, schedule shape (general facts) ---- */
+var CM_BRAIN_SEED_VERSION='2026-12-04';
+var CM_BRAIN_SEED={
+  nfl:{label:'NFL',full:'National Football League',sport:'football',teams:32,
+    games:'17 regular-season games over 18 weeks',
+    confs:'two conferences, the AFC and the NFC',
+    season:'The NFL regular season runs from September into January, followed by the playoffs and the Super Bowl in February.',
+    playoffs:'The NFL playoffs are single-elimination, and the AFC and NFC champions meet in the Super Bowl.',
+    divs:{
+      'AFC East':['Buffalo Bills','Miami Dolphins','New England Patriots','New York Jets'],
+      'AFC North':['Baltimore Ravens','Cincinnati Bengals','Cleveland Browns','Pittsburgh Steelers'],
+      'AFC South':['Houston Texans','Indianapolis Colts','Jacksonville Jaguars','Tennessee Titans'],
+      'AFC West':['Denver Broncos','Kansas City Chiefs','Las Vegas Raiders','Los Angeles Chargers'],
+      'NFC East':['Dallas Cowboys','New York Giants','Philadelphia Eagles','Washington Commanders'],
+      'NFC North':['Chicago Bears','Detroit Lions','Green Bay Packers','Minnesota Vikings'],
+      'NFC South':['Atlanta Falcons','Carolina Panthers','New Orleans Saints','Tampa Bay Buccaneers'],
+      'NFC West':['Arizona Cardinals','Los Angeles Rams','San Francisco 49ers','Seattle Seahawks']
+    }},
+  nba:{label:'NBA',full:'National Basketball Association',sport:'basketball',teams:30,
+    games:'82 regular-season games',
+    confs:'two conferences, Eastern and Western',
+    season:'The NBA regular season runs from October into April, followed by the playoffs into June.',
+    playoffs:'NBA playoff rounds are best-of-seven series, and the Eastern and Western champions meet in the NBA Finals.',
+    divs:{
+      'Atlantic':['Boston Celtics','Brooklyn Nets','New York Knicks','Philadelphia 76ers','Toronto Raptors'],
+      'Central':['Chicago Bulls','Cleveland Cavaliers','Detroit Pistons','Indiana Pacers','Milwaukee Bucks'],
+      'Southeast':['Atlanta Hawks','Charlotte Hornets','Miami Heat','Orlando Magic','Washington Wizards'],
+      'Northwest':['Denver Nuggets','Minnesota Timberwolves','Oklahoma City Thunder','Portland Trail Blazers','Utah Jazz'],
+      'Pacific':['Golden State Warriors','Los Angeles Clippers','Los Angeles Lakers','Phoenix Suns','Sacramento Kings'],
+      'Southwest':['Dallas Mavericks','Houston Rockets','Memphis Grizzlies','New Orleans Pelicans','San Antonio Spurs']
+    }},
+  mlb:{label:'MLB',full:'Major League Baseball',sport:'baseball',teams:30,
+    games:'162 regular-season games',
+    confs:'two leagues, the American League and the National League',
+    season:'The MLB regular season runs from late March or early April into September, followed by the postseason in October.',
+    playoffs:'The MLB postseason ends with the World Series, a best-of-seven series between the American League and National League champions.',
+    divs:{
+      'AL East':['Baltimore Orioles','Boston Red Sox','New York Yankees','Tampa Bay Rays','Toronto Blue Jays'],
+      'AL Central':['Chicago White Sox','Cleveland Guardians','Detroit Tigers','Kansas City Royals','Minnesota Twins'],
+      'AL West':['Houston Astros','Los Angeles Angels','Athletics','Seattle Mariners','Texas Rangers'],
+      'NL East':['Atlanta Braves','Miami Marlins','New York Mets','Philadelphia Phillies','Washington Nationals'],
+      'NL Central':['Chicago Cubs','Cincinnati Reds','Milwaukee Brewers','Pittsburgh Pirates','St. Louis Cardinals'],
+      'NL West':['Arizona Diamondbacks','Colorado Rockies','Los Angeles Dodgers','San Diego Padres','San Francisco Giants']
+    }},
+  nhl:{label:'NHL',full:'National Hockey League',sport:'hockey',teams:32,
+    games:'82 regular-season games',
+    confs:'two conferences, Eastern and Western',
+    season:'The NHL regular season runs from October into April, followed by the playoffs into June.',
+    playoffs:'NHL playoff rounds are best-of-seven series, and the Eastern and Western champions meet in the Stanley Cup Final.',
+    divs:{
+      'Atlantic':['Boston Bruins','Buffalo Sabres','Detroit Red Wings','Florida Panthers','Montreal Canadiens','Ottawa Senators','Tampa Bay Lightning','Toronto Maple Leafs'],
+      'Metropolitan':['Carolina Hurricanes','Columbus Blue Jackets','New Jersey Devils','New York Islanders','New York Rangers','Philadelphia Flyers','Pittsburgh Penguins','Washington Capitals'],
+      'Central':['Chicago Blackhawks','Colorado Avalanche','Dallas Stars','Minnesota Wild','Nashville Predators','St. Louis Blues','Utah Mammoth','Winnipeg Jets'],
+      'Pacific':['Anaheim Ducks','Calgary Flames','Edmonton Oilers','Los Angeles Kings','San Jose Sharks','Seattle Kraken','Vancouver Canucks','Vegas Golden Knights']
+    }},
+  epl:{label:'Premier League',full:'Premier League',sport:'soccer',teams:20,
+    games:'38 league matches, playing every other team home and away',
+    confs:'',
+    season:'The Premier League season runs from August into May.',
+    playoffs:'The Premier League has no playoffs: the team with the most points wins the title, and the bottom three teams are relegated.',
+    divs:{}},
+  mls:{label:'MLS',full:'Major League Soccer',sport:'soccer',teams:0,
+    games:'',
+    confs:'two conferences, Eastern and Western',
+    season:'The MLS regular season runs from February into October, followed by the MLS Cup playoffs.',
+    playoffs:'The MLS Cup playoffs are single-elimination, ending with the MLS Cup final.',
+    divs:{}},
+  ncaaf:{label:'college football',full:'NCAA college football',sport:'football',teams:0,
+    games:'',confs:'',
+    season:'The college football regular season runs from late August into December.',
+    playoffs:'The College Football Playoff is a 12-team single-elimination tournament.',
+    divs:{}},
+  ncaam:{label:'college basketball',full:'NCAA men\'s basketball',sport:'basketball',teams:0,
+    games:'',confs:'',
+    season:'The college basketball regular season runs from November into March.',
+    playoffs:'The NCAA men\'s basketball tournament, March Madness, is single-elimination with 68 teams.',
+    divs:{}}
+};
+var CM_BRAIN_TWO_WORD_NICK=['Trail Blazers','Red Sox','White Sox','Blue Jays','Golden Knights','Maple Leafs','Red Wings','Blue Jackets'];
+function cmBrainConfOf(lk,dn){
+  if(lk==='nfl')return dn.split(' ')[0];
+  if(lk==='mlb')return dn.split(' ')[0]==='AL'?'American League':'National League';
+  if(lk==='nba')return (dn==='Atlantic'||dn==='Central'||dn==='Southeast')?'Eastern Conference':'Western Conference';
+  if(lk==='nhl')return (dn==='Atlantic'||dn==='Metropolitan')?'Eastern Conference':'Western Conference';
+  return '';
+}
+function cmBrainSeedTeamList(){
+  var out=[];
+  Object.keys(CM_BRAIN_SEED).forEach(function(lk){
+    var L=CM_BRAIN_SEED[lk];
+    Object.keys(L.divs||{}).forEach(function(dn){
+      L.divs[dn].forEach(function(full){
+        var nick=full.split(' ').slice(-1)[0],i;
+        for(i=0;i<CM_BRAIN_TWO_WORD_NICK.length;i++){
+          var tw=CM_BRAIN_TWO_WORD_NICK[i];
+          if(full.slice(-tw.length)===tw)nick=tw;
+        }
+        out.push({full:full,nick:nick,league:lk,div:dn,conf:cmBrainConfOf(lk,dn)});
+      });
+    });
+  });
+  return out;
+}
+function cmBrainSeedLeague(s){
+  var aliases=[
+    ['nfl',['national football league','nfl']],
+    ['nba',['national basketball association','nba']],
+    ['mlb',['major league baseball','mlb']],
+    ['nhl',['national hockey league','nhl']],
+    ['epl',['premier league','epl']],
+    ['mls',['major league soccer','mls']],
+    ['ncaaf',['college football','ncaaf']],
+    ['ncaam',['college basketball','march madness','ncaam']]
+  ];
+  for(var i=0;i<aliases.length;i++){
+    for(var j=0;j<aliases[i][1].length;j++){
+      if(s.indexOf(' '+aliases[i][1][j]+' ')>=0)return aliases[i][0];
+    }
+  }
+  return null;
+}
+function cmBrainSeedTeam(s,lk){
+  /* Full name first; a nickname only counts when it points at exactly one
+     team (after the league in the question narrows it). Ambiguous nicknames
+     like Kings or Giants miss on purpose rather than guess. */
+  var teams=cmBrainSeedTeamList(),fullHits=[],nickHits=[],i,t;
+  for(i=0;i<teams.length;i++){
+    t=teams[i];
+    if(lk&&t.league!==lk)continue;
+    if(s.indexOf(' '+t.full.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ')>=0)fullHits.push(t);
+  }
+  if(fullHits.length===1)return fullHits[0];
+  if(fullHits.length>1)return null;
+  for(i=0;i<teams.length;i++){
+    t=teams[i];
+    if(lk&&t.league!==lk)continue;
+    if(s.indexOf(' '+t.nick.toLowerCase()+' ')>=0)nickHits.push(t);
+  }
+  if(nickHits.length===1)return nickHits[0];
+  return null;
+}
+function cmBrainSeedAnswer(q){
+  try{
+    var s=' '+String(q||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
+    function has(p){return s.indexOf(' '+p+' ')>=0;}
+    function seedSay(say,cat){
+      return {say:say,act:null,memorize:true,category:cat||'structure',
+        seedVersion:CM_BRAIN_SEED_VERSION,kind:'seed'};
+    }
+    var lk=cmBrainSeedLeague(s),L=lk?CM_BRAIN_SEED[lk]:null;
+    var isFootball=lk==='nfl'||lk==='ncaaf'||has('football');
+    var isBasketball=lk==='nba'||lk==='ncaam'||has('basketball');
+    var isBaseball=lk==='mlb'||has('baseball');
+    var isHockey=lk==='nhl'||has('hockey');
+    /* Rules: permanent, never expire. */
+    if(has('downs')||has('down')&&/how many/.test(s))
+      return seedSay('A football team gets four downs to gain 10 yards and earn a new set of downs.','permanent');
+    if(has('quarters')||has('quarter')&&/how many/.test(s)){
+      if(isBasketball&&!isFootball)return seedSay('An NBA game has four quarters of 12 minutes each.','permanent');
+      if(isFootball&&!isBasketball)return seedSay('A football game has four quarters of 15 minutes each.','permanent');
+      return seedSay('Football and basketball both use four quarters: 15 minutes each in the NFL, 12 minutes each in the NBA.','permanent');
+    }
+    if(has('innings')||has('inning')&&/how many/.test(s))
+      return seedSay('A baseball game has nine innings, with three outs per half-inning.','permanent');
+    if(has('periods')||has('period')&&/how many/.test(s))
+      return seedSay('A hockey game has three periods of 20 minutes each.','permanent');
+    if(/how many outs/.test(s))
+      return seedSay('Each team gets three outs per half-inning in baseball.','permanent');
+    if(/how many strikes/.test(s))
+      return seedSay('Three strikes is an out in baseball; four balls is a walk.','permanent');
+    if(/touchdown/.test(s)&&/points|worth|how many/.test(s))
+      return seedSay('A touchdown is worth 6 points, with a 1-point kick or 2-point conversion after it.','permanent');
+    if(/field goal/.test(s)&&/points|worth|how many/.test(s))
+      return seedSay('A field goal is worth 3 points in football.','permanent');
+    if(/safety/.test(s)&&/points|worth|how many/.test(s)&&isFootball)
+      return seedSay('A safety is worth 2 points in football.','permanent');
+    if(/shot clock/.test(s))
+      return seedSay('The NBA shot clock is 24 seconds.','permanent');
+    if(/foul out|fouls.*out/.test(s))
+      return seedSay('An NBA player fouls out on his sixth personal foul.','permanent');
+    if(/points for a win|win worth|points.*draw/.test(s)&&(lk==='epl'||lk==='mls'||has('soccer')))
+      return seedSay('In league soccer a win is worth 3 points and a draw is worth 1 point.','permanent');
+    if(/relegat/.test(s)&&lk==='epl')
+      return seedSay('The bottom three Premier League teams are relegated each season, and three teams come up in their place.','structure');
+    /* League shape: structure, long expiry. */
+    if(L&&/stand for|full name|what does/.test(s))
+      return seedSay('The '+L.label+' is the '+L.full+'.');
+    if(L&&/how many teams/.test(s)&&L.teams)
+      return seedSay('The '+L.label+' has '+L.teams+' teams.');
+    if(L&&/how many (games|matches)/.test(s)&&L.games)
+      return seedSay('Each '+L.label+' team plays '+L.games+'.');
+    if(L&&/how many conferences|how many leagues/.test(s)&&L.confs)
+      return seedSay('The '+L.label+' has '+L.confs+'.');
+    if(L&&/how many divisions/.test(s)&&Object.keys(L.divs).length)
+      return seedSay('The '+L.label+' has '+Object.keys(L.divs).length+' divisions: '+Object.keys(L.divs).join(', ')+'.');
+    if(L&&/playoff format|playoffs work|postseason work|champion decided|how.*playoffs/.test(s)&&L.playoffs)
+      return seedSay(L.playoffs);
+    if(L&&/when.*season|season run|season start|what months|season.*months/.test(s)&&L.season)
+      return seedSay(L.season);
+    /* Division / conference / league team lists. */
+    var divHits=[];
+    Object.keys(CM_BRAIN_SEED).forEach(function(k){
+      Object.keys(CM_BRAIN_SEED[k].divs||{}).forEach(function(dn){
+        if(s.indexOf(' '+dn.toLowerCase()+' ')>=0&&(!lk||lk===k))
+          divHits.push({league:k,div:dn,teams:CM_BRAIN_SEED[k].divs[dn]});
+      });
+    });
+    if(divHits.length===1&&/teams|which|what|who/.test(s)){
+      var dh=divHits[0];
+      return seedSay('The '+dh.div+' division of the '+CM_BRAIN_SEED[dh.league].label+' has '+dh.teams.length+' teams: '+dh.teams.join(', ')+'.');
+    }
+    if(/teams/.test(s)&&(has('afc')||has('nfc'))){
+      var conf=has('afc')?'AFC':'NFC',confTeams=[];
+      Object.keys(CM_BRAIN_SEED.nfl.divs).forEach(function(dn){
+        if(dn.indexOf(conf)===0)confTeams=confTeams.concat(CM_BRAIN_SEED.nfl.divs[dn]);
+      });
+      return seedSay('The '+conf+' has '+confTeams.length+' teams: '+confTeams.join(', ')+'.');
+    }
+    if(L&&/(which|what) teams/.test(s)&&Object.keys(L.divs).length){
+      var parts=[];
+      Object.keys(L.divs).forEach(function(dn){parts.push(dn+': '+L.divs[dn].join(', '));});
+      return seedSay(L.label+' teams by division — '+parts.join('; ')+'.');
+    }
+    /* Which league / division / conference a team plays in. */
+    if(/what league|which league|what division|which division|what conference|which conference|play in|plays in/.test(s)){
+      var tm=cmBrainSeedTeam(s,lk);
+      if(tm){
+        return seedSay('The '+tm.full+' play in the '+tm.div+' division of the '+
+          CM_BRAIN_SEED[tm.league].label+', in the '+tm.conf+'.');
+      }
+    }
+    return null;
+  }catch(e){return null;}
+}
+
 /* ============ CHECKMATE LEARNING (Jerry's order: learn sports by reading the news) ============ */
 /* PRIVACY LAW: only learns from PUBLISHED news headlines. Never ingests user chat text. */
 var CM_SPORTS_KEY='nikkiflixs_checkmate_sports';
@@ -1770,7 +2250,7 @@ function cmLearn(fact,type,ref,ts){
   }catch(e){}
 }
 function cmSportsFacts(){try{return JSON.parse(localStorage.getItem(CM_SPORTS_KEY)||'[]');}catch(e){return[];}}
-var CM_TEAMS='Cardinals|Falcons|Ravens|Bills|Panthers|Bears|Bengals|Browns|Cowboys|Broncos|Lions|Packers|Texans|Colts|Jaguars|Chiefs|Chargers|Rams|Dolphins|Vikings|Patriots|Saints|Giants|Jets|Raiders|Eagles|Steelers|Seahawks|Buccaneers|Titans|Commanders|Hawks|Celtics|Nets|Hornets|Bulls|Cavaliers|Mavericks|Nuggets|Pistons|Warriors|Rockets|Pacers|Clippers|Lakers|Grizzlies|Heat|Bucks|Timberwolves|Pelicans|Knicks|Thunder|Magic|76ers|Suns|Trail Blazers|Kings|Spurs|Raptors|Jazz|Wizards|Diamondbacks|Braves|Orioles|Red Sox|White Sox|Reds|Guardians|Rockies|Tigers|Astros|Royals|Angels|Dodgers|Marlins|Brewers|Twins|Yankees|Mets|Athletics|Phillies|Pirates|Padres|Mariners|Rays|Blue Jays|Nationals|Ducks|Coyotes|Bruins|Sabres|Flames|Hurricanes|Blackhawks|Avalanche|Blue Jackets|Stars|Red Wings|Oilers|Wild|Canadiens|Predators|Devils|Islanders|Senators|Flyers|Penguins|Sharks|Kraken|Blues|Lightning|Maple Leafs|Canucks|Golden Knights|Capitals';
+var CM_TEAMS='Cardinals|Falcons|Ravens|Bills|Panthers|Bears|Bengals|Browns|Cowboys|Broncos|Lions|Packers|Texans|Colts|Jaguars|Chiefs|Chargers|Rams|Dolphins|Vikings|Patriots|Saints|Giants|Jets|Raiders|Eagles|Steelers|Seahawks|Buccaneers|Titans|Commanders|Hawks|Celtics|Nets|Hornets|Bulls|Cavaliers|Mavericks|Nuggets|Pistons|Warriors|Rockets|Pacers|Clippers|Lakers|Grizzlies|Heat|Bucks|Timberwolves|Pelicans|Knicks|Thunder|Magic|76ers|Suns|Trail Blazers|Kings|Spurs|Raptors|Jazz|Wizards|Diamondbacks|Braves|Orioles|Red Sox|White Sox|Reds|Guardians|Rockies|Tigers|Astros|Royals|Angels|Dodgers|Marlins|Brewers|Twins|Yankees|Mets|Athletics|Phillies|Pirates|Padres|Mariners|Rays|Blue Jays|Nationals|Ducks|Coyotes|Bruins|Sabres|Flames|Hurricanes|Blackhawks|Avalanche|Blue Jackets|Stars|Red Wings|Oilers|Wild|Canadiens|Predators|Devils|Islanders|Senators|Flyers|Penguins|Sharks|Kraken|Blues|Lightning|Maple Leafs|Canucks|Golden Knights|Capitals|Rangers|Panthers|Jets|Mammoth|Kings|Cubs';
 function cmIngestNews(arts){
   /* Jerry: Checkmate learns sports by reading the news. Extract facts from fresh headlines only. */
   try{
@@ -1814,33 +2294,39 @@ function cmAgo(ts){
   return Math.round(h/24)+'d ago';
 }
 function cmKnowledgeAnswer(q){
-  /* Check learned sports knowledge FIRST, before pattern-matching. Cites recency. */
+  /* Learned headline facts, only while they are still fresh, and only when
+     the question actually names the team or player in the fact. A stale
+     headline is never served as a current answer. The returned meta lets
+     the brain memorize the answer dated from the fact itself. */
   try{
     var facts=cmSportsFacts();if(!facts.length)return null;
     var ql=' '+q.toLowerCase()+' ';
+    var maxAge={score:6*60*60*1000,injury:6*60*60*1000,transaction:7*24*60*60*1000,
+      player:7*24*60*60*1000,team:7*24*60*60*1000,note:3*24*60*60*1000};
     var hits=[];
     facts.forEach(function(f){
+      var limit=maxAge[f.type]!=null?maxAge[f.type]:maxAge.note;
+      if(typeof f.ts!=='number'||Date.now()-f.ts>limit)return;
       var fl=' '+f.fact.toLowerCase()+' ';
-      var score=0;
-      /* player-name match: two-word capitalized phrase in the question */
+      var score=0,entity=0;
       var qnames=(q.match(/\b[A-Z][a-z]{1,20}(?:\s+[A-Z][a-z]{1,20}){1,2}\b/g)||[]);
       qnames.forEach(function(n){
-        if(fl.indexOf(n.toLowerCase())>=0)score+=3;
+        if(fl.indexOf(n.toLowerCase())>=0){score+=3;entity+=3;}
       });
-      /* team nickname match */
       var tm=q.match(new RegExp('\\b('+CM_TEAMS+')\\b','i'));
-      if(tm&&fl.indexOf(tm[1].toLowerCase())>=0)score+=2;
-      /* intent boosts */
+      if(tm&&fl.indexOf(tm[1].toLowerCase())>=0){score+=2;entity+=2;}
+      if(entity<=0)return;
       if(/injur|hurt|out|questionable/.test(ql)&&f.type==='injury')score+=2;
       if(/win|won|score|beat|result/.test(ql)&&f.type==='score')score+=2;
       if(/trade|sign|move/.test(ql)&&f.type==='transaction')score+=2;
-      if(score>0)hits.push({f:f,score:score});
+      hits.push({f:f,score:score});
     });
     if(!hits.length)return null;
     hits.sort(function(a,b){return (b.score-a.score)||(b.f.ts-a.f.ts);});
     var top=hits[0].f;
-    var prefix=top.type==='score'?'Here\'s what I read':'I read this';
-    return {say:prefix+' '+cmAgo(top.ts)+': '+top.fact+'.',act:null};
+    var cat=(top.type==='score')?'score':((top.type==='injury')?'injury':'news');
+    return {say:top.fact+(/[.!?]$/.test(top.fact)?'':'.'),act:null,memorize:true,
+      category:cat,answerAt:top.ts,kind:'news-fact'};
   }catch(e){return null;}
 }
 /* Baked sports facts — each verified by web search on 2026-10-28; source in the comment. */
@@ -1867,7 +2353,7 @@ function cmBakedAnswer(q){
         for(j=0;j<f.any.length;j++){if(ql.indexOf(' '+f.any[j]+' ')>=0){anyOk=true;break;}}
         if(!anyOk)continue;
       }
-      return {say:f.say+' Source: '+f.src+'.',act:null};
+      return {say:f.say,act:null,memorize:true,category:'permanent',kind:'baked'};
     }
   }catch(e){}
   return null;
@@ -1894,7 +2380,7 @@ function cmLiveAnswer(q){
           if(rt&&rt.Text){t=rt.Text;break;}
         }
       }
-      if(t)return cmShorten(t)+' Source: DuckDuckGo.';
+      if(t)return cmShorten(t);
       return null;
     }).catch(function(){return null;}).then(function(a){
       if(a)return a;
@@ -1905,7 +2391,7 @@ function cmLiveAnswer(q){
         var sum='https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(hit.title);
         return fetch(sum).then(function(r){return r.json();}).then(function(s){
           if(!s||!s.extract)return null;
-          return cmShorten(s.extract)+' Source: Wikipedia.';
+          return cmShorten(s.extract);
         });
       }).catch(function(){return null;});
     });
@@ -1964,10 +2450,52 @@ function cmNextGame(teamId){
   }
   return null;
 }
-function cmAnswer(q){
-  var kr=cmKnowledgeAnswer(q);
-  if(kr)return kr; /* learned sports knowledge beats pattern-matching */
+function cmAnswer(q,opts){
+  opts=opts||{};
   var ql=' '+q.toLowerCase()+' ';
+  /* Direct deterministic answers first: picks refusal and greeting are never
+     memorized and never recalled. Everything factual goes through the brain. */
+  if(!opts.skipDirect){
+    if(/who (will|would|is going to) win|who wins\b|predict|your pick|make a pick/.test(ql))
+      return {say:'I don\'t make picks.',act:null,memorize:false,kind:'picks'};
+    if(/^\s*(hello|hi|hey|thanks|thank you)\b[^a-z0-9]*$/i.test(q))
+      return {say:'Hey. Odds, schedules, news, fantasy — what do you need?',act:null,memorize:false,kind:'greeting'};
+  }
+  if(!opts.skipBrain){
+    var recall=cmBrainRecall(q);
+    if(recall&&recall.fresh){
+      var touched=cmBrainTouch(recall.entry.key);
+      return {say:recall.entry.a,act:null,memorize:false,kind:'brain',
+        brainKey:recall.entry.key,match:recall.match,
+        hits:touched?touched.hits:recall.entry.hits};
+    }
+    if(recall&&!recall.fresh){
+      /* Stale: never serve the old answer. Refresh through the normal path
+         (seed, baked, patterns, then the outside answer path in cmAsk) and
+         update the memory. Old headlines are skipped on refresh so the same
+         stale fact cannot come straight back. */
+      var refresh=cmAnswer(q,{skipBrain:true,skipDirect:true,skipKnowledge:true});
+      if(refresh&&!refresh.fallback&&refresh.memorize!==false){
+        cmBrainRemember(q,refresh.say,{updateKey:recall.entry.key,
+          category:refresh.category,answerAt:refresh.answerAt,
+          seedVersion:refresh.seedVersion,countHit:true});
+        refresh.memorize=false;
+        refresh.kind='brain-refresh';
+        refresh.brainKey=recall.entry.key;
+        return refresh;
+      }
+      return {say:'I don\'t have that one.',act:null,fallback:true,
+        staleKey:recall.entry.key,kind:'brain-stale'};
+    }
+  }
+  var seed=cmBrainSeedAnswer(q);
+  if(seed)return seed;
+  var baked=cmBakedAnswer(q);
+  if(baked)return baked;
+  if(!opts.skipKnowledge){
+    var kr=cmKnowledgeAnswer(q);
+    if(kr)return kr;
+  }
   var leagueHit=null;
   SCHED_LEAGUES.forEach(function(l){
     if(ql.indexOf(l.key)>=0||ql.indexOf(l.label.toLowerCase())>=0)leagueHit=l;
@@ -1982,30 +2510,16 @@ function cmAnswer(q){
     var g=cmNextGame(team.id);
     if(g){
       var dt=schedDate(g.date);
-      return {say:'The '+team.name+' play '+g.ha+' '+g.oppName+' ('+g.oppAbbr+') — '+dt.d1+' at '+dt.d2+(g.tv?' on '+g.tv:'')+'.',act:goSched};
+      return {say:'The '+team.name+' play '+g.ha+' '+g.oppName+' ('+g.oppAbbr+') — '+dt.d1+' at '+dt.d2+(g.tv?' on '+g.tv:'')+'.',
+        act:goSched,memorize:true,category:'schedule',kind:'schedule'};
     }
-    return {say:'I don\'t have the '+team.name+' schedule loaded yet — tap 📅 Schedules, pick '+team.name+', and you\'ll see their full season.',act:goSched};
+    return {say:'I don\'t have that one.',act:null,fallback:true};
   }
-  if(/injur|hurt|is out|questionable|doubtful|day.to.day/.test(ql))
-    return {say:'Injury reports live under 🏆 Fantasy → Injuries. Pick a team to see who\'s out.',act:function(){setView('fant');setFantSub('inj');}};
-  if(/fantasy/.test(ql)){
-    if(/advice|start|sit|sleeper|waiver|rank|pickup|stream/.test(ql))
-      return {say:'Fantasy advice is under 🏆 Fantasy → Advice — newest headlines first.',act:function(){setView('fant');setFantSub('adv');}};
-    return {say:'Fantasy stuff lives under the 🏆 tab — injuries and advice.',act:function(){setView('fant');}};
-  }
-  if(/news|headline/.test(ql))
-    return {say:'Fresh headlines are on the 📰 News tab — newest first, never stale.',act:function(){setView('news');}};
-  if(/schedule/.test(ql))
-    return {say:'Full-season schedules are on the 📅 tab — pick a league, then a team.',act:goSched};
-  if(/odds|line|spread|bet|moneyline|total/.test(ql))
-    return {say:'Odds and gold-coin betting are on the 🎲 Odds tab.',act:function(){setView('odds');}};
-  if(/who.*win|predict/.test(ql))
-    return {say:'I don\'t make picks — but the 🎲 tab has the real lines if you want to size one up.',act:function(){setView('odds');}};
-  if(/hello|\bhi\b|hey|thanks|thank/.test(ql))
-    return {say:'Hey. Odds, schedules, news, fantasy — what are you looking for?',act:null};
-  var baked=cmBakedAnswer(q);
-  if(baked)return baked;
-  return {say:'I can point you to odds, schedules, news, or fantasy — try "where are the NFL schedules" or "who\'s injured".',act:null,fallback:true};
+  /* These topics answer through the outside answer path in cmAsk, then the
+     brain memorizes the successful answer under its category expiry. */
+  if(/injur|hurt|is out|questionable|doubtful|day.to.day|fantasy|news|headline|schedule|odds|line|spread|bet|moneyline|total/.test(ql))
+    return {say:'I don\'t have that one.',act:null,fallback:true};
+  return {say:'I don\'t have that one.',act:null,fallback:true};
 }
 function cmAsk(){
   var inp=document.getElementById('cmInput');
@@ -2014,22 +2528,30 @@ function cmAsk(){
   inp.value='';
   cmSay(q,true);
   var r;
-  try{r=cmAnswer(q);}catch(e){r={say:'Something glitched on my end — try asking about odds, schedules, news, or fantasy.',act:null};}
+  try{r=cmAnswer(q);}catch(e){r={say:'I don\'t have that one.',act:null,memorize:false};}
   if(r&&r.fallback){
-    /* No route matched and no baked answer: try free live sources, else keep the routing help. */
-    var pend=cmSay('Looking that up…',false);
+    /* No direct answer yet: answer directly if possible, else plain failure.
+       A stale brain entry refreshes here; if the refresh fails the stale
+       answer is still never shown. */
+    var pend=cmSay('…',false);
     var pspan=pend?pend.querySelector('span'):null;
     cmLiveAnswer(q).then(function(ans){
-      var txt=ans||r.say;
+      var txt=(ans&&cmBrainAnswerClean(ans))?ans:'I don\'t have that one.';
+      if(txt!=='I don\'t have that one.'){
+        cmBrainRemember(q,txt,{updateKey:r.staleKey||null,countHit:!!r.staleKey});
+      }
       if(pspan)pspan.textContent=txt;
       cmLog(q,txt);
     }).catch(function(){
-      if(pspan)pspan.textContent=r.say;
-      cmLog(q,r.say);
+      if(pspan)pspan.textContent='I don\'t have that one.';
+      cmLog(q,'I don\'t have that one.');
     });
     return;
   }
   cmSay(r.say,false);
+  if(r.memorize!==false){
+    cmBrainRemember(q,r.say,{category:r.category,answerAt:r.answerAt,seedVersion:r.seedVersion});
+  }
   cmLog(q,r.say);
   if(r.act){try{r.act();}catch(e){}}
 }
@@ -2081,7 +2603,7 @@ function initSchedules(){
   });
 }
 /* ============ INIT ============ */
-document.getElementById('backBtn').addEventListener('click',function(){window.location.href='index.html';});
+document.getElementById('backBtn').addEventListener('click',function(){window.location.href='../../../index.html';});
 document.getElementById('myBetsBtn').addEventListener('click',function(){renderBets();document.getElementById('betsModal').classList.add('open');});
 document.getElementById('betsClose').addEventListener('click',function(){document.getElementById('betsModal').classList.remove('open');});
 document.getElementById('slipCancel').addEventListener('click',function(){document.getElementById('slipModal').classList.remove('open');});

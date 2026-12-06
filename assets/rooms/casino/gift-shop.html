@@ -11,7 +11,7 @@ html,body{margin:0;min-height:100%;font-family:"Source Sans 3",sans-serif;backgr
 body{background:radial-gradient(ellipse at 50% -10%,#2a1608 0%,#0a0705 60%)}
 button{font:inherit;cursor:pointer;touch-action:manipulation}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d0a08ee;border-bottom:1px solid #5e452a}
-.topbar .back{min-height:42px;padding:8px 14px;border:1px solid #5e452a;background:#1a1510;color:#f8f2df;border-radius:8px;font-weight:700}
+.topbar .back{min-height:44px;padding:8px 14px;border:1px solid #5e452a;background:#1a1510;color:#f8f2df;border-radius:8px;font-weight:700}
 .topbar h1{margin:0;font:800 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#f4d68d;flex:1}
 .bal{background:#070b0c;border:1px solid #7e5d28;border-radius:8px;padding:6px 10px;text-align:right}
 .bal small{display:block;color:#c9bba5;font-size:9px;letter-spacing:.14em}
@@ -50,7 +50,7 @@ h2:first-of-type{margin-top:4px}
 </head>
 <body>
 <div class="topbar">
-  <button class="back" id="backBtn" type="button">← Poker Club</button>
+  <button class="back" id="backBtn" type="button">← STORE</button>
   <h1>🎁 Gift Shop</h1>
   <div class="bal"><small>COINS</small><strong id="balance">0</strong></div>
 </div>
@@ -257,7 +257,7 @@ function render(){
   renderUnlockGrid('emoteGrid',PREMIUM_EMOTES,'Find it in the emote picker at any table (tap yourself).');
   renderFlagGrid('');
 }
-document.getElementById('backBtn').addEventListener('click',function(){window.location.href='index.html';});
+document.getElementById('backBtn').addEventListener('click',function(){window.location.href='../../../store-hub.html';});
 var flagSearchEl=document.getElementById('flagSearch');
 if(flagSearchEl)flagSearchEl.addEventListener('input',function(){renderFlagGrid(flagSearchEl.value);});
 document.getElementById('coinBtn').addEventListener('click',function(){window.location.href='coin-store.html';});
