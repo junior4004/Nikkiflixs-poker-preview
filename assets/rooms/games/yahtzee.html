@@ -2966,7 +2966,7 @@ body.yht-mode footer.controls .actions,body.yht-mode #sitIn,body.yht-mode #waiti
 body.yht-mode .table-markers,body.yht-mode .seat .blind{display:none!important}
 body.yht-mode .dealer{display:none!important}
 body.yht-mode .nameplate span{display:none!important}
-body.yht-mode footer.controls{padding-bottom:8px}
+body.yht-mode footer.controls{padding-bottom:20px} /* dice-fix: roll button clear of the bottom edge */
 body.yht-mode #buildStamp{display:none!important} /* v2: the stamp sat on top of the tray dice (2684px^2 overlap) */
 #yhtScore{position:fixed;top:64px;left:8px;right:8px;z-index:40;display:flex;gap:6px;pointer-events:none}
 #yhtScore .yht-team{flex:1;background:#1b0f12f2;border:1px solid #d7a44d;border-radius:10px;padding:5px 6px;color:#ffe7ad;font:700 12px/1.35 sans-serif;text-align:center;min-width:0}
@@ -3610,11 +3610,11 @@ function animateRoll(targets){
   var talkR=talk?talk.getBoundingClientRect():null;
   var talkL=talkR?talkR.left-rr.left:1e9;
   var dice=feltEl?feltEl.querySelectorAll('.die'):[];
-  var dur=Math.max(90,Math.round(750*S.speed));
-  var stag=Math.max(30,Math.round(300*S.speed));
-  var cycMs=Math.max(30,Math.round(90*S.speed));
-  var totalMs=Math.round(dur*1.24)+stag*4+80;
-  var finishAt=Date.now()+totalMs;
+  var dur=Math.max(90,Math.round(920*S.speed));
+  var stag=Math.max(30,Math.round(150*S.speed));
+  var cycMs=Math.max(30,Math.round(80*S.speed));
+  var totalMs=Math.round(dur*1.16)+stag*4+100;
+  var startAt=Date.now();
   var size=feltDieSize();
   function finish(){
     if(id!==S.flightId)return;
@@ -3628,20 +3628,27 @@ function animateRoll(targets){
     var fromFelt=!!S.felt[i];
     var cur=S.felt[i]||traySlotPos(i);
     var restRot=targets[i].rot||0, delay=stag*(4-i); /* reverse: die 5 flies first, die 1 last */
-    var myDur=Math.round(dur*(1+i*0.06));
+    var myDur=Math.round(dur*(1+i*0.04));
+    var finalFace=S.dice[i];
     (function cyc(){
       if(id!==S.flightId)return;
-      if(Date.now()<finishAt-120){d.setAttribute('data-value',String(1+Math.floor(Math.random()*6)));setTimeout(cyc,cycMs);}
+      var now=Date.now()-startAt;
+      if(now<delay+myDur-110){if(now>=delay)d.setAttribute('data-value',String(1+Math.floor(Math.random()*6)));setTimeout(cyc,cycMs);}
+      else d.setAttribute('data-value',String(finalFace)); /* settle on the scored face */
     })();
     var dxT=targets[i].x-cur.x, dyT=targets[i].y-cur.y, keys;
     if(fromFelt){
       /* short hop: the die is already on the felt above the pod, so it just
          hops to its new spot - it never drops near a portrait. */
       keys=[
-        {transform:'translate(0px,0px) rotate(0deg) scale(1)',offset:0,easing:'ease-out'},
-        {transform:'translate('+Math.round(dxT*.5)+'px,-70px) rotate(200deg) scale(.85)',offset:.3,easing:'ease-in'},
-        {transform:'translate('+Math.round(dxT*.85)+'px,-88px) rotate(420deg) scale(.85)',offset:.6,easing:'ease-out'},
-        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(720+restRot)+'deg) scale(1)',offset:1,easing:'ease-in'}
+        {transform:'translate(0px,0px) rotate(0deg) scale(1)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:0,easing:'ease-out'},
+        {transform:'translate('+Math.round(dxT*.45)+'px,-88px) rotate(270deg) scale(1.13)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 28px 24px rgba(0,0,0,.40)',offset:.28,easing:'ease-in'},
+        {transform:'translate('+Math.round(dxT*.8)+'px,-98px) rotate(540deg) scale(1.1)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 28px 24px rgba(0,0,0,.40)',offset:.5,easing:'ease-in'},
+        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(695+restRot)+'deg) scale(1.09,.87)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:.68,easing:'ease-out'},
+        {transform:'translate('+dxT+'px,'+(dyT-38)+'px) rotate('+(738+restRot)+'deg) scale(1.04)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 18px 16px rgba(0,0,0,.48)',offset:.8,easing:'ease-in'},
+        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(712+restRot)+'deg) scale(1.05,.92)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:.9,easing:'ease-out'},
+        {transform:'translate('+dxT+'px,'+(dyT-13)+'px) rotate('+(724+restRot)+'deg) scale(1.01)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 18px 16px rgba(0,0,0,.48)',offset:.96,easing:'ease-in'},
+        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(720+restRot)+'deg) scale(1)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:1}
       ];
     }else{
       /* full path from the tray: sidestep to a lane clear of the hero pod
@@ -3667,13 +3674,16 @@ function animateRoll(targets){
       var nameBottom=name0?name0.getBoundingClientRect().bottom-rr.top:1e9;
       var hop=Math.min(80,Math.max(40,Math.round(cur.y-nameBottom-7)));
       keys=[
-        {transform:'translate(0px,0px) rotate(0deg) scale(1)',offset:0,easing:'ease-out'},
-        {transform:'translate(0px,'+(-hop)+'px) rotate(10deg) scale(.6)',offset:.08,easing:'ease-out'},
-        {transform:'translate('+dxS+'px,'+(-hop)+'px) rotate(20deg) scale(.6)',offset:.20,easing:'ease-out'},
-        {transform:'translate('+dxS+'px,'+(dyT-90)+'px) rotate(300deg) scale(.85)',offset:.40,easing:'ease-out'},
-        {transform:'translate('+dxT+'px,'+(dyT-90)+'px) rotate(480deg) scale(.85)',offset:.60,easing:'ease-out'},
-        {transform:'translate('+dxT+'px,'+(dyT-12)+'px) rotate(620deg) scale(.92)',offset:.80,easing:'ease-in'},
-        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(720+restRot)+'deg) scale(1)',offset:1,easing:'ease-out'}
+        {transform:'translate(0px,0px) rotate(0deg) scale(1)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:0,easing:'ease-out'},
+        {transform:'translate(0px,'+(-hop)+'px) rotate(-24deg) scale(.62)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 18px 16px rgba(0,0,0,.48)',offset:.07,easing:'ease-out'},
+        {transform:'translate('+dxS+'px,'+(-hop-6)+'px) rotate(38deg) scale(.68)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 18px 16px rgba(0,0,0,.48)',offset:.17,easing:'ease-out'},
+        {transform:'translate('+dxS+'px,'+(dyT-104)+'px) rotate(330deg) scale(1.13)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 28px 24px rgba(0,0,0,.40)',offset:.38,easing:'ease-out'},
+        {transform:'translate('+dxT+'px,'+(dyT-104)+'px) rotate(560deg) scale(1.1)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 28px 24px rgba(0,0,0,.40)',offset:.56,easing:'ease-in'},
+        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(695+restRot)+'deg) scale(1.09,.87)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:.7,easing:'ease-out'},
+        {transform:'translate('+dxT+'px,'+(dyT-38)+'px) rotate('+(738+restRot)+'deg) scale(1.04)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 18px 16px rgba(0,0,0,.48)',offset:.82,easing:'ease-in'},
+        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(712+restRot)+'deg) scale(1.05,.92)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:.91,easing:'ease-out'},
+        {transform:'translate('+dxT+'px,'+(dyT-13)+'px) rotate('+(724+restRot)+'deg) scale(1.01)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 18px 16px rgba(0,0,0,.48)',offset:.96,easing:'ease-in'},
+        {transform:'translate('+dxT+'px,'+dyT+'px) rotate('+(720+restRot)+'deg) scale(1)',boxShadow:'inset 0 3px 5px rgba(255,255,255,.55),inset 0 -4px 7px rgba(0,0,0,.35),0 5px 7px rgba(0,0,0,.60)',offset:1}
       ];
     }
     try{
