@@ -133,6 +133,21 @@ button.pd-die:disabled{cursor:default}
 .htp-card li{margin-bottom:4px}
 .htp-card b{color:#ffe9bd}
 .htp-close{display:block;margin:14px auto 2px;min-height:46px;padding:11px 34px;border-radius:10px;border:1px solid var(--gold);background:linear-gradient(180deg,#b8872d,#654216);color:#fff;font-weight:800;font-size:15px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation}
+
+/* ---- dice-fix: bouncy tumbling roll as the cup lifts ---- */
+.dicefix-tumbling{animation:diceFixTumble .92s cubic-bezier(.22,.75,.32,1) both;will-change:transform;z-index:7}
+@keyframes diceFixTumble{
+  0%{transform:translate(var(--dfx,0px),-64px) rotate(calc(var(--rot,0deg) - 260deg)) scale(.82)}
+  18%{transform:translate(calc(var(--dfx,0px)*.55),6px) rotate(calc(var(--rot,0deg) - 150deg)) scale(1.06,.9)}
+  34%{transform:translate(calc(var(--dfx,0px)*.25),-34px) rotate(calc(var(--rot,0deg) - 88deg)) scale(.96,1.05)}
+  52%{transform:translate(calc(var(--dfx,0px)*.1),5px) rotate(calc(var(--rot,0deg) - 42deg)) scale(1.04,.93)}
+  68%{transform:translate(0,-17px) rotate(calc(var(--rot,0deg) - 18deg)) scale(.99,1.02)}
+  82%{transform:translate(0,3px) rotate(calc(var(--rot,0deg) + 6deg)) scale(1.02,.97)}
+  92%{transform:translate(0,-5px) rotate(calc(var(--rot,0deg) - 3deg))}
+  100%{transform:translate(0,0) rotate(var(--rot,0deg)) scale(1)}
+}
+@media (prefers-reduced-motion: reduce){.dicefix-tumbling{animation-duration:.01s}}
+#cupzone[data-cup="lifted"] .pd-row,#cupzone[data-cup="lifting"] .pd-row{z-index:7}
 </style>
 </head>
 <body>
@@ -242,6 +257,55 @@ function pdDieHTML(v, set, cls, rot, btn) {
     (rot != null ? ' style="--rot:' + rot + 'deg"' : '');
   if (btn) return '<button type="button"' + attrs + ' aria-label="Die showing ' + (v ? RANK[v] : 'nothing') + '">' + inner + '</button>';
   return '<div' + attrs + ' role="img" aria-label="' + (v ? 'Die showing ' + RANK[v] : 'Die not yet rolled') + '">' + inner + '</div>';
+}
+
+
+/* ----- dice-fix: bouncy tumbling roll -----
+   Dice spill from under the lifting cup, tumble + bounce with cycling
+   faces, then settle. paint(el, v) draws a face; the caller commits the
+   real result only after the returned ms, so settled faces always match
+   scoring and nothing (total / hand / count) leaks mid-roll. With
+   restore=true the exact pre-tumble face + aria-label are put back
+   (Liar's Dice reveal: true faces, never shown early). */
+var __diceFix = { rolls: 0, tumbling: false };
+window.__diceFix = __diceFix;
+function diceFixTumble(selector, paint, restore) {
+  var els = Array.prototype.slice.call(document.querySelectorAll(selector));
+  var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var dur = reduced ? 30 : (FAST ? 150 : 920);
+  var stagger = reduced ? 0 : (FAST ? 10 : Math.min(55, Math.round(240 / Math.max(1, els.length - 1))));
+  var total = dur + stagger * Math.max(0, els.length - 1) + 40;
+  if (!els.length) return 0;
+  __diceFix.rolls++; __diceFix.tumbling = true;
+  try { if (typeof CupAudio !== 'undefined') CupAudio.rattle(reduced ? 1 : (FAST ? 90 : 520)); } catch (e) {}
+  var saved = els.map(function (el) {
+    return { html: el.innerHTML, aria: el.getAttribute('aria-label'), cls: el.className };
+  });
+  els.forEach(function (el, i) {
+    el.classList.remove('ghost');
+    el.classList.add('dicefix-tumbling');
+    el.setAttribute('data-dicefix', 'tumbling');
+    el.style.setProperty('--dfx', (((els.length - 1) / 2 - i) * 18) + 'px');
+    el.style.animationDuration = dur + 'ms';
+    el.style.animationDelay = (i * stagger) + 'ms';
+    paint(el, 1 + Math.floor(Math.random() * 6));
+  });
+  var iv = null;
+  if (!reduced) iv = setInterval(function () {
+    els.forEach(function (el) { paint(el, 1 + Math.floor(Math.random() * 6)); });
+  }, 78);
+  setTimeout(function () {
+    if (iv) clearInterval(iv);
+    if (restore) els.forEach(function (el, i) {
+      el.innerHTML = saved[i].html;
+      el.className = saved[i].cls;
+      if (saved[i].aria != null) el.setAttribute('aria-label', saved[i].aria);
+      el.setAttribute('data-dicefix', 'settled');
+      el.style.animationDuration = ''; el.style.animationDelay = '';
+    });
+    __diceFix.tumbling = false;
+  }, total - 20);
+  return total;
 }
 
 /* ----- CupAudio: synthesized bar sounds (no files) — same kit as Bar Dice ----- */
@@ -453,10 +517,17 @@ function shakeDice(forced) {
   CupAudio.ensure();
   render();
   cupRitual(function () {
-    open.forEach(function (ix, k2) { t.dice[ix] = vals[k2]; });
-    t.rolled = true; revealed = true;
+    /* dice-fix: only the un-held dice spill out tumbling (held dice stay
+       put); values commit at settle, hand label shows only then */
     render();
+    var ms = diceFixTumble('#pdRow .pd-die', function (el, v) {
+      el.innerHTML = '<span class="pd-face">' + pdPipsHTML(v, activeSet().glyph) +
+        '</span><span class="pd-rank">' + RANK[v] + '</span>';
+      el.setAttribute('aria-label', 'Die tumbling');
+    });
     later(function () {
+      open.forEach(function (ix, k2) { t.dice[ix] = vals[k2]; });
+      t.rolled = true; revealed = true;
       setCup('lifted'); S.rolling = false;
       if (t.shakes >= 3) { finalizeTurn(); return; }
       S.phase = 'decide';
@@ -465,7 +536,7 @@ function shakeDice(forced) {
         (S.turn === 'you' ? ' — tap dice to hold, shake again, or keep it.' : ' — she’s deciding…');
       render();
       if (S.turn === 'nikki') later(function () { botDecide(); }, FAST ? 120 : 800);
-    }, FAST ? 60 : 480);
+    }, ms);
   });
   return true;
 }
@@ -575,7 +646,7 @@ function render() {
     b.addEventListener('click', function () { toggleHold(+b.getAttribute('data-die')); });
   });
   var lamp = document.getElementById('handLamp');
-  lamp.innerHTML = 'HAND<b>' + (t.rolled ? pdEvaluate(t.dice).label.toUpperCase() : '—') + '</b>';
+  lamp.innerHTML = 'HAND<b>' + (t.rolled && !S.rolling ? pdEvaluate(t.dice).label.toUpperCase() : '—') + '</b>';
   var row = '', i2;
   if (S.rolling && !revealed) {
     var openN = 5 - heldCount(t);
