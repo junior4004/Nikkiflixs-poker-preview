@@ -10,7 +10,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap');
 :root{--ink:#f8f2df;--muted:#c9c0a6;--bg:#100c09;--gold:#ddb866;--gold2:#8e672f;--felt:#0b4a35;--red:#a9292b;--line:#5e452a;--shadow:0 18px 55px #0009}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:"Source Sans 3",sans-serif;background:var(--bg);color:var(--ink)}
-body{background-image:linear-gradient(#090603d9,#090603f2),url('../poker/assets/poker-lobby/table-01.webp');background-size:cover;background-position:center;background-attachment:fixed}
+body{background:radial-gradient(ellipse at 50% 0%,#2a1a0e 0%,#100c09 60%)}
 button{cursor:pointer;font:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:20px clamp(14px,4vw,44px) 60px}
 .head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
@@ -28,6 +28,12 @@ button{cursor:pointer;font:inherit}
 .table-card .meta{display:flex;justify-content:space-between;align-items:center}
 .table-card .min{font:800 15px/1 "Barlow Condensed",sans-serif;color:var(--gold);letter-spacing:.05em}
 .table-card .go{font:800 13px/1 "Barlow Condensed",sans-serif;color:#1e1003;background:linear-gradient(135deg,#fff0a8,#c67b1c);border-radius:6px;padding:8px 14px;letter-spacing:.06em}
+.bj-art{background:radial-gradient(ellipse at center,#8f1220 0%,#5c0a15 55%,#2e050b 100%)!important;display:grid;place-items:center}
+.stud-art{background:radial-gradient(ellipse at center,#0f6b47 0%,#083a26 55%,#04170f 100%)!important;display:grid;place-items:center}
+.mini-cards{display:flex;position:relative;z-index:1}
+.mcard{width:52px;height:74px;border-radius:7px;background:linear-gradient(160deg,#fffef8,#e8e2d2);border:2px solid #8a7a5a;box-shadow:0 6px 14px #000c;display:grid;place-items:center;font:800 26px/1 "Barlow Condensed",sans-serif;margin:0 -7px}
+.mcard.red{color:#b01a24;transform:rotate(7deg)}
+.mcard.blk{color:#17130f;transform:rotate(-7deg)}
 .craps-art{background:radial-gradient(ellipse at center,#0f6b47 0%,#083a26 55%,#04170f 100%)!important;display:grid;place-items:center}
 .dice-pair{display:flex;gap:14px;position:relative;z-index:1}
 .die{width:56px;height:56px;border-radius:10px;background:linear-gradient(145deg,#fff,#d9d4c8);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:9px;box-shadow:0 6px 14px #000c,inset 0 0 0 2px #b8b2a4;transform:rotate(-8deg)}
@@ -55,31 +61,31 @@ button{cursor:pointer;font:inherit}
 </head>
 <body>
 <div class="wrap">
-  <div class="head"><button class="back" id="backBtn" type="button">← Lobby</button><h1>Table Games</h1></div>
+  <div class="head"><button class="back" id="backBtn" type="button">← LOBBY</button><h1>Table Games</h1></div>
   <p class="sub">Real felt. Real rules. Take your seat.</p>
   <div class="tables">
     <button class="table-card" data-href="blackjack.html?min=10" type="button">
-      <div class="art" style="background-image:url('../poker/assets/poker-lobby/table-02.webp')"></div>
+      <div class="art bj-art"><div class="mini-cards" aria-hidden="true"><span class="mcard blk">A♠</span><span class="mcard red">K♥</span></div></div>
       <div class="body"><h2>Blackjack</h2><p>Beat the dealer · pays 3:2 · dealer stands on 17</p>
       <div class="meta"><span class="min">MIN BET 10</span><span class="go">PLAY →</span></div></div>
     </button>
-    <button class="table-card" data-href="blackjack-3p.html" type="button">
-      <div class="art" style="background-image:url('../poker/assets/poker-lobby/table-03.webp')"></div>
-      <div class="body"><h2>Blackjack · 3-Player</h2><p>Three seats, one dealer · more cards in play · pays 3:2</p>
+    <button class="table-card" data-href="blackjack.html" type="button">
+      <div class="art bj-art"><div class="mini-cards" aria-hidden="true"><span class="mcard blk">A♠</span><span class="mcard red">K♥</span></div></div>
+      <div class="body"><h2>Blackjack · 4-Player</h2><p>Four seats, one dealer · split, double, insurance · pays 3:2</p>
       <div class="meta"><span class="min">MIN BET 10</span><span class="go">PLAY →</span></div></div>
     </button>
     <button class="table-card" data-href="five-card-stud.html" type="button">
-      <div class="art" style="background-image:url('../poker/assets/poker-lobby/table-04.webp')"></div>
+      <div class="art stud-art"><div class="mini-cards" aria-hidden="true"><span class="mcard red">Q♦</span><span class="mcard blk">J♣</span></div></div>
       <div class="body"><h2>Five-Card Stud</h2><p>The original poker · one card down, four up · high hand wins</p>
       <div class="meta"><span class="min">ANTE 10</span><span class="go">PLAY →</span></div></div>
     </button>
     <button class="table-card" data-href="blackjack.html?min=25" type="button">
-      <div class="art" style="background-image:url('../poker/assets/poker-lobby/table-05.webp')"></div>
+      <div class="art bj-art"><div class="mini-cards" aria-hidden="true"><span class="mcard blk">A♠</span><span class="mcard red">K♥</span></div></div>
       <div class="body"><h2>Blackjack</h2><p>Beat the dealer · pays 3:2 · dealer stands on 17</p>
       <div class="meta"><span class="min">MIN BET 25</span><span class="go">PLAY →</span></div></div>
     </button>
     <button class="table-card" data-href="blackjack.html?min=100" type="button">
-      <div class="art" style="background-image:url('../poker/assets/poker-lobby/table-09.webp')"></div>
+      <div class="art bj-art"><div class="mini-cards" aria-hidden="true"><span class="mcard blk">A♠</span><span class="mcard red">K♥</span></div></div>
       <div class="body"><h2>Blackjack · High Limit</h2><p>Beat the dealer · pays 3:2 · dealer stands on 17</p>
       <div class="meta"><span class="min">MIN BET 100</span><span class="go">PLAY →</span></div></div>
     </button>
@@ -110,7 +116,7 @@ button{cursor:pointer;font:inherit}
 <script>
 document.getElementById('backBtn').addEventListener('click',function(){
   try{if(window.parent&&window.parent!==window&&window.parent.postMessage){window.parent.postMessage({type:'nikkiflixs-leave-room'},'*');}}catch(e){}
-  try{window.history.back();}catch(e){}
+  window.location.href='../../../index.html';
 });
 document.querySelectorAll('.table-card').forEach(function(c){
   c.addEventListener('click',function(){window.location.href=c.getAttribute('data-href');});
