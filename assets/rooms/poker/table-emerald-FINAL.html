@@ -3709,8 +3709,17 @@ window.__NIKKIFLIXS_START_LIVE__=(function(){
   var DEFAULT_SERVER='https://nikkiflixs-poker-server.onrender.com';
   var SERVER=(window.__NIKKIFLIXS_SERVER_URL__||'')||(function(){try{return localStorage.getItem('nikkiflixs_live_server')||''}catch(e){return ''}})()||DEFAULT_SERVER;
   var CFG=window.__NIKKIFLIXS_TABLE_CONFIG__||{};
-  var TABLE_ID=CFG.table||'emerald',SB=CFG.sb||1,BB=CFG.bb||2,PROTOCOL_V=1;
-  var state={status:'boot',server:SERVER,mySeat:-1,joined:false,attached:false,revision:0,accountOk:false,lastError:null,lastRoom:null,signalLog:[]};
+  /* ROUTING — deviation from exact-clone, Jerry approval owed: room rows
+     carry ?table=<colour>-<low|mid|high>; honour it so mid/high stakes
+     are real in multiplayer. Missing/invalid/other-colour = today's
+     colour-only join + buyIn 1000, unchanged. Tier buy-in = room max. */
+  var COLOUR=String(CFG.table||'emerald').split('-')[0].toLowerCase();
+  var FAMILY_RE=new RegExp('^'+COLOUR+'-(low|mid|high'+(COLOUR==='emerald'?'|legacy':'')+')$');
+  var FAMILY=(function(){try{var t=String(new URLSearchParams(location.search).get('table')||'').toLowerCase();if(FAMILY_RE.test(t))return t}catch(e){}var c=String(CFG.table||'').toLowerCase();return FAMILY_RE.test(c)?c:null})();
+  var TABLE_ID=FAMILY||CFG.table||COLOUR,BUY_IN=FAMILY?({low:200,mid:5000,high:20000,legacy:1000}[FAMILY.split('-')[1]]||1000):1000,SB=CFG.sb||1,BB=CFG.bb||2,PROTOCOL_V=1;
+  var COPY_ID=null; /* actual copy the server seated us on, e.g. red-mid-002 */
+  function ROUTE_TABLE(){return COPY_ID||TABLE_ID}
+  var state={status:'boot',server:SERVER,mySeat:-1,joined:false,route:TABLE_ID,family:FAMILY,buyIn:BUY_IN,copyId:null,attached:false,revision:0,accountOk:false,lastError:null,lastRoom:null,signalLog:[]};
   window.__NIKKIFLIXS_LIVE__=state;
   var token='';try{token=localStorage.getItem('nikkiflixs_session')||''}catch(e){}
   var myName='Player';
@@ -3858,8 +3867,8 @@ window.__NIKKIFLIXS_START_LIVE__=(function(){
   var adapter={
     authenticated:true,
     subscribe:function(fn){handler=fn},
-    requestResume:function(opts){ if(state.joined)emit_('resume',{v:PROTOCOL_V,table:TABLE_ID,token:token,avatarKey:HERO_AVATAR_KEY}); else{var _s=(opts&&Number.isInteger(opts.seat))?opts.seat:state.wantSeat;emit_('join',{v:PROTOCOL_V,table:TABLE_ID,token:token,name:myName,buyIn:1000,seat:_s,avatarKey:HERO_AVATAR_KEY});} }, requestJoin:function(opts){state.wantSeat=(opts&&Number.isInteger(opts.seat))?opts.seat:undefined;emit_('join',{v:PROTOCOL_V,table:TABLE_ID,token:token,name:myName,buyIn:1000,seat:state.wantSeat,avatarKey:HERO_AVATAR_KEY});},
-    requestSpectate:function(){emit_('spectate',{v:PROTOCOL_V,table:TABLE_ID,token:token})},
+    requestResume:function(opts){ if(state.joined)emit_('resume',{v:PROTOCOL_V,table:ROUTE_TABLE(),token:token,avatarKey:HERO_AVATAR_KEY}); else{var _s=(opts&&Number.isInteger(opts.seat))?opts.seat:state.wantSeat;emit_('join',{v:PROTOCOL_V,table:TABLE_ID,token:token,name:myName,buyIn:BUY_IN,seat:_s,avatarKey:HERO_AVATAR_KEY});} }, requestJoin:function(opts){state.wantSeat=(opts&&Number.isInteger(opts.seat))?opts.seat:undefined;emit_('join',{v:PROTOCOL_V,table:TABLE_ID,token:token,name:myName,buyIn:BUY_IN,seat:state.wantSeat,avatarKey:HERO_AVATAR_KEY});},
+    requestSpectate:function(){emit_('spectate',{v:PROTOCOL_V,table:ROUTE_TABLE(),token:token})},
     isJoined:function(){return !!state.joined},
     requestAccount:function(){
       try{fetch(SERVER+'/api/me',{headers:{'Authorization':'Bearer '+token}}).then(function(r){state.accountOk=r.ok}).catch(function(){})}catch(e){}
@@ -3882,11 +3891,12 @@ window.__NIKKIFLIXS_START_LIVE__=(function(){
         state.attached=true;window.__NIKKIFLIXS_MULTIPLAYER__=adapter;
         try{window.dispatchEvent(new CustomEvent('nikkiflixs:multiplayer-ready',{detail:adapter}))}
         catch(e){if(window.NikkiflixsPoker)window.NikkiflixsPoker.attachLiveServer(adapter)}
-      }else if(state.joined){emit_('resume',{v:PROTOCOL_V,table:TABLE_ID,token:token,avatarKey:HERO_AVATAR_KEY})}
+      }else if(state.joined){emit_('resume',{v:PROTOCOL_V,table:ROUTE_TABLE(),token:token,avatarKey:HERO_AVATAR_KEY})}
     });
     socket.on('disconnect',function(){if(handler)handler({type:'disconnect',reason:'live server connection lost'})});
-    socket.on('joined',function(msg){state.joined=true;state.mySeat=msg.seat});
-    socket.on('resumeFailed',function(){state.joined=false;emit_('join',{v:PROTOCOL_V,table:TABLE_ID,token:token,name:myName,buyIn:1000,seat:state.wantSeat,avatarKey:HERO_AVATAR_KEY})});
+    socket.on('joined',function(msg){state.joined=true;state.mySeat=msg.seat;if(msg&&msg.table){COPY_ID=msg.table;state.copyId=COPY_ID;state.family=msg.family||FAMILY}});
+    socket.on('spectating',function(msg){if(msg&&msg.table){COPY_ID=msg.table;state.copyId=COPY_ID;state.family=msg.family||FAMILY}});
+    socket.on('resumeFailed',function(){state.joined=false;emit_('join',{v:PROTOCOL_V,table:TABLE_ID,token:token,name:myName,buyIn:BUY_IN,seat:state.wantSeat,avatarKey:HERO_AVATAR_KEY})});
     socket.on('room',function(st){state.lastRoom=st;syncPeers(st);var snap=translate(st);if(snap&&handler)handler({type:'snapshot',snapshot:snap});else if(!snap&&state.joined&&handler)handler({type:'waiting'})});
     socket.on('error',function(err){state.lastError=err;if(handler)handler({type:'error',code:err&&err.code,msg:err&&err.msg})});
     socket.on('voice:offer',function(m){if(m){if(state.signalLog.length<200)state.signalLog.push({t:'in',kind:'voice:offer',fromSeat:m.fromSeat,at:Date.now()});onVoiceOffer(m.fromSeat,m.sdp)}});
