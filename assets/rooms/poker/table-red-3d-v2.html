@@ -26,7 +26,7 @@ button{font:inherit;color:inherit}
 .seat.active.warning .nameplate{border-color:#e33;box-shadow:0 6px 12px #000e,0 0 10px #e33366}
 .seat.active .timer-bar{display:block;animation:nameplateDrain 20s linear forwards}
 .seat.active.warning .timer-bar{background:#e33;animation-duration:10s}
-.seat.authoritative.active .timer-bar{animation-duration:var(--turn-green,20s)}
+.seat.authoritative.active .timer-bar{animation-duration:var(--turn-green,20s);animation-delay:var(--turn-delay,0s);animation-fill-mode:backwards}
 .seat.authoritative.active.warning .timer-bar{animation-duration:var(--turn-red,10s)}
 @keyframes nameplateDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .nameplate strong,.nameplate span{display:block;white-space:nowrap}
@@ -150,8 +150,8 @@ body.mp-spectating .sit-in{display:block}
 .seat-chips i:nth-child(4){transform:rotate(3deg);bottom:24px}
 .seat[data-index="1"] .pocket,.seat[data-index="2"] .pocket,.seat[data-index="3"] .pocket{left:-2px;top:63px;transform:none;flex-direction:column;gap:3px}
 .seat[data-index="5"] .pocket,.seat[data-index="6"] .pocket,.seat[data-index="7"] .pocket{left:auto;right:-2px;top:63px;transform:none;flex-direction:column;gap:3px}
-.seat[data-index="1"] .seat-chips,.seat[data-index="2"] .seat-chips,.seat[data-index="3"] .seat-chips{left:20%!important}
-.seat[data-index="5"] .seat-chips,.seat[data-index="6"] .seat-chips,.seat[data-index="7"] .seat-chips{left:80%!important}
+.seat[data-view-slot="1"] .seat-chips,.seat[data-view-slot="2"] .seat-chips,.seat[data-view-slot="3"] .seat-chips{left:20%!important}
+.seat[data-view-slot="5"] .seat-chips,.seat[data-view-slot="6"] .seat-chips,.seat[data-view-slot="7"] .seat-chips{left:80%!important}
 .controls{position:absolute;z-index:35;left:50%;bottom:0;transform:translateX(-50%);border:1px solid #ffffff22;border-bottom:0;background:linear-gradient(180deg,#171115f6,#070506fd);box-shadow:0 -10px 28px #0009;width:min(520px,100%);padding:8px 10px calc(9px + env(safe-area-inset-bottom));border-radius:12px 12px 0 0}
 .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .action{border-radius:7px;border:1px solid #ffffff42;background:linear-gradient(180deg,#303640,#111318);font:800 11px/1 sans-serif;box-shadow:0 4px 10px #000a;cursor:pointer;height:40px}
@@ -166,8 +166,8 @@ body.mp-spectating .sit-in{display:block}
 .seat[data-index="1"] .portrait-wrap,.seat[data-index="2"] .portrait-wrap,.seat[data-index="3"] .portrait-wrap,.seat[data-index="5"] .portrait-wrap,.seat[data-index="6"] .portrait-wrap,.seat[data-index="7"] .portrait-wrap{z-index:2}
 .seat[data-index="1"] .nameplate,.seat[data-index="2"] .nameplate,.seat[data-index="3"] .nameplate,.seat[data-index="5"] .nameplate,.seat[data-index="6"] .nameplate,.seat[data-index="7"] .nameplate{z-index:3}
 .seat[data-index="0"] .pocket,.seat[data-index="4"] .pocket{left:-54px;top:20px;transform:none;gap:4px}
-.seat[data-index="1"] .seat-chips,.seat[data-index="2"] .seat-chips,.seat[data-index="3"] .seat-chips,.seat[data-index="5"] .seat-chips,.seat[data-index="6"] .seat-chips,.seat[data-index="7"] .seat-chips{width:32px;height:36px}
-.seat[data-index="1"] .seat-chips i,.seat[data-index="2"] .seat-chips i,.seat[data-index="3"] .seat-chips i,.seat[data-index="5"] .seat-chips i,.seat[data-index="6"] .seat-chips i,.seat[data-index="7"] .seat-chips i{left:1px;width:29px;height:15px}
+.seat[data-view-slot="1"] .seat-chips,.seat[data-view-slot="2"] .seat-chips,.seat[data-view-slot="3"] .seat-chips,.seat[data-view-slot="5"] .seat-chips,.seat[data-view-slot="6"] .seat-chips,.seat[data-view-slot="7"] .seat-chips{width:32px;height:36px}
+.seat[data-view-slot="1"] .seat-chips i,.seat[data-view-slot="2"] .seat-chips i,.seat[data-view-slot="3"] .seat-chips i,.seat[data-view-slot="5"] .seat-chips i,.seat[data-view-slot="6"] .seat-chips i,.seat[data-view-slot="7"] .seat-chips i{left:1px;width:29px;height:15px}
 .seat.showdown-flash .pocket{left:50%!important;right:auto!important;top:34px!important;z-index:8!important;transform:translateX(-50%)!important;display:flex!important;flex-direction:row!important;gap:4px!important;animation:portraitReveal .22s ease-out both}
 .seat.showdown-flash .pocket .hole{width:38px;height:54px;padding:6px 4px;font-size:24px;opacity:1!important;box-shadow:0 0 0 2px #f5cf6d,0 7px 14px #000e}
 @keyframes portraitReveal{from{opacity:0;transform:translateX(-50%) scale(.72)}to{opacity:1;transform:translateX(-50%) scale(1)}}
@@ -1253,6 +1253,7 @@ function sfx(kind){
       logEvent('turn-beep-played',{warning:!!isWarning,freq:[440]});return true}catch(e){return false}
   }
   function alertUserTurn(index,isWarning,turnKey){
+    if(window.__nfFxDeferAlert&&!isWarning&&index===localSeatAbsolute){window.__nfFxPendingAlert={index:index,key:turnKey};return{beeped:false,buzzed:false,suppressed:false,deferred:true}} /* SOUND FIX: live FX paint defers the beep/buzz until this snapshot's cards/chips land */
     if(index!==localSeatAbsolute)return{beeped:false,buzzed:false,suppressed:true};
     if(mpMode&&!nfIsJoined())return{beeped:false,buzzed:false,suppressed:true};
     var key=turnKey||(''+handNumber+':'+index+':'+boardCards.length);
@@ -1356,7 +1357,7 @@ function sfx(kind){
   function disableActions(){buttons.forEach(function(b){b.disabled=true})}
   function enableActions(toCall){var fold=document.querySelector('[data-action="fold"]'),check=document.querySelector('[data-action="check"]'),call=document.querySelector('[data-action="call"]'),raise=document.querySelector('[data-action="raise"]');if(stacks[localSeatAbsolute]<=0){disableActions();call.textContent='CALL';return}fold.disabled=false;raise.disabled=false;check.disabled=!!toCall;call.disabled=!toCall;call.textContent=toCall?'CALL '+money(Math.min(toCall,stacks[localSeatAbsolute])):'CALL'}
   function closeRaiseModal(){document.getElementById('raiseModal').classList.remove('open');selectedRaiseTo=null;document.getElementById('confirmRaise').disabled=true}
-  function clearTurn(){turnToken++;seats.forEach(function(s){s.classList.remove('active','warning','authoritative');s.style.removeProperty('--turn-green');s.style.removeProperty('--turn-red')});disableActions();closeRaiseModal();pendingRaiseState=null}
+  function clearTurn(){turnToken++;seats.forEach(function(s){s.classList.remove('active','warning','authoritative');s.style.removeProperty('--turn-green');s.style.removeProperty('--turn-red');s.style.removeProperty('--turn-delay')});disableActions();closeRaiseModal();pendingRaiseState=null}
   function startTurn(index,label,toCall,onChoice,raiseState){
     clearTurn();var seat=seats[index],token=turnToken;void seat.offsetWidth;seat.classList.add('active');statusMain.textContent=label+' · '+names[index]+' acts';logEvent('turn',{round:label,seat:index,name:names[index],toCall:toCall});var turnKey=handNumber+':'+index+':'+boardCards.length+':'+toCall;var turnAlert=alertUserTurn(index,false,turnKey);if(index===localSeatAbsolute&&!turnAlert.buzzed&&!turnAlert.dedup&&!turnAlert.suppressed){buzz([100,100,100])}
     if(index===localSeatAbsolute){alertCount++;toast.setAttribute('aria-label','Your turn alerts '+alertCount+'; bass tone '+(turnAlert.beeped?'played':'blocked')+'; vibration '+(turnAlert.buzzed?'sent':'unavailable'))}
@@ -2404,7 +2405,7 @@ function GF_showdown() {
   function requestAuthoritativeResume(){if(!liveTransport||typeof liveTransport.requestResume!=='function')return false;liveTransport.requestResume((function(){var _r={lastServerRevision:lastServerRevision,table:{game:activeConfig.game,maxSeats:activeConfig.maxSeats,smallBlind:activeConfig.sb,bigBlind:activeConfig.bb}};if(mpWantSeat!==null&&mpWantSeat!==undefined)_r.seat=mpWantSeat;return _r})());return true}
   function markDisconnected(reason){if(mpServerDead){logEvent('multiplayer-disconnect-ignored-fallback-local',{});return{reconnecting:false,resumeRequested:false}}liveSnapshotActive=false;reconnecting=true;accountConnected=false;dailyBonusPending=false;paintAccountState();clearTimers();clearTurn();var requested=requestAuthoritativeResume();logEvent('multiplayer-disconnected',{reason:reason||'connection lost',hand:handNumber,seat:localSeatAbsolute,serverRevision:lastServerRevision,resumeRequested:requested});mpSyncHook();return{reconnecting:true,resumeRequested:requested}}
   function validCard(card){return Array.isArray(card)&&card.length===2&&['2','3','4','5','6','7','8','9','10','J','Q','K','A'].indexOf(String(card[0]))>-1&&['♣','♦','♥','♠'].indexOf(String(card[1]))>-1}
-  function restoreAuthoritativeTurn(turn,boardLen){authWatchdogGen++;clearTurn();var index=Math.floor(Number(turn.seat)),seconds=Math.max(1,Math.floor(Number(turn.secondsRemaining)||30)),seat=seats[index],token=turnToken;if(!seat)return false;seat.classList.add('active','authoritative');seat.style.setProperty('--turn-green',Math.max(1,seconds-10)+'s');seat.style.setProperty('--turn-red',Math.min(10,seconds)+'s');statusMain.textContent='LIVE HAND · '+names[index]+' acts';if(seconds<=10){seat.classList.add('warning');nfEmotion(index,'waiting')}else timers.push(setTimeout(function(){if(token===turnToken){seat.classList.add('warning');nfEmotion(index,'waiting');if(index===localSeatAbsolute){var wAlert=alertUserTurn(index,true,handNumber+':'+index+':'+(typeof boardLen==='number'?boardLen:boardCards.length)+':'+(turn.toCall||0)+':'+((turn.raiseState||{}).currentBet||0));logEvent('turn-warning-alert',{seat:index,userTurn:true,beeped:wAlert.beeped,buzzed:wAlert.buzzed,suppressed:wAlert.suppressed})}}},(seconds-10)*1000)); /* ADJUSTED2: live-mode warning re-alert (like solo's 20s one) — the turn chimes again as the clock runs down. */if(index===localSeatAbsolute){var alert=alertUserTurn(index,seconds<=10,handNumber+':'+index+':'+(typeof boardLen==='number'?boardLen:boardCards.length)+':'+(turn.toCall||0)+':'+((turn.raiseState||{}).currentBet||0));alertCount++;toast.setAttribute('aria-label','Your turn alerts '+alertCount+'; bass tone '+(alert.beeped?'played':'blocked')+'; vibration '+(alert.buzzed?'sent':'unavailable'));toast.textContent='YOUR TURN \u00b7 chime '+(alert.beeped?'played':'blocked')+' \u00b7 vibration '+(alert.buzzed?'sent':'unavailable');toast.classList.add('show');if(nfToastHideTimer)clearTimeout(nfToastHideTimer);nfToastHideTimer=setTimeout(function(){toast.classList.remove('show');nfToastHideTimer=null},4200); /* ADJUSTED2: chime/vibration status is VISIBLE on screen (was aria-only), so a dead vibrate is diagnosable on the phone. */pendingRaiseState=turn.raiseState||{currentBet:Number(turn.currentBet)||0,contribution:Number(turn.contribution)||0,bigBlind:activeConfig.bb,lastFullRaise:Number(turn.lastFullRaise)||activeConfig.bb};pendingUser=function(choice){  if(liveTransport&&typeof liveTransport.sendAction==='function')liveTransport.sendAction(choice);disableActions()} ;enableActions(Math.max(0,Math.floor(Number(turn.toCall)||0)));timers.push(setTimeout(function(){if(token===turnToken&&pendingUser){var send=pendingUser;pendingUser=null;disableActions();send('fold')}},seconds*1000))}logEvent('authoritative-turn-restored',{seat:index,secondsRemaining:seconds,local:index===localSeatAbsolute});return true}
+  function restoreAuthoritativeTurn(turn,boardLen){authWatchdogGen++;clearTurn();var index=Math.floor(Number(turn.seat)),seconds=Math.max(1,Math.floor(Number(turn.secondsRemaining)||30)),seat=seats[index],nfTurnDelayMs=Math.max(0,Number(window.__nfFxTurnDelayMs)||0),token=turnToken;if(!seat)return false;seat.classList.add('active','authoritative');seat.style.setProperty('--turn-green',Math.max(1,seconds-10)+'s');seat.style.setProperty('--turn-delay',(nfTurnDelayMs/1000)+'s');seat.style.setProperty('--turn-red',Math.min(10,seconds)+'s');statusMain.textContent='LIVE HAND · '+names[index]+' acts';if(seconds<=10){seat.classList.add('warning');nfEmotion(index,'waiting')}else timers.push(setTimeout(function(){if(token===turnToken){seat.classList.add('warning');nfEmotion(index,'waiting');if(index===localSeatAbsolute){var wAlert=alertUserTurn(index,true,handNumber+':'+index+':'+(typeof boardLen==='number'?boardLen:boardCards.length)+':'+(turn.toCall||0)+':'+((turn.raiseState||{}).currentBet||0));logEvent('turn-warning-alert',{seat:index,userTurn:true,beeped:wAlert.beeped,buzzed:wAlert.buzzed,suppressed:wAlert.suppressed})}}},(seconds-10)*1000+nfTurnDelayMs)); /* ADJUSTED2: live-mode warning re-alert (like solo's 20s one) — the turn chimes again as the clock runs down. */if(index===localSeatAbsolute){var alert=alertUserTurn(index,seconds<=10,handNumber+':'+index+':'+(typeof boardLen==='number'?boardLen:boardCards.length)+':'+(turn.toCall||0)+':'+((turn.raiseState||{}).currentBet||0));alertCount++;toast.setAttribute('aria-label','Your turn alerts '+alertCount+'; bass tone '+(alert.beeped?'played':'blocked')+'; vibration '+(alert.buzzed?'sent':'unavailable'));toast.textContent='YOUR TURN \u00b7 chime '+(alert.beeped?'played':'blocked')+' \u00b7 vibration '+(alert.buzzed?'sent':'unavailable');toast.classList.add('show');if(nfToastHideTimer)clearTimeout(nfToastHideTimer);nfToastHideTimer=setTimeout(function(){toast.classList.remove('show');nfToastHideTimer=null},4200); /* ADJUSTED2: chime/vibration status is VISIBLE on screen (was aria-only), so a dead vibrate is diagnosable on the phone. */pendingRaiseState=turn.raiseState||{currentBet:Number(turn.currentBet)||0,contribution:Number(turn.contribution)||0,bigBlind:activeConfig.bb,lastFullRaise:Number(turn.lastFullRaise)||activeConfig.bb};pendingUser=function(choice){  if(liveTransport&&typeof liveTransport.sendAction==='function')liveTransport.sendAction(choice);disableActions()} ;if(nfTurnDelayMs>0){disableActions();timers.push(setTimeout(function(){if(pendingUser)enableActions(Math.max(0,Math.floor(Number(turn.toCall)||0)))},nfTurnDelayMs))}else enableActions(Math.max(0,Math.floor(Number(turn.toCall)||0)));timers.push(setTimeout(function(){if(token===turnToken&&pendingUser){var send=pendingUser;pendingUser=null;disableActions();send('fold')}},seconds*1000+nfTurnDelayMs))}logEvent('authoritative-turn-restored',{seat:index,secondsRemaining:seconds,local:index===localSeatAbsolute});return true}
   var authWatchdogGen=0;
   function armAuthWatchdog(){var gen=++authWatchdogGen;var revAtArm=lastServerRevision;var ms=45000;setTimeout(function(){try{if(gen!==authWatchdogGen)return;if(lastServerRevision!==revAtArm)return;if(mpMode){mpStalled=true;mpSyncHook();try{if(liveTransport&&typeof liveTransport.requestResume==='function')liveTransport.requestResume()}catch(e){}return}if(liveSnapshotActive){try{if(liveTransport&&typeof liveTransport.requestResume==='function')liveTransport.requestResume()}catch(e){}}else{} }catch(e){}},ms)} 
   
@@ -2444,7 +2445,7 @@ function mpTriggerServerEmotions(snapshot){
     for(i=0;i<8;i++){ps+=nfLiveBetsPrev[i];if(nb[i]>nfLiveBetsPrev[i])inc=true}
     if(ns<ps&&potNow>=nfLivePotPrev&&handNow===nfLiveHandPrev)col=true;
     nfLiveBetsPrev=nb;nfLivePotPrev=potNow;nfLiveHandPrev=handNow;
-    if((inc||col)&&nfIsJoined()){sfx('chips');logEvent('live-chips',{reason:inc?'bet-increase':'collect',hand:handNow,pot:potNow,bets:nb.slice()})}
+    if((inc||col)&&nfIsJoined()&&!window.__nfLiveFxActive&&!sittingOut[localSeatAbsolute]){sfx('chips'); /* SOUND FIX: FX queue owns live chip sound; this early clack doubled every bet */logEvent('live-chips',{reason:inc?'bet-increase':'collect',hand:handNow,pot:potNow,bets:nb.slice()})}
   }
   /* DEAL REVEAL (live path): when the hero is first dealt into a hand, fly his two
      cards in from the deck instead of painting them instantly. Visual only — the
@@ -2563,10 +2564,33 @@ function showLiveWaitingState(){/* v2.4: deleted — no waiting writing anywhere
       setTimeout(function(){if(el.parentNode)el.remove();if(onArrive)onArrive()},durMs||420);
     },delayMs||0);
   }
+  /* COMBINED FIX (2026-12-06): chips + sound + exact local pace.
+     The server pauses action-to-action (dwell + think, street/result
+     holds); this queue plays each paint's animation inside that pause.
+     Dwell = the local animation budget for the paint, never compressed
+     in normal play, so the felt pace is the approved local pace and no
+     pause is counted twice. Only a large backlog (reconnect/tab-sleep
+     catch-up, 4+ queued) paints fast, at 0.35x, until it drains. */
+  function nfFxChipFlight(fromEl,toEl,delayMs,gen){
+    /* local postRoundBet: 3 small chips, stagger 70, flight 560 */
+    for(var n=0;n<3;n++){(function(offset){
+      setTimeout(function(){
+        if(gen!==nfFxGen||!fromEl||!toEl)return;
+        var from=point(fromEl),to=point(toEl),el=document.createElement('i');
+        el.className='flying-chip '+(offset===1?'blue':offset===2?'gold':'');
+        el.style.left=(from.x-10)+'px';el.style.top=(from.y-5)+'px';
+        el.style.setProperty('--dx',(to.x-from.x+(offset-1)*3)+'px');
+        el.style.setProperty('--dy',(to.y-from.y-offset*2)+'px');
+        motion.appendChild(el);
+        setTimeout(function(){if(el.parentNode)el.remove()},700);
+      },delayMs+offset*70);
+    })(n)}
+  }
   function nfFxPaint(prev,snap){
     var gen=++nfFxGen;
-    var speed=nfFxQueue.length>4?0.55:(nfFxQueue.length>2?0.75:1);
-    var dwell=380;
+    var backlog=nfFxQueue.length;
+    var speed=backlog>=4?0.35:1; /* catch-up only; normal play is exact */
+    function T(ms){return Math.round(ms*speed)}
     var sameHand=!!prev&&Number(prev.handNumber)===Number(snap.handNumber);
     var newHand=!!snap.handRunning&&(!prev||Number(prev.handNumber)!==Number(snap.handNumber));
     var firstPaint=!prev;
@@ -2581,93 +2605,153 @@ function showLiveWaitingState(){/* v2.4: deleted — no waiting writing anywhere
       if(prev&&sameHand&&nfFxBet(snap,si)>nfFxBet(prev,si))betUps.push(si);
       if(prev&&((pp&&pp.displayName)||null)!==((np&&np.displayName)||null))seatChanges.push(si);
     }
-    var collect=street&&prev&&prev.bets&&prev.bets.some(function(b){return Number(b)>0});
+    var prevBetSum=0;for(var bi2=0;bi2<8;bi2++)prevBetSum+=nfFxBet(prev,bi2);
+    var potInc=prev?Math.max(0,Math.floor(Number(snap.pot)||0)-Math.floor(Number(prev.pot)||0)):0;
+    var collect=street&&prevBetSum>0;
+    /* the closing/previous action, inferred from the diff (the snapshot
+       carries no action field): folded = fold, chips committed (bet up,
+       or pot grew into a street/result) = call/raise, otherwise check */
+    var prevActor=(prev&&sameHand&&prev.activeTurn)?Number(prev.activeTurn.seat):-1;
+    var actionKind=null,closeDwell=0;
+    if(prevActor>=0&&(!snap.activeTurn||Number(snap.activeTurn.seat)!==prevActor)){
+      var pa0=nfFxPlayer(snap,prevActor);
+      if(pa0&&pa0.folded){actionKind='fold';closeDwell=780}
+      else if(betUps.indexOf(prevActor)>-1||((street||result)&&potInc>0)){actionKind='call';closeDwell=760}
+      else if(pa0&&!pa0.sittingOut){actionKind='check';closeDwell=420}
+    }
+    /* SOUND FIX: ordinary table sounds only while hero is actually in
+       the hand. Spectating, sitting out, or waiting for the next hand
+       is silent (the turn alert is separately gated in alertUserTurn).
+       Hero folded but cards still held still hears the table, same as
+       local mode. */
+    var nfHeroPl=nfFxPlayer(snap,snap.localSeat);
+    var nfSnd=!!(snap.localSeat>=0&&nfHeroPl&&!nfHeroPl.sittingOut&&(((snap.localCards||[]).length===2)||(!snap.handRunning&&prev&&prev.localSeat===snap.localSeat&&(prev.localCards||[]).length===2)));
+    /* ---- timeline for this paint (local constants, ms) ---- */
+    var dealt=(snap.players||[]).filter(function(p){return !p.sittingOut}).map(function(p){return Number(p.seat)});
+    var joinMidHand=firstPaint&&newHand&&(boardNow>0||folds.length>0||(snap.players||[]).some(function(p){return p.folded})||(snap.bets||[]).reduce(function(a,b){return a+Math.max(0,Number(b)||0)},0)>Math.max(0,Number(snap.smallBlind)||1)+Math.max(0,Number(snap.bigBlind)||2));
+    var shuffleMs=joinMidHand?160:2050,dealStepMs=joinMidHand?58:145,dealFlightMs=420;
+    var dealCompleteMs=shuffleMs+Math.max(0,dealt.length*2-1)*dealStepMs+dealFlightMs;
+    var newHandDwell=joinMidHand?900:dealCompleteMs+650+1050; /* 6345 @8 dealt, 5765 @6 */
+    var collectMs=(prevBetSum>0||potInc>0)?930:280;
+    var collectStartMs=closeDwell+360;
+    var boardRevealMs=collectStartMs+collectMs+260;
+    var newBoardCards=Math.max(0,boardNow-prevBoard);
+    var boardDoneMs=boardRevealMs+(prevBoard===0&&newBoardCards>=3?1510:(newBoardCards>1?newBoardCards*420+250:670));
+    var resultStatusMs=result?(street?boardDoneMs:closeDwell+360+collectMs+260):0;
+    var dwell=380,nfAlertDelay=0;
+    if(actionKind)dwell=Math.max(dwell,closeDwell);
+    if(newHand){dwell=Math.max(dwell,newHandDwell);nfAlertDelay=newHandDwell}
+    if(street){dwell=Math.max(dwell,boardDoneMs);nfAlertDelay=Math.max(nfAlertDelay,boardDoneMs)}
+    if(result&&!firstPaint){
+      if(snap.lastResult.wonByFold)dwell=Math.max(dwell,prevBetSum>0?10680:10030);
+      else dwell=Math.max(dwell,street?boardDoneMs+4700:closeDwell+(prevBetSum>0||potInc>0?6250:5600));
+    }
+    if(result&&firstPaint)dwell=Math.max(dwell,1200); /* joining mid-result: catch up */
+    if(seatChanges.length&&!newHand&&!actionKind)dwell=Math.max(dwell,520);
+    if(!newHand&&!street&&!result&&actionKind)nfAlertDelay=closeDwell;
     /* capture pre-paint geometry for flights that start from old state */
     var foldFrom=folds.map(function(seat){return{seat:seat,nodes:Array.prototype.slice.call(seats[seat].querySelectorAll('.hole'))}});
     var collectFrom=[];
-    if(collect){for(var ci=0;ci<8;ci++){if(nfFxBet(prev,ci)>0){var bn=document.querySelector('.round-bet[data-seat="'+ci+'"]');if(bn)collectFrom.push({seat:ci,node:bn,amount:nfFxBet(prev,ci)})}}}
+    if((street||result)&&prev){for(var ci=0;ci<8;ci++){var amt=nfFxBet(prev,ci)+(ci===prevActor&&actionKind==='call'?potInc:0);if(amt>0){var bn=document.querySelector('.round-bet[data-seat="'+ci+'"]');if(bn)collectFrom.push({seat:ci,node:bn,amount:amt})}}}
     var oldVisible=[];
     if(newHand&&prev){seats.forEach(function(seat){seat.querySelectorAll('.hole').forEach(function(h){if(Number(getComputedStyle(h).opacity)>0&&getComputedStyle(seat.querySelector('.pocket')).display!=='none')oldVisible.push(h)})});
       document.querySelectorAll('.board-card').forEach(function(n){if(Number(getComputedStyle(n).opacity)>0&&n.textContent)oldVisible.push(n)});}
     if(newHand)clearShowCardButtons();
-    window.__nfLiveFxActive=true;
+    /* the hero clock (warning 20s / timeout 30s / buttons / timer bar)
+       starts when this paint's animation lands, matching the server */
+    window.__nfLiveFxActive=true;window.__nfFxDeferAlert=true;window.__nfFxPendingAlert=null;
+    window.__nfFxTurnDelayMs=T(nfAlertDelay);
     var painted=restoreAuthoritativeSnapshot(snap);
-    window.__nfLiveFxActive=false;
+    window.__nfLiveFxActive=false;window.__nfFxDeferAlert=false;window.__nfFxTurnDelayMs=0;
+    var nfPendingAlert=window.__nfFxPendingAlert;window.__nfFxPendingAlert=null;
+    if(nfPendingAlert&&toast)toast.classList.remove('show'); /* deferred: no 'blocked' toast yet */
     if(!painted)return 120;
-    /* --- new hand: clear old cards to the muck, shuffle, deal in order --- */
+    /* check knock (local knocks on every check; live was silent) */
+    if(nfSnd&&actionKind==='check')sfx('knock');
+    /* --- new hand: old cards to the muck, full shuffle, deal in order --- */
     if(newHand&&!firstPaint){
-      dwell=Math.max(dwell,1550);
       muck.classList.add('show');
-      oldVisible.slice(0,14).forEach(function(node,i){nfFxCardFlight(node,muck,'fold-card',Math.round(460*speed),Math.round(i*24*speed),gen,null)});
-      setTimeout(function(){if(gen===nfFxGen)muck.classList.remove('show')},Math.round(900*speed));
+      oldVisible.slice(0,14).forEach(function(node,i){nfFxCardFlight(node,muck,'fold-card',T(460),T(i*24),gen,null)});
+      setTimeout(function(){if(gen===nfFxGen)muck.classList.remove('show')},T(900));
     }
     if(newHand){
-      dwell=Math.max(dwell,firstPaint?900:1550);
-      var dealt=(snap.players||[]).filter(function(p){return !p.sittingOut}).map(function(p){return Number(p.seat)});
       var order=[];for(var oi=1;oi<=8;oi++){var os=(Number(snap.dealerSeat||0)+oi)%8;if(dealt.indexOf(os)>-1)order.push(os)}
       order.forEach(function(seat){seats[seat].querySelectorAll('.hole').forEach(function(h){h.style.opacity='0'})});
       document.querySelectorAll('.round-bet.show').forEach(function(n){n.style.opacity='0'});
-      deck.classList.add('show','shuffle');sfx('shuffle');
-      var shuffleMs=Math.round((firstPaint?160:420)*speed);
-      setTimeout(function(){if(gen===nfFxGen)deck.classList.remove('shuffle')},shuffleMs+40);
-      var stepMs=Math.round(58*speed),flightMs=Math.round(420*speed),n=0;
+      deck.classList.add('show','shuffle');if(nfSnd)sfx('shuffle'); /* full local shuffle for the full 2050ms visual */
+      setTimeout(function(){if(gen===nfFxGen)deck.classList.remove('shuffle')},T(shuffleMs)+40);
+      var n=0;
       for(var round=0;round<2;round++){order.forEach(function(seat){
         var node=seats[seat].querySelectorAll('.hole')[round];
         if(!node)return;
-        (function(node,delay){nfFxCardFlight(deck,node,'flying-card',flightMs,delay,gen,function(){if(gen===nfFxGen){node.style.opacity='1';sfx('deal')}})})(node,shuffleMs+(n++)*stepMs);
+        (function(node,delay){nfFxCardFlight(deck,node,'flying-card',T(dealFlightMs),T(delay),gen,function(){if(gen===nfFxGen){node.style.opacity='1';if(nfSnd)sfx('deal')}})})(node,shuffleMs+(n++)*dealStepMs);
       })}
-      var dealDone=shuffleMs+n*stepMs+flightMs;
-      setTimeout(function(){if(gen!==nfFxGen)return;document.querySelectorAll('.round-bet.show').forEach(function(n2){n2.style.opacity=''})},dealDone);
-      dwell=Math.max(dwell,dealDone+260);
+      /* blinds land after the deal: SB spot at deal-complete+650 (one
+         clack, local commitChips dedups SB+BB to one), BB spot +180 */
+      var blindSeats=(snap.bets||[]).map(function(b,i){return{seat:i,bet:Number(b)||0}}).filter(function(x){return x.bet>0})
+        .sort(function(a,b){return a.bet-b.bet||order.indexOf(a.seat)-order.indexOf(b.seat)});
+      blindSeats.forEach(function(x,i){
+        setTimeout(function(){
+          if(gen!==nfFxGen)return;
+          var node=document.querySelector('.round-bet[data-seat="'+x.seat+'"]');
+          if(node)node.style.opacity='';
+          if(i===0&&nfSnd)sfx('chips');
+        },T(dealCompleteMs+650+(i>0?180:0)));
+      });
+      if(!blindSeats.length)setTimeout(function(){if(gen!==nfFxGen)return;document.querySelectorAll('.round-bet.show').forEach(function(n2){n2.style.opacity=''})},T(dealCompleteMs+650));
     }
-    /* --- folds: backs fly to the muck, then FOLDED plate reads --- */
+    /* --- folds: backs fly to the muck (720), next turn at 780 --- */
     if(folds.length){
-      dwell=Math.max(dwell,760);
-      muck.classList.add('show');sfx('muck');
+      muck.classList.add('show');if(nfSnd)sfx('muck');
       foldFrom.forEach(function(f){
         if(snap.localSeat===f.seat)return; /* hero fold already flies in restore */
-        f.nodes.forEach(function(node,i){nfFxCardFlight(node,muck,'fold-card',Math.round(620*speed),Math.round(i*70*speed),gen,null)});
+        f.nodes.forEach(function(node,i){nfFxCardFlight(node,muck,'fold-card',T(720),T(i*70),gen,null)});
       });
-      setTimeout(function(){if(gen===nfFxGen)muck.classList.remove('show')},Math.round(980*speed));
+      setTimeout(function(){if(gen===nfFxGen)muck.classList.remove('show')},T(1140));
     }
-    /* --- bets: chips travel from the seat to the bet spot --- */
-    if(betUps.length&&!newHand){
-      dwell=Math.max(dwell,560);
-      betUps.forEach(function(seat){
+    /* --- bets: commit clack at flight start (local commitChips), 3 chips
+       stagger 70 / flight 560, bet spot visible at once like local --- */
+    var betFlightSeats=betUps.slice();
+    if((street||result)&&actionKind==='call'&&prevActor>=0&&betFlightSeats.indexOf(prevActor)<0)betFlightSeats.push(prevActor);
+    if(betFlightSeats.length&&!newHand){
+      if(nfSnd)sfx('chips');
+      betFlightSeats.forEach(function(seat){
         var betNode=document.querySelector('.round-bet[data-seat="'+seat+'"]');
-        if(betNode)betNode.style.opacity='0';
-        nfFxFlight(seats[seat].querySelector('.seat-chips'),betNode,'pot-flight nf-chip-flight',money(nfFxBet(snap,seat)),Math.round(460*speed),0,gen);
-        setTimeout(function(){if(gen===nfFxGen&&betNode)betNode.style.opacity='';sfx('chips')},Math.round(430*speed));
+        if(betNode&&!street&&!result)betNode.style.opacity='';
+        nfFxChipFlight(seats[seat].querySelector('.seat-chips'),betNode,0,gen);
       });
     }
-    /* --- street: collect bets to the pot, then reveal board one by one --- */
+    /* --- street/result collect: 360 pause, bets travel 930 to the pot,
+       clacks start/+260/end like local collectRoundBets --- */
+    if((street||result)&&collectFrom.length&&!firstPaint){
+      collectFrom.forEach(function(c){nfFxFlight(c.node,potChips,'pot-flight nf-chip-flight',money(c.amount),T(930),T(collectStartMs),gen)});
+      if(nfSnd){[0,260,930].forEach(function(off){setTimeout(function(){if(gen===nfFxGen)sfx('chips')},T(collectStartMs+off))})}
+    }
+    /* --- board: reveal one by one, step 420, silent like local --- */
     if(street){
-      dwell=Math.max(dwell,1250);
       var boardNodes=document.querySelectorAll('.board-card');
       var newIdx=[];for(var bi=prevBoard;bi<boardNow;bi++)newIdx.push(bi);
       newIdx.forEach(function(i){if(boardNodes[i])boardNodes[i].style.opacity='0'});
-      collectFrom.forEach(function(c){nfFxFlight(c.node,potChips,'pot-flight nf-chip-flight',money(c.amount),Math.round(640*speed),0,gen)});
-      if(collectFrom.length)sfx('chips');
-      var revealAt=Math.round((collectFrom.length?680:160)*speed);
       newIdx.forEach(function(i,k){
-        setTimeout(function(){if(gen===nfFxGen&&boardNodes[i]){boardNodes[i].style.opacity='1';sfx('deal')}},revealAt+Math.round(k*210*speed));
+        setTimeout(function(){if(gen===nfFxGen&&boardNodes[i])boardNodes[i].style.opacity='1'},T(boardRevealMs+k*420));
       });
-      dwell=Math.max(dwell,revealAt+newIdx.length*Math.round(210*speed)+420);
     }
-    /* --- result: pot slides to the winner(s); hold so it can be read --- */
+    /* --- result: pot slides +650 after result status, flight 1350,
+       split stagger 230, clack as the flight starts --- */
     if(result){
-      dwell=Math.max(dwell,2700);
       var winners=(snap.lastResult&&snap.lastResult.winners)||[];
       var bySeat={};winners.forEach(function(w){var s2=Number(w.seat);bySeat[s2]=(bySeat[s2]||0)+Math.max(0,Math.floor(Number(w.amount)||0))});
       var wSeats=Object.keys(bySeat);
+      var slideMs=firstPaint?360:resultStatusMs+650;
       potChips.style.opacity='1';
       wSeats.forEach(function(s2,i){
         var seat=Number(s2);
-        nfFxFlight(potChips,seats[seat].querySelector('.seat-chips'),'pot-flight','POT '+money(bySeat[s2])+' → '+(names[seat]||('Seat '+(seat+1))),Math.round(1050*speed),Math.round((360+i*320)*speed),gen);
+        nfFxFlight(potChips,seats[seat].querySelector('.seat-chips'),'pot-flight','POT '+money(bySeat[s2])+' → '+(names[seat]||('Seat '+(seat+1))),T(1350),T(slideMs+i*230),gen);
       });
-      setTimeout(function(){if(gen===nfFxGen)potChips.style.opacity='0'},Math.round((420+wSeats.length*320)*speed));
-      sfx('chips');
-      /* hero won uncontested: SHOW CARD buttons, same as local mode */
+      setTimeout(function(){if(gen===nfFxGen)potChips.style.opacity='0'},T(slideMs));
+      if(nfSnd&&!firstPaint)setTimeout(function(){if(gen===nfFxGen)sfx('chips')},T(slideMs));
+      /* hero won uncontested: SHOW CARD buttons at result status, up for
+         the full hold until the next hand paints (local 9100) */
       if(snap.lastResult.wonByFold&&snap.localSeat>=0&&bySeat[snap.localSeat]>0&&(snap.localCards||[]).length===2){
         setTimeout(function(){
           if(gen!==nfFxGen)return;
@@ -2675,12 +2759,18 @@ function showLiveWaitingState(){/* v2.4: deleted — no waiting writing anywhere
           seats[snap.localSeat].classList.remove('folded');
           demoHands[snap.localSeat]=snap.localCards.map(function(c){return[String(c[0]),String(c[1])]});
           showCardButtons();
-        },Math.round(650*speed));
+        },T(firstPaint?650:resultStatusMs));
       }
     }
-    if(seatChanges.length&&!newHand)dwell=Math.max(dwell,520);
-    logEvent('live-fx-paint',{hand:snap.handNumber,newHand:newHand,street:street,folds:folds,betUps:betUps,result:result,seatChanges:seatChanges,dwell:dwell,queued:nfFxQueue.length});
-    return dwell;
+    /* deferred turn alert: beep/buzz when the visual lands; if snapshots
+       are already queued behind this one the hero is already waiting
+       server-side, so alert now */
+    if(nfPendingAlert){(function(pa,delay){setTimeout(function(){
+      if(!seats[pa.index]||!seats[pa.index].classList.contains('active'))return;
+      alertUserTurn(pa.index,false,pa.key);
+    },delay)})(nfPendingAlert,nfFxQueue.length>0?0:T(nfAlertDelay))}
+    logEvent('live-fx-paint',{hand:snap.handNumber,newHand:newHand,street:street,folds:folds,betUps:betUps,result:result,seatChanges:seatChanges,action:actionKind,dwell:T(dwell),queued:nfFxQueue.length,catchUp:speed<1});
+    return T(dwell);
   }
   function nfFxPump(){
     if(nfFxBusy||!nfFxQueue.length)return;
@@ -2689,10 +2779,9 @@ function showLiveWaitingState(){/* v2.4: deleted — no waiting writing anywhere
     var dwell=380;
     try{dwell=nfFxPaint(nfFxPrev,snap)}catch(e){logEvent('live-fx-error',{msg:String(e&&e.message||e)});try{restoreAuthoritativeSnapshot(snap)}catch(e2){}}
     nfFxPrev=JSON.parse(JSON.stringify(snap));
-    var lag=nfFxQueue.length;
-    var scale=lag>4?0.45:(lag>2?0.65:1);
-    if(snap.activeTurn&&snap.localSeat>=0&&Number(snap.activeTurn.seat)===Number(snap.localSeat)&&lag>0)scale=Math.min(scale,0.5);
-    setTimeout(function(){nfFxBusy=false;nfFxPump()},Math.max(170,Math.round(dwell*scale)));
+    /* no compression, no hero fast-forward: the next paint waits the
+       full local dwell (catch-up scaling already applied inside paint) */
+    setTimeout(function(){nfFxBusy=false;nfFxPump()},Math.max(120,dwell));
   }
   function nfLiveEnqueue(snap){if(!snap)return;try{document.body.classList.add('mp-has-snapshot')}catch(e){}nfFxQueue.push(snap);nfFxPump()}
   window.__nfLiveFx={queueLength:function(){return nfFxQueue.length},prev:function(){return nfFxPrev}};
@@ -3646,7 +3735,7 @@ window.__NIKKIFLIXS_START_LIVE__=(function(){
     var snap={authoritative:true,serverRevision:++state.revision,game:'holdem',maxSeats:8,smallBlind:SB,bigBlind:BB,localSeat:yourSeat,handNumber:Math.max(0,Math.floor(Number(st.hand)||0)),dealerSeat:dealerSeat,pot:Math.max(0,Math.floor(Number(st.pot)||0)),handRunning:st.state!=='waiting',localCards:[],board:board,bets:bets,players:players,freeTable:false,spectating:yourSeat<0,heroInHand:false,waiting:st.state==='waiting'};
     if(st.lastResult){snap.lastResult={hand:Math.max(0,Math.floor(Number(st.lastResult.hand)||0)),wonByFold:!!st.lastResult.wonByFold,winners:(st.lastResult.winners||[]).map(function(w){return{token:(w.token!=null?String(w.token):null),seat:Math.floor(Number(w.seat)||0),name:(w.name!=null?String(w.name):null),amount:Math.max(0,Math.floor(Number(w.amount)||0)),hand:(w.hand!=null?String(w.hand):null)}}),showdown:(st.lastResult.showdown||[]).map(function(sd){var _sdSeat=(sd.seat!=null&&isFinite(Number(sd.seat)))?Math.floor(Number(sd.seat)):null;if(_sdSeat==null&&sd.name){var _pm=players.filter(function(p){return String(p.displayName)===String(sd.name)})[0];if(_pm)_sdSeat=_pm.seat}if(_sdSeat==null&&sd.token){var _wm=(st.lastResult.winners||[]).filter(function(w){return String(w.token)===String(sd.token)})[0];if(_wm&&_wm.seat!=null)_sdSeat=Math.floor(Number(_wm.seat)||0)}return{token:(sd.token!=null?String(sd.token):null),seat:(_sdSeat==null?0:_sdSeat),name:(sd.name!=null?String(sd.name):null),hole:(Array.isArray(sd.hole)?sd.hole.slice():null),handName:(sd.handName!=null?String(sd.handName):null)}})}}if(yourSeat>=0){var me=st.seats[yourSeat];if(me){snap.sittingOut=!!me.sittingOut;if(me.hole&&me.hole.length===2){var lc=me.hole.map(convCard);if(!lc.some(function(c){return !c})){snap.localCards=lc;snap.heroInHand=true}}}}
     var actingSeat=-1;st.seats.forEach(function(s2){if(s2&&s2.acting)actingSeat=s2.seat});
-    if(actingSeat>=0&&st.state!=='waiting'){var meBet=0;if(yourSeat>=0&&st.seats[yourSeat])meBet=Math.max(0,Math.floor(Number(st.seats[yourSeat].bet)||0));snap.activeTurn={seat:actingSeat,toCall:Math.max(0,Math.floor(Number(st.currentBet)||0)-meBet),secondsRemaining:35,currentBet:Math.max(0,Math.floor(Number(st.currentBet)||0)),contribution:meBet,lastFullRaise:BB}}
+    if(actingSeat>=0&&st.state!=='waiting'){var meBet=0;if(yourSeat>=0&&st.seats[yourSeat])meBet=Math.max(0,Math.floor(Number(st.seats[yourSeat].bet)||0));snap.activeTurn={seat:actingSeat,toCall:Math.max(0,Math.floor(Number(st.currentBet)||0)-meBet),secondsRemaining:30 /* exact local clock: warning at 20s of 30s */,currentBet:Math.max(0,Math.floor(Number(st.currentBet)||0)),contribution:meBet,lastFullRaise:BB}}
     return snap;
   }
   
