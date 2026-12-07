@@ -1303,7 +1303,7 @@ function sfx(kind){
   function nfTurnBeep(isWarning){ /* YOUR-TURN CHIME (alert fix — Jerry 2026-11-28: exactly TWO quick loud beeps, beep beep, at the same time as the two vibrations. Square-wave 440Hz, gain 1.0, 120ms each, at t and t+.2 — the same instants as the two vibrate pulses. No third or fourth beep, no warning extension: the warning is the same two beeps.) */
     if(!alertsUnlocked||!audio)return false;
     try{if(audio.state==='suspended')audio.resume();var t=audio.currentTime+.01;
-      function chime(s0){var g=audio.createGain();g.gain.setValueAtTime(.0001,s0);g.gain.linearRampToValueAtTime(1.0,s0+.008);g.gain.exponentialRampToValueAtTime(.0001,s0+.65);g.connect(audio.destination);var o=audio.createOscillator();o.type='sine';o.frequency.value=300;/* deeper, longer single boop */o.connect(g);o.start(s0);o.stop(s0+.70)}
+      function chime(s0){var g=audio.createGain();g.gain.setValueAtTime(.0001,s0);g.gain.linearRampToValueAtTime(1.0,s0+.008);g.gain.exponentialRampToValueAtTime(.0001,s0+.32)/* one boop, same total length as old boop-boop */;g.connect(audio.destination);var o=audio.createOscillator();o.type='sine';o.frequency.value=300;/* deeper, longer single boop */o.connect(g);o.start(s0);o.stop(s0+.34)}
       chime(t);/* TURN FIX Jerry 2026-12-07: ONE beep only, never beep-beep like the knock */
       logEvent('turn-beep-played',{warning:!!isWarning,freq:[440]});return true}catch(e){return false}
   }
