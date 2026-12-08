@@ -900,6 +900,8 @@ body.targeting .seat:not(.seat-open) .portrait{box-shadow:0 0 22px #e8bc55cc}
 .seat .pocket .hole{position:relative;left:auto;top:auto;margin:0;flex:0 0 auto;width:34px;height:48px;padding:5px 4px;font-size:20px;transition:none}
 .seat[data-view-slot="0"] .pocket{transform:translate(-50%,-50%) translateY(-118px)}
 .seat[data-view-slot="0"] .pocket .hole{width:46px;height:64px;font-size:29px;padding:8px 6px}
+.seat[data-view-slot="0"] .pocket .hole:first-child{transform:rotate(-5deg)}
+.seat[data-view-slot="0"] .pocket .hole:last-child{transform:rotate(5deg);margin-left:-4px}
 .seat[data-view-slot="1"] .pocket{transform:translate(-50%,-50%) translate(122px,-12px)}
 .seat[data-view-slot="2"] .pocket{transform:translate(-50%,-50%) translate(120px,20px)}
 .seat[data-view-slot="3"] .pocket{transform:translate(-50%,-50%) translate(98px,96px)}
@@ -1271,16 +1273,32 @@ function updateAllInFx(p,st){
   return info;
 }
 
-/* ---- board reveal: 700ms one-at-a-time in all-in runout, else existing 220ms ---- */
+/* ---- street end: every bet chip slides to the middle pot BEFORE next card turns ---- */
+function slideBetsToPot(p){
+  var moved=0,to=point(potChips);
+  (p.seats||[]).forEach(function(s){
+    if(!s||s.empty||!(Number(s.bet)>0))return;
+    var src=betEls[slotOf(s.seat)];if(!src)return;
+    var from=point(src),f=src.cloneNode(true);
+    f.classList.add('collecting');f.style.opacity='1';
+    f.style.setProperty('--dx',(to.x-from.x)+'px');f.style.setProperty('--dy',(to.y-from.y)+'px');
+    camera.appendChild(f);moved++;
+    setTimeout(function(){if(f.parentNode)f.remove()},950);
+  });
+  if(moved){sfx('pot');note('bets-to-pot',{count:moved})}
+  return moved;
+}
+/* ---- board reveal: chips gather first, then card(s) turn ---- */
 function scheduleBoardReveal(p,st){
   var from=(p.board||[]).length,to=(st.board||[]).length,delay=boardRevealDelayMs(st),hand=st.hand;
+  var gathered=slideBetsToPot(p)?700:0;
   boardShown=from;paintSnapshot(st);
   for(var bi=from;bi<to;bi++)(function(k){
     dealTimers.push(setTimeout(function(){
-      if(!latestSt||latestSt.hand!==hand)return; /* stale timer, hand moved on */
+      if(!latestSt||latestSt.hand!==hand)return;
       boardShown=k+1;sfx('deal');note('board-dealt',{index:k,delayMs:delay});
       paintSnapshot(latestSt);
-    },delay*(k-from+1)));
+    },gathered+delay*(k-from+1)));
   })(bi);
   return delay;
 }
@@ -1343,11 +1361,25 @@ function startDeal(st){
   var seq=[];for(var r=0;r<2;r++)order.forEach(function(abs){seq.push([abs,r])});dealEndsAt=Date.now()+1450+seq.length*170+400;
   seq.forEach(function(pair,i){
     dealTimers.push(setTimeout(function(){
-      dealtCards[pair[0]+':'+pair[1]]=true;sfx('deal');note('dealt',{seat:pair[0],card:pair[1]});
+      dealtCards[pair[0]+':'+pair[1]]=true;sfx('deal');note('dealt',{seat:pair[0],card:pair[1]});dealFly(pair[0]);
       if(latestSt&&latestSt.hand===dealtHand)paintSnapshot(latestSt);
       if(i===seq.length-1&&deck){deck.style.opacity='0';deck.classList.remove('nf-shuffling')}
     },1450+i*170));
   });
+}
+function dealFly(abs){ /* card flies from deck to the seat pocket */
+  var el=seatEls[slotOf(abs)];if(!el)return;
+  var fly=document.createElement('div');fly.className='muck-fly';
+  fly.innerHTML='<span class="hole back"></span>';
+  fly.style.left='50%';fly.style.top='30%';fly.style.transform='translate(-50%,-50%)';
+  camera.appendChild(fly);note('deal-fly',{seat:abs});
+  var cs=getComputedStyle(el),tx=parseFloat(cs.getPropertyValue('--x'))||50,ty=parseFloat(cs.getPropertyValue('--y'))||50,t0=Date.now();
+  var iv=setInterval(function(){var k=Math.min(1,(Date.now()-t0)/380),e=1-(1-k)*(1-k);
+    fly.style.left=(50+(tx-50)*e)+'%';fly.style.top=(30+(ty-30)*e)+'%';
+    fly.style.transform='translate(-50%,-50%) rotate('+((1-e)*-18)+'deg)';
+    if(k>=1)clearInterval(iv);
+  },16);
+  setTimeout(function(){fly.remove()},460);
 }
 function muckFly(abs){ /* folded cards slide to table centre and disappear */
   var el=seatEls[slotOf(abs)];if(!el)return;
@@ -1447,13 +1479,28 @@ function openRaise(){
   var mn=paintSnapshot._minRaise,mx=paintSnapshot._maxRaise;
   if(mn==null||mx==null)return;
   raiseRange.min=mn;raiseRange.max=mx;raiseRange.step=1;raiseRange.value=mn;
-  raiseAmount.textContent=money(mn);raiseModal.classList.add('open');
+  raiseAmount.textContent=money(mn);var pot=latestSt?Number(latestSt.pot)||0:0;document.querySelectorAll('[data-raise-preset] span').forEach(function(sp){var k=sp.parentNode.getAttribute('data-raise-preset');sp.textContent=money(k==='all-in'?mx:k==='pot'?Math.min(mx,Math.max(mn,pot)):Math.min(mx,Math.max(mn,Math.floor(pot/2))))});raiseModal.classList.add('open');
 }
 raiseRange.addEventListener('input',function(){raiseAmount.textContent=money(raiseRange.value)});
 $('confirmRaise').addEventListener('click',function(){
   raiseModal.classList.remove('open');
   if(socket)socket.emit('raise',{amount:Math.floor(Number(raiseRange.value)||0)});
   actionBtns.forEach(function(x){x.disabled=true});
+});
+document.querySelectorAll('[data-raise-preset]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var mn=paintSnapshot._minRaise,mx=paintSnapshot._maxRaise;if(mx==null)return;
+    var kind=b.getAttribute('data-raise-preset');
+    if(kind==='all-in'){ /* ALL-IN fires right now, no slider, no confirm */
+      raiseModal.classList.remove('open');
+      if(socket)socket.emit('raise',{amount:Math.floor(mx)});
+      note('all-in-fired',{amount:Math.floor(mx)});
+      actionBtns.forEach(function(x){x.disabled=true});return;
+    }
+    var pot=latestSt?Number(latestSt.pot)||0:0;
+    var amt=kind==='pot'?Math.min(mx,Math.max(mn,pot)):Math.min(mx,Math.max(mn,Math.floor(pot/2)));
+    raiseRange.value=amt;raiseAmount.textContent=money(amt);
+  });
 });
 $('closeRaise').addEventListener('click',function(){raiseModal.classList.remove('open')});
 $('cancelRaise').addEventListener('click',function(){raiseModal.classList.remove('open')});
