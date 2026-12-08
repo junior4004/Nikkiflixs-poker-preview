@@ -30,9 +30,7 @@ button{font:inherit;color:inherit}
 @keyframes nameplateDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .nameplate strong,.nameplate span{display:block;white-space:nowrap}
 .seat.folded .portrait{filter:grayscale(.5) brightness(.8)}
-.sit-in{display:none;position:absolute;inset:4px;border:1px solid #f3cf6d;border-radius:6px;background:linear-gradient(180deg,#b8872d,#654216);color:#fff9df;font:800 14px/1 "Barlow Condensed";letter-spacing:.05em;cursor:pointer;pointer-events:auto}
-.seat.empty-seat .sit-in{display:block}
-body.mp-spectating .sit-in{display:block}
+.sit-in{display:block;position:absolute;left:50%;top:-56px;transform:translateX(-50%);width:158px;height:48px;border:2px solid #f3cf6d;border-radius:10px;background:linear-gradient(180deg,#d9a83e,#7a521a);color:#fff9df;font:800 20px/1 "Barlow Condensed";letter-spacing:.08em;cursor:pointer;pointer-events:auto;z-index:40;box-shadow:0 8px 18px #000d}
 .seat.empty-seat .stack-value{visibility:hidden}
 .seat.empty-seat .portrait{filter:grayscale(.45) brightness(.7)}
 .blind{position:absolute;z-index:4;right:-12px;top:68px;min-width:34px;height:34px;padding:0 4px;display:none;place-items:center;border-radius:50%;background:#f5d46d;color:#2c1900;border:3px solid #8f6515;box-shadow:0 0 0 3px #130a08,0 4px 10px #000d,0 0 10px #f5d46d80;font:800 12px/1 "Barlow Condensed"}
@@ -752,8 +750,7 @@ body.mp-live:not(.mp-has-snapshot) .seat,body.mp-live:not(.mp-has-snapshot) .boa
 body.mp-live .seat.empty-seat .portrait{display:none!important}
 body.mp-live .seat.empty-seat .nf-sitout{display:none!important}
 body.mp-live .board-card{transition:opacity .18s ease}
-body.mp-spectating .seat[data-index="0"] .nameplate{overflow:visible}
-body.mp-spectating .sit-in{inset:auto;left:-126px;top:5px;transform:none;width:118px;height:38px;z-index:8;box-shadow:0 6px 14px #000c}
+.seat[data-index="0"] .nameplate{overflow:visible}
 .nf-chip-flight{width:76px;height:44px}
 .nf-chip-flight .bet-amount{min-width:64px;font-size:11px;top:30px}
 
@@ -1001,7 +998,7 @@ if(!token){try{token=sessionStorage.getItem('nf_guest_token')||'';if(!token){tok
 
 var socket=null,prev=null,heroSeat=-1,wantSeat=null,everSeated=false;
 var lastResultHand=-1,turnAlertKey='',audio=null,audioUnlocked=false;
-var dealtCards={},dealtHand=-1,boardShown=99,dealTimers=[],wasActing=false,turnSeq=0,latestSt=null;
+var dealtCards={},dealtHand=-1,boardShown=99,dealTimers=[],dealEndsAt=0,wasActing=false,turnSeq=0,latestSt=null;
 var log=[];function note(t,d){log.push({t:t,d:d||{},at:Date.now()});if(log.length>200)log.shift()}
 function money(v){return 'GC '+Math.max(0,Math.floor(Number(v)||0)).toLocaleString()}
 function toastMsg(m){toast.textContent=m;toast.classList.add('show');clearTimeout(toastMsg._t);toastMsg._t=setTimeout(function(){toast.classList.remove('show')},2800)}
@@ -1125,7 +1122,7 @@ function paintSnapshot(st){
     blind.className='blind'+(running&&(abs===dealer||abs===sb||abs===bb)?' show':'');
     blind.textContent=abs===dealer?'D':abs===sb?'SB':abs===bb?'BB':'';
     holes.forEach(function(h,i){
-      var dealt=dealtHand!==st.hand||dealtCards[abs+':'+i];
+      var dealt=dealtHand!==st.hand||dealtCards[abs+':'+i]||Date.now()>=dealEndsAt||st.state!=='preflop';
       if(seated&&abs===heroSeat&&s.hole&&s.hole[i]&&dealt)cardFace(h,s.hole[i]); /* never before sit-in/deal */
       else if(reveal&&reveal[i]&&!running)cardFace(h,reveal[i]);          /* showdown: both fully visible */
       else if(running&&!s.sittingOut&&!s.folded&&dealt)cardBack(h);
@@ -1147,7 +1144,8 @@ function paintSnapshot(st){
   $('potArea').setAttribute('aria-label','Pot: '+money(pot));
 
   var me=seated?st.seats[heroSeat]:null;
-  sitInBtn.style.display=(!seated||(me&&me.stack<=0&&!running))?'':'none';
+  if(seated&&me&&me.sittingOut&&running&&paintSnapshot._sitToast!==st.hand){paintSnapshot._sitToast=st.hand;toastMsg("You're in — dealt in next hand")}
+  sitInBtn.style.display=(!seated||(me&&me.stack<=0&&!running))?'block':'none';sitInBtn.disabled=false;
   sitInBtn.textContent=seated?'REBUY':'SIT IN';
 
   var legal=Array.isArray(st.legal)?st.legal.slice():[];
@@ -1338,11 +1336,11 @@ function startDeal(st){
   dealTimers.forEach(clearTimeout);dealTimers=[];
   sfx('shuffle');note('shuffle',{hand:st.hand});
   var deck=$('deck');if(deck){deck.style.opacity='1';deck.classList.add('nf-shuffling')}
-  var order=st.seats.filter(function(x){return x&&!x.empty&&!x.sittingOut}).map(function(x){return x.seat});
+  var order=st.seats.filter(function(x){return x&&!x.empty&&(!x.sittingOut||(x.seat===heroSeat&&x.hole&&x.hole.length===2))}).map(function(x){return x.seat});
   var dealer=-1;st.seats.forEach(function(x){if(x&&x.dealer)dealer=x.seat});
   order.sort(function(a,b){return ((a-dealer+8)%8)-((b-dealer+8)%8)});
   paintSnapshot(st); /* names/stacks/pot now, hole cards still hidden */
-  var seq=[];for(var r=0;r<2;r++)order.forEach(function(abs){seq.push([abs,r])});
+  var seq=[];for(var r=0;r<2;r++)order.forEach(function(abs){seq.push([abs,r])});dealEndsAt=Date.now()+1450+seq.length*170+400;
   seq.forEach(function(pair,i){
     dealTimers.push(setTimeout(function(){
       dealtCards[pair[0]+':'+pair[1]]=true;sfx('deal');note('dealt',{seat:pair[0],card:pair[1]});
@@ -1374,7 +1372,7 @@ function diffFx(p,st){
   if(!p)p={hand:-999,board:[],seats:[],state:'waiting'};
   var seated=heroSeat>=0,running=st.state!=='waiting';
   var heroHole=seated&&st.seats[heroSeat]&&st.seats[heroSeat].hole&&st.seats[heroSeat].hole.length===2;
-  if(running&&heroHole&&dealtHand!==st.hand&&(p.hand!==st.hand||!p.seats[heroSeat]||!p.seats[heroSeat].hole)){
+  if(running&&heroHole&&dealtHand!==st.hand){
     startDeal(st);
   }
   if(seated&&p.hand===st.hand&&(st.board||[]).length>(p.board||[]).length)scheduleBoardReveal(p,st);
