@@ -1,4 +1,4 @@
-var CACHE = 'nikkiflixs-v338';
+var CACHE = 'nikkiflixs-v339';
 var ASSETS = [
   '/',
   '/index.html',
