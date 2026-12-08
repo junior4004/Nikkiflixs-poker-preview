@@ -1,9 +1,16 @@
-var CACHE = 'nikkiflixs-v336';
+var CACHE = 'nikkiflixs-v337';
 var ASSETS = [
   '/',
   '/index.html',
   '/assets/rooms/poker/table-emerald-FINAL.html',
-  '/assets/rooms/poker/table-red-3d-v2.html'
+  '/assets/rooms/poker/table-red-3d-v2.html',
+  '/assets/walkout-stage.webp',
+  '/assets/wo-nikki-1.webp',
+  '/assets/wo-nikki-2.webp',
+  '/assets/wo-promise-1.webp',
+  '/assets/wo-promise-2.webp',
+  '/assets/intro-bg.webp',
+  '/assets/showroom-intro-complete.mp3'
 ];
 
 // FIX for stale builds (Jerry, 2026-11-02): the v287 worker had two traps.
