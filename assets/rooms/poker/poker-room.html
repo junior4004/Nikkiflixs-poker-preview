@@ -11,26 +11,16 @@ body{background:#070304;background-image:radial-gradient(ellipse 130% 55% at 50%
 .lobby-back:focus-visible{outline:3px solid #f2c76f;outline-offset:3px}
 h1{text-align:center;color:#f2c76f;margin:18px 0 4px;font-weight:800;font-size:31px;line-height:1.15;letter-spacing:.05em;text-transform:uppercase}
 .room-sub{text-align:center;color:#e5ba53;font-size:12px;letter-spacing:.22em;text-transform:uppercase;margin:0 auto 14px;padding-bottom:12px;border-bottom:1px solid #f2c76f2e}
-.list-note{color:#e8d5a8;font-size:14.5px;line-height:1.55;margin:0 2px 8px}
-.list-note strong{color:#f2c76f}
-.live-note{color:#c9b48a;font-size:12.5px;line-height:1.45;margin:0 2px 18px}
 .colour-group{margin:0 0 18px}
 .group-head{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#f5e6c8;margin:0 2px 8px}
 .group-head .dot{width:13px;height:13px;border-radius:50%;flex:none;background:var(--dot);box-shadow:0 0 0 2px #f2c76f55}
-.trow{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:3px 12px;align-items:center;min-height:64px;text-decoration:none;color:#f5e6c8;background:linear-gradient(180deg,var(--tint1),var(--tint2));border:1px solid var(--edge);border-radius:12px;padding:12px 14px;margin:0 0 8px;-webkit-tap-highlight-color:transparent}
+.trow{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto;gap:3px 12px;align-items:center;min-height:64px;text-decoration:none;color:#f5e6c8;background:linear-gradient(180deg,var(--tint1),var(--tint2));border:1px solid var(--edge);border-radius:12px;padding:12px 14px;margin:0 0 8px;-webkit-tap-highlight-color:transparent}
 .trow:active{border-color:#f2c76f}
 .trow:focus-visible{outline:3px solid #f2c76f;outline-offset:3px}
 .tn{font-weight:800;font-size:18px;letter-spacing:.02em;display:flex;align-items:center;gap:9px;min-width:0}
 .tn .dot{width:13px;height:13px;border-radius:50%;flex:none;background:var(--dot);box-shadow:0 0 0 2px #f2c76f55}
-.seats{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.dots{display:flex;gap:3px}
-.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #c9b48a;background:transparent}
-.dots i.on{background:#f2c76f;border-color:#f2c76f}
-.seat-text{font-weight:800;font-size:13.5px;color:#f2c76f;white-space:nowrap}
 .td{font-size:13.5px;color:#ecd39c;letter-spacing:.03em}
-.open-note{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a8d8a8;text-align:right;max-width:168px;line-height:1.35}
 .nb{white-space:nowrap}
-.open-note.full{color:#f0b8a8;text-transform:none;letter-spacing:.02em;font-size:12.5px}
 .c-red{--dot:#d43a3a;--edge:#8e2434;--tint1:#2b1216;--tint2:#160708}
 .c-emerald{--dot:#2f9e57;--edge:#2f5a3a;--tint1:#14231a;--tint2:#0b120c}
 .c-blue{--dot:#3a7bd4;--edge:#2c4a7a;--tint1:#101a2b;--tint2:#080d16}
@@ -54,394 +44,192 @@ h1{text-align:center;color:#f2c76f;margin:18px 0 4px;font-weight:800;font-size:3
 
 <a class="lobby-back" href="../../../index.html" aria-label="Back to the lobby">&larr; LOBBY</a>
 <h1>Nikkiflixs Poker Room</h1>
-<p class="room-sub">Texas Hold'em · 8-Max · Gold Coins</p>
-<p class="list-note">Showing <strong>40 tables</strong> — Low, Mid and High Stakes in each of 8 colours. This is a window into the room, not the whole room: <strong>more tables open automatically as tables fill</strong>, so the room holds thousands of players without listing thousands of tables. Every table keeps an <strong>open seat held for a friend</strong> until it is all human players. Tap a table to sit down — buy-ins are in gold coins (GC), minimum GC 1 at every table.</p>
-<p class="live-note" id="liveNote">Seat counts update live when the poker server is reachable. Until then, every table below is open to join.</p>
+<p class="room-sub">Texas Hold'em · Gold Coins</p>
   <section class="colour-group" aria-label="Red tables">
     <h2 class="group-head c-red"><i class="dot" aria-hidden="true"></i>Red tables</h2>
-    <a class="trow c-red" data-family="red-low" href="table-red-3d-v2.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=red-low" aria-label="Table 1, Red, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-red" data-family="red-low" href="table-red-3d-v2.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=red-low" aria-label="Table 1, Red, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 1 · Red · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-red" data-family="red-low" href="table-red-3d-v2.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=red-low-002" aria-label="Table 2, Red, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-red" data-family="red-low" href="table-red-3d-v2.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=red-low-002" aria-label="Table 2, Red, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 2 · Red · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-red" data-family="red-mid" href="table-red-3d-v2.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=red-mid" aria-label="Table 3, Red, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-red" data-family="red-mid" href="table-red-3d-v2.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=red-mid" aria-label="Table 3, Red, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 3 · Red · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-red" data-family="red-mid" href="table-red-3d-v2.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=red-mid-002" aria-label="Table 4, Red, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-red" data-family="red-mid" href="table-red-3d-v2.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=red-mid-002" aria-label="Table 4, Red, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 4 · Red · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-red" data-family="red-high" href="table-red-3d-v2.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=red-high" aria-label="Table 5, Red, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-red" data-family="red-high" href="table-red-3d-v2.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=red-high" aria-label="Table 5, Red, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 5 · Red · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
   <section class="colour-group" aria-label="Emerald tables">
     <h2 class="group-head c-emerald"><i class="dot" aria-hidden="true"></i>Emerald tables</h2>
-    <a class="trow c-emerald" data-family="emerald-low" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=emerald-low" aria-label="Table 6, Emerald, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-emerald" data-family="emerald-low" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=emerald-low" aria-label="Table 6, Emerald, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 6 · Emerald · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-emerald" data-family="emerald-low" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=emerald-low-002" aria-label="Table 7, Emerald, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-emerald" data-family="emerald-low" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=emerald-low-002" aria-label="Table 7, Emerald, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 7 · Emerald · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-emerald" data-family="emerald-mid" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=emerald-mid" aria-label="Table 8, Emerald, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-emerald" data-family="emerald-mid" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=emerald-mid" aria-label="Table 8, Emerald, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 8 · Emerald · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-emerald" data-family="emerald-mid" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=emerald-mid-002" aria-label="Table 9, Emerald, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-emerald" data-family="emerald-mid" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=emerald-mid-002" aria-label="Table 9, Emerald, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 9 · Emerald · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-emerald" data-family="emerald-high" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=emerald-high" aria-label="Table 10, Emerald, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-emerald" data-family="emerald-high" href="table-emerald-FINAL.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=emerald-high" aria-label="Table 10, Emerald, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 10 · Emerald · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
   <section class="colour-group" aria-label="Blue tables">
     <h2 class="group-head c-blue"><i class="dot" aria-hidden="true"></i>Blue tables</h2>
-    <a class="trow c-blue" data-family="blue-low" href="table-blue.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=blue-low" aria-label="Table 11, Blue, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-blue" data-family="blue-low" href="table-blue.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=blue-low" aria-label="Table 11, Blue, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 11 · Blue · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-blue" data-family="blue-low" href="table-blue.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=blue-low-002" aria-label="Table 12, Blue, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-blue" data-family="blue-low" href="table-blue.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=blue-low-002" aria-label="Table 12, Blue, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 12 · Blue · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-blue" data-family="blue-mid" href="table-blue.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=blue-mid" aria-label="Table 13, Blue, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-blue" data-family="blue-mid" href="table-blue.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=blue-mid" aria-label="Table 13, Blue, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 13 · Blue · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-blue" data-family="blue-mid" href="table-blue.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=blue-mid-002" aria-label="Table 14, Blue, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-blue" data-family="blue-mid" href="table-blue.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=blue-mid-002" aria-label="Table 14, Blue, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 14 · Blue · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-blue" data-family="blue-high" href="table-blue.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=blue-high" aria-label="Table 15, Blue, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-blue" data-family="blue-high" href="table-blue.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=blue-high" aria-label="Table 15, Blue, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 15 · Blue · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
   <section class="colour-group" aria-label="Purple tables">
     <h2 class="group-head c-purple"><i class="dot" aria-hidden="true"></i>Purple tables</h2>
-    <a class="trow c-purple" data-family="purple-low" href="table-purple.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=purple-low" aria-label="Table 16, Purple, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-purple" data-family="purple-low" href="table-purple.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=purple-low" aria-label="Table 16, Purple, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 16 · Purple · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-purple" data-family="purple-low" href="table-purple.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=purple-low-002" aria-label="Table 17, Purple, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-purple" data-family="purple-low" href="table-purple.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=purple-low-002" aria-label="Table 17, Purple, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 17 · Purple · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-purple" data-family="purple-mid" href="table-purple.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=purple-mid" aria-label="Table 18, Purple, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-purple" data-family="purple-mid" href="table-purple.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=purple-mid" aria-label="Table 18, Purple, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 18 · Purple · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-purple" data-family="purple-mid" href="table-purple.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=purple-mid-002" aria-label="Table 19, Purple, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-purple" data-family="purple-mid" href="table-purple.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=purple-mid-002" aria-label="Table 19, Purple, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 19 · Purple · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-purple" data-family="purple-high" href="table-purple.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=purple-high" aria-label="Table 20, Purple, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-purple" data-family="purple-high" href="table-purple.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=purple-high" aria-label="Table 20, Purple, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 20 · Purple · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
   <section class="colour-group" aria-label="Black tables">
     <h2 class="group-head c-black"><i class="dot" aria-hidden="true"></i>Black tables</h2>
-    <a class="trow c-black" data-family="black-low" href="table-black.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=black-low" aria-label="Table 21, Black, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-black" data-family="black-low" href="table-black.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=black-low" aria-label="Table 21, Black, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 21 · Black · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-black" data-family="black-low" href="table-black.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=black-low-002" aria-label="Table 22, Black, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-black" data-family="black-low" href="table-black.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=black-low-002" aria-label="Table 22, Black, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 22 · Black · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-black" data-family="black-mid" href="table-black.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=black-mid" aria-label="Table 23, Black, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-black" data-family="black-mid" href="table-black.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=black-mid" aria-label="Table 23, Black, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 23 · Black · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-black" data-family="black-mid" href="table-black.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=black-mid-002" aria-label="Table 24, Black, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-black" data-family="black-mid" href="table-black.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=black-mid-002" aria-label="Table 24, Black, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 24 · Black · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-black" data-family="black-high" href="table-black.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=black-high" aria-label="Table 25, Black, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-black" data-family="black-high" href="table-black.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=black-high" aria-label="Table 25, Black, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 25 · Black · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
   <section class="colour-group" aria-label="Brown tables">
     <h2 class="group-head c-brown"><i class="dot" aria-hidden="true"></i>Brown tables</h2>
-    <a class="trow c-brown" data-family="brown-low" href="table-brown.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=brown-low" aria-label="Table 26, Brown, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-brown" data-family="brown-low" href="table-brown.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=brown-low" aria-label="Table 26, Brown, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 26 · Brown · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-brown" data-family="brown-low" href="table-brown.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=brown-low-002" aria-label="Table 27, Brown, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-brown" data-family="brown-low" href="table-brown.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=brown-low-002" aria-label="Table 27, Brown, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 27 · Brown · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-brown" data-family="brown-mid" href="table-brown.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=brown-mid" aria-label="Table 28, Brown, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-brown" data-family="brown-mid" href="table-brown.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=brown-mid" aria-label="Table 28, Brown, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 28 · Brown · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-brown" data-family="brown-mid" href="table-brown.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=brown-mid-002" aria-label="Table 29, Brown, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-brown" data-family="brown-mid" href="table-brown.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=brown-mid-002" aria-label="Table 29, Brown, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 29 · Brown · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-brown" data-family="brown-high" href="table-brown.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=brown-high" aria-label="Table 30, Brown, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-brown" data-family="brown-high" href="table-brown.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=brown-high" aria-label="Table 30, Brown, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 30 · Brown · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
   <section class="colour-group" aria-label="Turquoise tables">
     <h2 class="group-head c-turquoise"><i class="dot" aria-hidden="true"></i>Turquoise tables</h2>
-    <a class="trow c-turquoise" data-family="turquoise-low" href="table-turquoise.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=turquoise-low" aria-label="Table 31, Turquoise, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-turquoise" data-family="turquoise-low" href="table-turquoise.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=turquoise-low" aria-label="Table 31, Turquoise, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 31 · Turquoise · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-turquoise" data-family="turquoise-low" href="table-turquoise.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=turquoise-low-002" aria-label="Table 32, Turquoise, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-turquoise" data-family="turquoise-low" href="table-turquoise.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=turquoise-low-002" aria-label="Table 32, Turquoise, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 32 · Turquoise · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-turquoise" data-family="turquoise-mid" href="table-turquoise.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=turquoise-mid" aria-label="Table 33, Turquoise, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-turquoise" data-family="turquoise-mid" href="table-turquoise.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=turquoise-mid" aria-label="Table 33, Turquoise, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 33 · Turquoise · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-turquoise" data-family="turquoise-mid" href="table-turquoise.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=turquoise-mid-002" aria-label="Table 34, Turquoise, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-turquoise" data-family="turquoise-mid" href="table-turquoise.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=turquoise-mid-002" aria-label="Table 34, Turquoise, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 34 · Turquoise · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-turquoise" data-family="turquoise-high" href="table-turquoise.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=turquoise-high" aria-label="Table 35, Turquoise, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-turquoise" data-family="turquoise-high" href="table-turquoise.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=turquoise-high" aria-label="Table 35, Turquoise, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 35 · Turquoise · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
   <section class="colour-group" aria-label="Gold tables">
     <h2 class="group-head c-gold"><i class="dot" aria-hidden="true"></i>Gold tables</h2>
-    <a class="trow c-gold" data-family="gold-low" href="table-gold.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=gold-low" aria-label="Table 36, Gold, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-gold" data-family="gold-low" href="table-gold.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=gold-low" aria-label="Table 36, Gold, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 36 · Gold · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-gold" data-family="gold-low" href="table-gold.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=gold-low-002" aria-label="Table 37, Gold, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
+    <a class="trow c-gold" data-family="gold-low" href="table-gold.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=gold-low-002" aria-label="Table 37, Gold, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 37 · Gold · Low Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 1 · BB 2 · <span class="nb">Buy-in</span> <span class="nb">GC 1–200</span></span>
     </a>
-    <a class="trow c-gold" data-family="gold-mid" href="table-gold.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=gold-mid" aria-label="Table 38, Gold, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-gold" data-family="gold-mid" href="table-gold.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=gold-mid" aria-label="Table 38, Gold, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 38 · Gold · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-gold" data-family="gold-mid" href="table-gold.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=gold-mid-002" aria-label="Table 39, Gold, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins. 8-max table.">
+    <a class="trow c-gold" data-family="gold-mid" href="table-gold.html?game=holdem&seats=8&sb=25&bb=50&min=1&table=gold-mid-002" aria-label="Table 39, Gold, Mid Stakes. Small blind 25, big blind 50. Buy-in 1 to 5,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 39 · Gold · Mid Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 25 · BB 50 · <span class="nb">Buy-in</span> <span class="nb">GC 1–5,000</span></span>
     </a>
-    <a class="trow c-gold" data-family="gold-high" href="table-gold.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=gold-high" aria-label="Table 40, Gold, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins. 8-max table.">
+    <a class="trow c-gold" data-family="gold-high" href="table-gold.html?game=holdem&seats=8&sb=100&bb=200&min=1&table=gold-high" aria-label="Table 40, Gold, High Stakes. Small blind 100, big blind 200. Buy-in 1 to 20,000 gold coins.">
       <span class="tn"><i class="dot" aria-hidden="true"></i>Table 40 · Gold · High Stakes</span>
-      <span class="seats"><span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="seat-text">Seats open</span></span>
-      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span> · <span class="nb">8-max</span></span>
-      <span class="open-note">Open seat held</span>
+      <span class="td">SB 100 · BB 200 · <span class="nb">Buy-in</span> <span class="nb">GC 1–20,000</span></span>
     </a>
   </section>
 <p style="text-align:center;margin:8px 0 0"><a class="lobby-back" href="../../../index.html" aria-label="Back to the lobby">&larr; BACK TO LOBBY</a></p>
-<p class="foot">Nikkiflixs Poker Room<br>More tables open automatically as tables fill</p>
-<script>
-(function(){
-  'use strict';
-  /* Progressive enhancement only: the room is fully usable with no server.
-     Live seat counts come from GET /api/tables on the poker server.
-     Response: array (or {tables:[...]}) of items that may carry
-     id/family, players (count or array), openSeats, maxSeats.
-     Instances of one family (e.g. blue-mid, blue-mid-2) are grouped and
-     the fullest table that still has an open seat is the one shown. */
-  var RENDER_ORIGIN = 'https://nikkiflixs-poker-server.onrender.com';
-  var rows = {};
-  Array.prototype.forEach.call(document.querySelectorAll('.trow[data-family]'), function(r){
-    var f = r.getAttribute('data-family');
-    if (!rows[f]) rows[f] = [];
-    rows[f].push(r);
-  });
-  var families = Object.keys(rows);
-
-  function serverBases(){
-    var bases = [''];
-    var override = '';
-    try { override = window.__NIKKIFLIXS_SERVER_URL__ || localStorage.getItem('nikkiflixs_live_server') || ''; } catch(e) {}
-    if (override) bases.push(String(override).replace(/\/$/, ''));
-    if (bases.indexOf(RENDER_ORIGIN) === -1) bases.push(RENDER_ORIGIN);
-    return bases;
-  }
-
-  function fetchTables(base){
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 4000) : null;
-    return fetch(base + '/api/tables', { headers: { 'Accept': 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
-      .then(function(r){ if (timer) clearTimeout(timer); if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .catch(function(e){ if (timer) clearTimeout(timer); throw e; });
-  }
-
-  function familyOf(item){
-    var id = String((item && (item.family || item.id)) || '');
-    if (rows[id]) return id;
-    for (var i = 0; i < families.length; i++) {
-      if (id.indexOf(families[i] + '-') === 0) return families[i];
-    }
-    return null;
-  }
-
-  function countsOf(item){
-    var max = Number(item && item.maxSeats) || 8;
-    var players = item ? item.players : null;
-    if (Array.isArray(players)) players = players.length;
-    players = Number(players);
-    if (!isFinite(players)) {
-      var openOnly = Number(item && item.openSeats);
-      if (isFinite(openOnly)) players = Math.max(0, max - openOnly);
-      else return null;
-    }
-    players = Math.max(0, Math.min(max, Math.round(players)));
-    var open = Number(item && item.openSeats);
-    if (!isFinite(open)) open = max - players;
-    open = Math.max(0, Math.min(max, Math.round(open)));
-    return { players: players, open: open, max: max };
-  }
-
-  function paint(family, c){
-    var list = rows[family]; if (!list || !c) return;
-    list.forEach(function(row){ paintRow(row, c); });
-  }
-  function paintRow(row, c){
-    var dots = row.querySelectorAll('.dots i');
-    for (var i = 0; i < dots.length; i++) {
-      dots[i].className = i < c.players ? 'on' : '';
-    }
-    var seatText = row.querySelector('.seat-text');
-    var note = row.querySelector('.open-note');
-    if (c.open > 0) {
-      seatText.textContent = c.players + '/' + c.max + ' seated · ' + c.open + ' open';
-      note.textContent = 'Open seat held';
-      note.className = 'open-note';
-    } else {
-      seatText.textContent = c.players + '/' + c.max + ' seated';
-      note.textContent = 'Full — a new table opens automatically';
-      note.className = 'open-note full';
-    }
-  }
-
-  function apply(data){
-    var items = Array.isArray(data) ? data : (data && Array.isArray(data.tables) ? data.tables : null);
-    if (!items) return false;
-    var best = {};
-    items.forEach(function(item){
-      var fam = familyOf(item); if (!fam) return;
-      var c = countsOf(item); if (!c) return;
-      var cur = best[fam];
-      if (!cur) { best[fam] = c; return; }
-      var curScore = (cur.open > 0 ? 1000 : 0) + cur.players;
-      var newScore = (c.open > 0 ? 1000 : 0) + c.players;
-      if (newScore > curScore) best[fam] = c;
-    });
-    var painted = 0;
-    Object.keys(best).forEach(function(fam){ paint(fam, best[fam]); painted++; });
-    if (painted > 0) {
-      var n = document.getElementById('liveNote');
-      if (n) n.textContent = 'Live seat counts from the poker server. Tables not listed by the server are open to join, and more tables open automatically as tables fill.';
-    }
-    return painted > 0;
-  }
-
-  function refresh(){
-    var bases = serverBases();
-    var attempt = function(i){
-      if (i >= bases.length) return;
-      fetchTables(bases[i]).then(function(data){
-        if (!apply(data)) attempt(i + 1);
-      }).catch(function(){ attempt(i + 1); });
-    };
-    attempt(0);
-  }
-
-  refresh();
-  setInterval(function(){ if (!document.hidden) refresh(); }, 30000);
-})();
-</script>
+<p class="foot">Nikkiflixs Poker Room</p>
 </body>
 </html>
