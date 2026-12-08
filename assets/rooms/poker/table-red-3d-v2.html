@@ -914,7 +914,7 @@ body.targeting .seat:not(.seat-open) .portrait{box-shadow:0 0 22px #e8bc55cc}
 #potValue[hidden]{display:none!important}
 .seat.folded .nameplate{overflow:visible}
 .seat.folded .nameplate::after{content:"FOLDED";position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);padding:2px 8px;border-radius:999px;background:#7a1220;border:1px solid #ffbdc2;color:#ffd7db;font:800 10px/1.2 "Barlow Condensed";letter-spacing:.08em;z-index:5;pointer-events:none}
-.nf-allin-glow{position:absolute;left:var(--x);top:var(--y);width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:5;background:radial-gradient(circle,transparent 42%,rgba(190,90,255,.55) 62%,transparent 74%);animation:nfGlow 1s ease-in-out infinite alternate}
+.nf-allin-glow{position:absolute;left:var(--x);top:var(--y);width:180px;height:180px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:5;background:radial-gradient(circle,transparent 42%,rgba(190,90,255,.85) 62%,transparent 74%);animation:nfGlow 1s ease-in-out infinite alternate}
 @keyframes nfGlow{from{opacity:.55}to{opacity:1}}
 .nf-allin-burst,.nf-winner-burst{position:absolute;left:var(--x);top:var(--y);width:10px;height:10px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:16;background:radial-gradient(circle,#fff 0,#d9a0ff 35%,transparent 70%);animation:nfBurst 1.05s ease-out forwards}
 .nf-winner-burst{background:radial-gradient(circle,#fff 0,#ffd046 35%,transparent 70%)}
@@ -1129,7 +1129,7 @@ function paintSnapshot(st){
       else if(running&&!s.sittingOut&&!s.folded&&dealt)cardBack(h);
       else cardHide(h);
     });
-    paintAllIn(el,!!s.allIn&&running);
+    paintAllIn(el,nfEffAllIn(s)&&running);
     paintBet(slot,s.bet||0);
   });
 
@@ -1193,7 +1193,7 @@ function slidePotToWinner(abs,amount){
    ===================================================================== */
 
 /* ---- all-in state: who is all-in, who can still act ---- */
-function nfEffAllIn(s){return !!s&&!s.empty&&!s.folded&&!s.sittingOut&&(!!s.allIn||((Number(s.stack)||0)<=0&&(Number(s.bet)||0)>0))}
+function nfEffAllIn(s){return !!s&&!s.empty&&!s.folded&&(!!s.allIn||((Number(s.stack)||0)<=0&&(((Number(s.bet)||0)>0)||(s.hole&&s.hole.length===2))))}
 function allInInfo(st){
   var running=!!st&&st.state!=='waiting',alive=[],allIn=[],toAct=[];
   ((st&&st.seats)||[]).forEach(function(s){
@@ -1428,9 +1428,9 @@ function updateAllInFx(p,st){
       seatBurst(s.seat,'nf-allin-burst');note('allin-burst',{seat:s.seat});newly++;
     }
   });
-  if(newly>0)playAllInMusic();               /* once per snapshot, never stacked per seat */
-  if(info.showdown&&!reveal)startShowdownMusic();
-  else if(nfMusic.mode==='showdown'&&(reveal||info.allIn.length<2||info.toAct.length>0))
+  if(newly>0)note('allin-music-held',{}); /* music held out until Jerry approves deeper preview */               /* once per snapshot, never stacked per seat */
+  if(info.allIn.length>=1&&reveal)note('showdown-music-held',{allIn:info.allIn.length}); /* showdown music ONLY at reveal/runout of an all-in hand; no all-in = no music */
+  else if(nfMusic.mode==='showdown'&&info.allIn.length<1)
     stopAllMusic(reveal?'reveal':'betting-resumed');
   return info;
 }
