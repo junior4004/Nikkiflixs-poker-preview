@@ -1,4 +1,4 @@
-var CACHE='nikkiflixs-v351';
+var CACHE='nikkiflixs-v352';
 var ASSETS=['/','/manifest.json','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASSETS).catch(function(){return null;});}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(names){return Promise.all(names.map(function(n){if(n!==CACHE)return caches.delete(n);}));}).then(function(){return self.clients.claim();}));});
