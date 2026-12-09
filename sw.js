@@ -1,64 +1,29 @@
-var CACHE = 'nikkiflixs-v348';
-var ASSETS = [
-  '/',
-  '/index.html',
-  '/assets/rooms/poker/table-emerald-FINAL.html',
-  '/assets/rooms/poker/table-red-3d-v2.html',
-  '/assets/walkout-stage.webp',
-  '/assets/wo-nikki-1.webp',
-  '/assets/wo-nikki-2.webp',
-  '/assets/wo-promise-1.webp',
-  '/assets/wo-promise-2.webp',
-  '/assets/intro-bg.webp',
-  '/assets/showroom-intro-complete.mp3'
-];
-
-// FIX for stale builds (Jerry, 2026-11-02): the v287 worker had two traps.
-// 1. install() failed outright if ANY precache fetch failed (e.g. during the
-//    GitHub Pages propagation window), so the new worker never activated and
-//    the OLD worker kept serving old files indefinitely.
-// 2. Static assets were cache-first, so avatars/felt/sfx stayed old even
-//    when the HTML page itself was fresh.
-// This version: install never fails on a precache miss, and EVERY request
-// under scope is network-first with the HTTP cache bypassed, falling back
-// to the saved copy only when the network actually fails. Fresh beats fast.
-
-self.addEventListener('install', function(e) {
-  e.waitUntil(
-    caches.open(CACHE).then(function(cache) {
-      return cache.addAll(ASSETS).catch(function() {
-        // One asset failing must not block the whole update.
-        return null;
-      });
-    }).then(function() {
-      return self.skipWaiting();
-    })
-  );
+var CACHE='nikkiflixs-v349';
+// v349 BOOT FIX: v348 precached BOTH 3.27MB tables + index + intro media on
+// install (~7.5MB) and fetched every request cache:'reload', so opening the
+// table on a phone competed with the precache and re-downloaded 3.27MB fresh
+// every time -- stuck behind the PWA splash. Now: tiny precache, navigation
+// network-first with 4s timeout to cache, assets cache-first + revalidate.
+var ASSETS=['/','/manifest.json','/icon-192.png','/icon-512.png'];
+self.addEventListener('install',function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASSETS).catch(function(){return null})}).then(function(){return self.skipWaiting()}));
 });
-
-self.addEventListener('activate', function(e) {
-  e.waitUntil(
-    caches.keys().then(function(names) {
-      return Promise.all(names.map(function(n) {
-        if (n !== CACHE) return caches.delete(n);
-      }));
-    }).then(function() {
-      return self.clients.claim();
-    })
-  );
+self.addEventListener('activate',function(e){
+  e.waitUntil(caches.keys().then(function(names){return Promise.all(names.map(function(n){if(n!==CACHE)return caches.delete(n)}))}).then(function(){return self.clients.claim()}));
 });
-
-self.addEventListener('fetch', function(e) {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(new Request(e.request, { cache: 'reload' })).then(function(response) {
-      var clone = response.clone();
-      caches.open(CACHE).then(function(cache) {
-        cache.put(e.request, clone);
-      });
-      return response;
-    }).catch(function() {
-      return caches.match(e.request);
-    })
-  );
+self.addEventListener('fetch',function(e){
+  if(e.request.method!=='GET')return;
+  var url=new URL(e.request.url);
+  if(url.origin!==self.location.origin)return;
+  if(e.request.mode==='navigate'){
+    e.respondWith(Promise.race([
+      fetch(e.request).then(function(r){var c=r.clone();caches.open(CACHE).then(function(cache){cache.put(e.request,c)});return r}),
+      new Promise(function(res){setTimeout(function(){caches.match(e.request).then(function(m){if(m)res(m)})},4000)})
+    ]).catch(function(){return caches.match(e.request)}));
+    return;
+  }
+  e.respondWith(caches.match(e.request).then(function(hit){
+    var net=fetch(e.request).then(function(r){if(r&&r.ok){var c=r.clone();caches.open(CACHE).then(function(cache){cache.put(e.request,c)})}return r}).catch(function(){return hit});
+    return hit||net;
+  }));
 });
