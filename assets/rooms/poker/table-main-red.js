@@ -1603,7 +1603,7 @@ function showLiveWaitingState(){/* v2.4: deleted — no waiting writing anywhere
     if(!fromEl||!toEl){if(onArrive)onArrive();return}
     setTimeout(function(){
       if(gen!==nfFxGen){if(onArrive)onArrive();return}
-      var from=point(fromEl),to=point(toEl),el=document.createElement('i');
+      var _fr=fromEl.getBoundingClientRect();if(_fr.width<2||_fr.height<2){var _seat=fromEl.closest?fromEl.closest('.seat'):null;if(_seat)fromEl=_seat.querySelector('.nameplate')||_seat;}if(toEl&&toEl.id==='muck'){var _pot=document.getElementById('potChips');if(_pot)toEl=_pot;}var from=point(fromEl),to=point(toEl),el=document.createElement('i');
       el.className=cls;el.style.left=(from.x-16)+'px';el.style.top=(from.y-23)+'px';
       el.style.setProperty('--dx',(to.x-from.x)+'px');el.style.setProperty('--dy',(to.y-from.y)+'px');
       if(durMs)el.style.animationDuration=durMs+'ms';
