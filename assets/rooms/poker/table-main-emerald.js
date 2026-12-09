@@ -707,7 +707,7 @@ window.NF_EMO_FACES={'avatar-01':{angry:'assets/table-media/eb60a2c112104a25.web
     var _attr=img.getAttribute('data-neutral-src')||'';
     if(_attr&&_attr!==stored&&cur===_attr){stored=_attr;nfNeutralSrc[index]=_attr} /* bot refill repainted the portrait: adopt the recorded neutral */
     if(!stored){stored=cur;nfNeutralSrc[index]=stored;if(stored)img.setAttribute('data-neutral-src',stored)}
-    else if(cur!==stored&&!NF_EMO_FACE_SET[cur]){stored=cur;nfNeutralSrc[index]=stored;img.setAttribute('data-neutral-src',stored)}
+    else if(cur!==stored&&!NF_EMO_FACE_SET[cur]&&cur.indexOf('data:')!==0){stored=cur;nfNeutralSrc[index]=stored;img.setAttribute('data-neutral-src',stored)}
     if(emo==='neutral'){if(stored)img.src=stored;var s0=img.closest('.seat');if(s0){for(var _ni=0;_ni<NF_EMO_CLASSES.length;_ni++)s0.classList.remove(NF_EMO_CLASSES[_ni]);}if(nfEmoTimers[index]){clearTimeout(nfEmoTimers[index]);delete nfEmoTimers[index];}var w0=img.closest('.portrait-wrap');var v0=w0?w0.querySelector('.emotion-video'):null;if(v0){try{v0.pause()}catch(e){}v0.classList.remove('on');}return}
     var ss=img.closest('.seat');if(ss){for(var _cj=0;_cj<NF_EMO_CLASSES.length;_cj++)ss.classList.remove(NF_EMO_CLASSES[_cj]);void ss.offsetWidth;var _ec=NF_EMO_MAP[emo];if(_ec){for(var _ck=0;_ck<_ec.length;_ck++)ss.classList.add(_ec[_ck]);}}
     if(emo==='waiting')return; /* turn-warning only: classes, no face change */

@@ -3,7 +3,7 @@
 <head>
 
   <meta charset="utf-8">
-<script>window.__TM_SWAP=function(){var M=window.__TM||{};document.querySelectorAll('img[src*="table-media/"],video[src*="table-media/"]').forEach(function(el){var n=el.getAttribute('src').split('/').pop();if(M[n])el.src=M[n];});};new MutationObserver(function(){window.__TM_SWAP();}).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['src']});addEventListener('pointerdown',function(){if(!window.__TM_EMO){window.__TM_EMO=1;var sc=document.createElement('script');sc.src='table-media-emotion.js?v=352';document.head.appendChild(sc);}},{once:false});addEventListener('load',function(){setTimeout(function(){if(!window.__TM_EMO){window.__TM_EMO=1;var sc=document.createElement('script');sc.src='table-media-emotion.js?v=352';document.head.appendChild(sc);}},3000);});window.__MERGED_SFX={'knock-knock':'assets/sfx/knock-knock.mp3'};if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
+<script>window.__TM_SWAP=function(){var M=window.__TM||{};document.querySelectorAll('img[src*="table-media/"],video[src*="table-media/"]').forEach(function(el){var n=el.getAttribute('src').split('/').pop();if(M[n])el.src=M[n];});};new MutationObserver(function(){window.__TM_SWAP();}).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['src']});addEventListener('pointerdown',function(){if(!window.__TM_EMO){window.__TM_EMO=1;var sc=document.createElement('script');sc.src='table-media-emotion.js?v=353';document.head.appendChild(sc);}},{once:false});addEventListener('load',function(){setTimeout(function(){if(!window.__TM_EMO){window.__TM_EMO=1;var sc=document.createElement('script');sc.src='table-media-emotion.js?v=353';document.head.appendChild(sc);}},3000);});window.__MERGED_SFX={'knock-knock':'assets/sfx/knock-knock.mp3'};if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1133,11 +1133,11 @@ function play(name,loop){
 function stop(name){var a=audios[name];if(a){a.pause();a.currentTime=0;}}
 function boop(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var ctx=boop.ctx||(boop.ctx=new C());[0,180].forEach(function(off){var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);var t=ctx.currentTime+off/1000;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.start(t);o.stop(t+.15);});}catch(e){} if(navigator.vibrate)navigator.vibrate([120,80,120]);ev('turn-boop');}
 function seats(){return Array.prototype.slice.call(document.querySelectorAll('.seat'));}
-var frozenSeat=-1,frozenMap=null,prevHand=null,prevBoard=0,prevBets={},prevCB=0,firstBettor=null,aggressor=null,allInSet={},musicOn=false,prevHeroTurn=false,prevFolded={},revealHand=null,promptTimer=null,confirming=false,uncontestedMode=false,prevActing=null;
+var frozenSeat=-1,frozenMap=null,prevHand=null,prevBoard=0,prevBets={},prevCB=0,firstBettor=null,aggressor=null,allInSet={},musicOn=false,prevHeroTurn=false,prevFolded={},revealHand=null,promptTimer=null,confirming=false,uncontestedMode=false,prevActing=null,serverPromptKey=null,serverRevealHand=null;
 function room(){var L=window.__NIKKIFLIXS_LIVE__;return L&&L.lastRoom?L.lastRoom:null;}
 var prompt=document.getElementById('v8ShowMuck'),btnShow=document.getElementById('v8BtnShow'),btnMuck=document.getElementById('v8BtnMuck'),msg=document.getElementById('v8Msg');
 var promptResolve=null;
-function showPrompt(mode){return new Promise(function(res){promptResolve=res;confirming=false;uncontestedMode=(mode==='uncontested');prompt.style.display='block';btnShow.style.display='block';btnShow.textContent='SHOW';btnMuck.style.display=uncontestedMode?'none':'block';btnMuck.textContent='MUCK';msg.style.display='none';
+function showPrompt(mode){return new Promise(function(res){promptResolve=res;confirming=false;uncontestedMode=(mode==='uncontested');prompt.style.display='block';btnShow.style.display='block';btnShow.textContent='SHOW';btnMuck.style.display=(uncontestedMode||mode==='mustshow')?'none':'block';btnMuck.textContent='MUCK';msg.style.display='none';
  clearTimeout(promptTimer);promptTimer=setTimeout(function(){finishPrompt(uncontestedMode?'muck':'show');},5000);ev('prompt',{mode:mode});});}
 function finishPrompt(choice){clearTimeout(promptTimer);prompt.style.display='none';msg.style.display='none';ev('prompt-choice',{choice:choice});var r=promptResolve;promptResolve=null;if(r)r(choice);}
 btnShow.onclick=function(){finishPrompt(confirming?'muck':'show');};
@@ -1148,7 +1148,7 @@ async function revealSequence(r){
  var lr=r.lastResult;if(!lr||revealHand===lr.hand)return;revealHand=lr.hand;
  if(musicOn){stop('allin');musicOn=false;ev('allin-music-stop');play('showdown');await sleep(2200);stop('showdown');}
  var winners=(lr.winners||[]).map(function(w){return w.seat;});
- if(lr.wonByFold){if(winners.indexOf(r.yourSeat)>=0&&r.yourSeat>=0){var c=await showPrompt('uncontested');if(c==='show'){setPocketVisible(r.yourSeat,true,false);ev('uncontested-show');}else{setPocketVisible(r.yourSeat,true,true);ev('uncontested-auto-muck');}}return;}
+ if(lr.wonByFold){if(winners.indexOf(r.yourSeat)>=0&&r.yourSeat>=0&&serverRevealHand!==lr.hand){var c=await showPrompt('uncontested');if(c==='show'){setPocketVisible(r.yourSeat,true,false);ev('uncontested-show');}else{setPocketVisible(r.yourSeat,true,true);ev('uncontested-auto-muck');}}return;}
  var sd=(lr.showdown||[]).map(function(s){if(s.seat!=null)return s.seat;var m=r.seats.filter(function(x){return x.name===s.name;})[0];return m?m.seat:null;}).filter(function(x){return x!=null;});
  if(!sd.length)sd=r.seats.filter(function(s){return !s.empty&&!s.folded&&s.hasCards;}).map(function(s){return s.seat;});
  if(!sd.length)return;
@@ -1158,11 +1158,24 @@ async function revealSequence(r){
  ev('reveal-order',{order:order,start:base,aggressor:aggressor,firstBettor:firstBettor});
  sd.forEach(function(s){setPocketVisible(s,false,false);});
  for(var j=0;j<order.length;j++){var seat=order[j];
-   if(seat===r.yourSeat){var choice=await showPrompt('showdown');
+   if(seat===r.yourSeat&&serverRevealHand!==lr.hand){var choice=await showPrompt('showdown');
      if(choice==='muck'){setPocketVisible(seat,true,true);ev('hero-mucked-unseen',{seat:seat});}
      else{setPocketVisible(seat,true,false);ev('reveal',{seat:seat});}
    }else{await sleep(900);setPocketVisible(seat,true,false);ev('reveal',{seat:seat});}
  }
+}
+
+function sendChoice(choice){try{var L=window.__NIKKIFLIXS_LIVE__;if(L&&L.adapter&&L.adapter.sendAction)L.adapter.sendAction(choice);ev('server-choice',{choice:choice});}catch(e){}}
+function serverRevealTick(r){
+ var rv=r.reveal;if(!rv||r.yourSeat<0||rv.currentSeat!==r.yourSeat)return;
+ var key=r.hand+':'+rv.currentSeat+':'+(rv.uncontested?'u':'s');
+ if(serverPromptKey===key)return;serverPromptKey=key;serverRevealHand=r.hand;
+ var mode=rv.uncontested?'uncontested':(rv.mustShow?'mustshow':'showdown');
+ ev('server-reveal-prompt',{mode:mode,seat:r.yourSeat});
+ showPrompt(mode).then(function(choice){
+   if(mode==='uncontested'){if(choice==='show')sendChoice('show');}
+   else sendChoice(choice);
+ });
 }
 function tick(){
  var r=room();var sit=document.getElementById('sitIn');
@@ -1206,6 +1219,7 @@ function tick(){
  var newAllIn=false;
  r.seats.forEach(function(s){if(s.allIn&&!s.folded&&!allInSet[s.seat]){allInSet[s.seat]=true;newAllIn=true;ev('allin',{seat:s.seat});}});
  if(newAllIn&&unlocked){stop('allin');play('allin',true);musicOn=true;ev('allin-music-start');}
+ serverRevealTick(r);
  if(r.lastResult)revealSequence(r);
 }
 setInterval(tick,200);tick();
@@ -1213,6 +1227,6 @@ window.__V8={state:function(){var r=room();return{seated:r?r.yourSeat>=0:null,yo
 ev('v8-loaded');
 })();
 </script>
-<script async src="table-media-critical.js?v=352"></script><script defer src="table-main-red.js?v=352"></script><script defer src="emotion-videos.js?v=352"></script>
+<script async src="table-media-critical.js?v=353"></script><script defer src="table-main-red.js?v=353"></script><script defer src="emotion-videos.js?v=353"></script>
 </body>
 </html>
