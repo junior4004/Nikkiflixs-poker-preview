@@ -44,20 +44,11 @@ h1{text-align:center;color:#f2c76f;margin:18px 0 4px;font-weight:800;font-size:3
 </style>
 </head>
 <body>
-<!-- Link scheme (settled 2026-12-06, file-first prep, nothing live yet):
-     every card points at its sibling live table file beside the room:
-     table-red-3d-v2.html, table-emerald-FINAL.html, table-blue.html,
-     table-purple.html, table-black.html, table-brown.html,
-     table-turquoise.html, table-gold.html
-     with ?game=holdem&seats=8&sb=<sb>&bb=<bb>&min=1&table=<colour>-<tier>.
-     Back-out ../../../index.html assumes the room deploys at
-     assets/rooms/poker/ (site root index.html). -->
 
 <a class="lobby-back" href="../../../index.html" aria-label="Back to the lobby">&larr; LOBBY</a>
 <h1>Nikkiflixs Poker Room</h1>
 <p class="room-sub">Texas Hold'em · 8-Max · Gold Coins</p>
 <p class="list-note">Showing <strong>40 tables</strong> — Low, Mid and High Stakes in eight colours. This is a window into the room, not the whole room: <strong>more tables open automatically as tables fill</strong>, so the room holds thousands of players without listing thousands of tables. Every table keeps an <strong>open seat held for a friend</strong> until it is all human players. Tap a table to sit down — buy-ins are in gold coins (GC), minimum GC 1 at every table.</p>
-<p class="live-note" id="liveNote">Seat counts update live when the poker server is reachable. Until then, every table below is open to join.</p>
   <section class="colour-group" aria-label="Red tables">
     <h2 class="group-head c-red"><i class="dot" aria-hidden="true"></i>Red tables</h2>
     <a class="trow c-red" data-family="red-low" href="table-red.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=red-1" aria-label="Table 1, Red, Low Stakes. Small blind 1, big blind 2. Buy-in 1 to 200 gold coins. 8-max table.">
@@ -325,120 +316,5 @@ h1{text-align:center;color:#f2c76f;margin:18px 0 4px;font-weight:800;font-size:3
   
 <p style="text-align:center;margin:8px 0 0"><a class="lobby-back" href="../../../index.html" aria-label="Back to the lobby">&larr; BACK TO LOBBY</a></p>
 <p class="foot">Nikkiflixs Poker Room<br>More tables open automatically as tables fill</p>
-<script>
-(function(){
-  'use strict';
-  /* Progressive enhancement only: the room is fully usable with no server.
-     Live seat counts come from GET /api/tables on the poker server.
-     Response: array (or {tables:[...]}) of items that may carry
-     id/family, players (count or array), openSeats, maxSeats.
-     Instances of one family (e.g. blue-mid, blue-mid-2) are grouped and
-     the fullest table that still has an open seat is the one shown. */
-  var RENDER_ORIGIN = 'https://nikkiflixs-poker-server.onrender.com';
-  var rows = {};
-  Array.prototype.forEach.call(document.querySelectorAll('.trow[data-family]'), function(r){
-    rows[r.getAttribute('data-family')] = r;
-  });
-  var families = Object.keys(rows);
-
-  function serverBases(){
-    var bases = [''];
-    var override = '';
-    try { override = window.__NIKKIFLIXS_SERVER_URL__ || localStorage.getItem('nikkiflixs_live_server') || ''; } catch(e) {}
-    if (override) bases.push(String(override).replace(/\/$/, ''));
-    if (bases.indexOf(RENDER_ORIGIN) === -1) bases.push(RENDER_ORIGIN);
-    return bases;
-  }
-
-  function fetchTables(base){
-    var ctrl = ('AbortController' in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 4000) : null;
-    return fetch(base + '/api/tables', { headers: { 'Accept': 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
-      .then(function(r){ if (timer) clearTimeout(timer); if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .catch(function(e){ if (timer) clearTimeout(timer); throw e; });
-  }
-
-  function familyOf(item){
-    var id = String((item && (item.family || item.id)) || '');
-    if (rows[id]) return id;
-    for (var i = 0; i < families.length; i++) {
-      if (id.indexOf(families[i] + '-') === 0) return families[i];
-    }
-    return null;
-  }
-
-  function countsOf(item){
-    var max = Number(item && item.maxSeats) || 8;
-    var players = item ? item.players : null;
-    if (Array.isArray(players)) players = players.length;
-    players = Number(players);
-    if (!isFinite(players)) {
-      var openOnly = Number(item && item.openSeats);
-      if (isFinite(openOnly)) players = Math.max(0, max - openOnly);
-      else return null;
-    }
-    players = Math.max(0, Math.min(max, Math.round(players)));
-    var open = Number(item && item.openSeats);
-    if (!isFinite(open)) open = max - players;
-    open = Math.max(0, Math.min(max, Math.round(open)));
-    return { players: players, open: open, max: max };
-  }
-
-  function paint(family, c){
-    var row = rows[family]; if (!row || !c) return;
-    var dots = row.querySelectorAll('.dots i');
-    for (var i = 0; i < dots.length; i++) {
-      dots[i].className = i < c.players ? 'on' : '';
-    }
-    var seatText = row.querySelector('.seat-text');
-    var note = row.querySelector('.open-note');
-    if (c.open > 0) {
-      seatText.textContent = c.players + '/' + c.max + ' seated · ' + c.open + ' open';
-      note.textContent = 'Open seat held';
-      note.className = 'open-note';
-    } else {
-      seatText.textContent = c.players + '/' + c.max + ' seated';
-      note.textContent = 'Full — a new table opens automatically';
-      note.className = 'open-note full';
-    }
-  }
-
-  function apply(data){
-    var items = Array.isArray(data) ? data : (data && Array.isArray(data.tables) ? data.tables : null);
-    if (!items) return false;
-    var best = {};
-    items.forEach(function(item){
-      var fam = familyOf(item); if (!fam) return;
-      var c = countsOf(item); if (!c) return;
-      var cur = best[fam];
-      if (!cur) { best[fam] = c; return; }
-      var curScore = (cur.open > 0 ? 1000 : 0) + cur.players;
-      var newScore = (c.open > 0 ? 1000 : 0) + c.players;
-      if (newScore > curScore) best[fam] = c;
-    });
-    var painted = 0;
-    Object.keys(best).forEach(function(fam){ paint(fam, best[fam]); painted++; });
-    if (painted > 0) {
-      var n = document.getElementById('liveNote');
-      if (n) n.textContent = 'Live seat counts from the poker server. Tables not listed by the server are open to join, and more tables open automatically as tables fill.';
-    }
-    return painted > 0;
-  }
-
-  function refresh(){
-    var bases = serverBases();
-    var attempt = function(i){
-      if (i >= bases.length) return;
-      fetchTables(bases[i]).then(function(data){
-        if (!apply(data)) attempt(i + 1);
-      }).catch(function(){ attempt(i + 1); });
-    };
-    attempt(0);
-  }
-
-  refresh();
-  setInterval(function(){ if (!document.hidden) refresh(); }, 30000);
-})();
-</script>
 </body>
 </html>
