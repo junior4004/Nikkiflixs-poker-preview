@@ -1161,37 +1161,69 @@ body.ws20-seq-active .pot-award-label[data-mp-showdown="1"]{display:none!importa
 var LOG=window.__V11_LOG=[];
 function log(t,d){LOG.push({t:t,at:Date.now(),d:d||null});if(LOG.length>300)LOG.shift();}
 var SFX=window.__V11_SFX||{};
+/* All-in / showdown music: ONE clean audio path.
+   Root cause of silent all-in on live tables (2026-12-13): unlock only
+   created the Audio elements and called load() in the tap, then marked
+   audioReady=true forever. load() does not unlock playback on Android
+   Chrome, and later taps returned early, so a rejected play() was never
+   retried inside a user gesture. Fix: prime each element with a real
+   muted play() inside the gesture, retry pending music on EVERY tap
+   (in-gesture), and only mark an element primed when play() resolves. */
 var allinAudio=null,revealAudio=null,audioReady=false;
+var pendingMusic=false,musicOn=false;
+var audioPrimed={allin:false,showdown:false};
 function makeAudio(src,loop){var a=new Audio(src);a.loop=!!loop;a.preload='auto';a.volume=.9;return a;}
+function gateMute(a,k){if(a)a.muted=window.__nfSoundOff(k);}
+function musicWanted(a){
+  if(a===allinAudio)return pendingMusic;
+  return (typeof showMusic!=='undefined'&&showMusic&&showMusic.playing);
+}
+function primeAudio(a,k){
+  if(!a||audioPrimed[k]||musicWanted(a))return;
+  try{
+    a.muted=true;
+    var p=a.play();
+    var ok=function(){
+      audioPrimed[k]=true;
+      if(!musicWanted(a)){try{a.pause();a.currentTime=0;}catch(e){}}
+      gateMute(a,k);log('audio-primed',{kind:k});
+    };
+    var bad=function(e){gateMute(a,k);log('audio-prime-rejected',{kind:k,msg:String(e&&e.message||e)});};
+    if(p&&p.then)p.then(ok,bad);else ok();
+  }catch(e){gateMute(a,k);log('audio-prime-error',{kind:k,msg:String(e&&e.message||e)});}
+}
 function unlockAudio(){
-  if(audioReady)return;
   try{
     if(!allinAudio&&SFX.allin)allinAudio=makeAudio(SFX.allin,true);
-    if(!revealAudio&&SFX.reveal)revealAudio=makeAudio(SFX.reveal,true) /* wsfix28: reveal clip loops as showdown music */;
-    /* unlock by creating in the gesture only: the old muted play()+pause()
-       race could pause music that startMusic had just started, leaving
-       musicOn=true but silent with no retry (Jerry black #4, 2026-12-09) */
-    if(allinAudio){allinAudio.muted=window.__nfSoundOff('allin');allinAudio.load();}if(revealAudio){revealAudio.muted=window.__nfSoundOff('showdown');revealAudio.load();}
-    audioReady=true;log('audio-unlock');
-    if(pendingMusic)startMusic(true);
-    if(typeof showMusic!=='undefined'&&showMusic.pendingUntil>Date.now())playShowdownMusic();
+    if(!revealAudio&&SFX.reveal)revealAudio=makeAudio(SFX.reveal,true); /* reveal clip loops as showdown music */
+    audioReady=!!(allinAudio||revealAudio);
+    /* Pending music starts/restarts right here, inside the gesture,
+       so hero tapping all-in (or the sound menu) is enough. */
+    if(pendingMusic&&allinAudio&&allinAudio.paused)startMusic(false);
+    else primeAudio(allinAudio,'allin');
+    if(typeof showMusic!=='undefined'&&showMusic&&showMusic.pendingUntil>Date.now()&&!showMusic.playing)
+      playShowdownMusic();
+    else primeAudio(revealAudio,'showdown');
   }catch(e){log('audio-unlock-error',{msg:String(e&&e.message||e)});}
 }
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
 document.addEventListener('click',unlockAudio,{passive:true});
 document.addEventListener('touchstart',unlockAudio,{passive:true});
 
-var pendingMusic=false,musicOn=false;
 function startMusic(restart){
-  if(allinAudio)allinAudio.muted=window.__nfSoundOff('allin');
   pendingMusic=true;
-  if(!audioReady||!allinAudio)return;
+  if(!allinAudio){log('allin-music-no-audio');return;}
+  gateMute(allinAudio,'allin');allinAudio.volume=.9;
   try{
     if(restart)allinAudio.currentTime=0;
     var p=allinAudio.play();
-    if(p&&p.catch)p.catch(function(e){log('allin-music-play-rejected',{msg:String(e&&e.message||e)});});
-    musicOn=true;log('allin-music-start',{restart:!!restart});
-  }catch(e){}
+    if(p&&p.then)p.then(function(){
+      musicOn=true;audioPrimed.allin=true;log('allin-music-start',{restart:!!restart,muted:allinAudio.muted});
+    },function(e){
+      musicOn=false;log('allin-music-play-rejected',{msg:String(e&&e.message||e)});
+    });
+    else{musicOn=true;audioPrimed.allin=true;log('allin-music-start',{restart:!!restart,muted:allinAudio.muted});}
+  }catch(e){musicOn=false;log('allin-music-error',{msg:String(e&&e.message||e)});}
 }
 function stopMusic(why){
   pendingMusic=false;musicOn=false;
@@ -1199,8 +1231,11 @@ function stopMusic(why){
   log('allin-music-stop',{why:why||''});
 }
 function ensureMusic(){
-  if(pendingMusic&&audioReady&&allinAudio&&allinAudio.paused){
-    var p=allinAudio.play();if(p&&p.catch)p.catch(function(){});
+  if(pendingMusic&&allinAudio&&allinAudio.paused){
+    gateMute(allinAudio,'allin');
+    var p=allinAudio.play();
+    if(p&&p.then)p.then(function(){musicOn=true;audioPrimed.allin=true;log('allin-music-retry-ok');},
+      function(){musicOn=false;});
     log('allin-music-retry');
   }
 }
@@ -1321,8 +1356,10 @@ function playShowdownMusic(){
   if(revealAudio)revealAudio.muted=window.__nfSoundOff('showdown');
   showMusic.pendingUntil=Date.now()+12000;
   if(audioReady&&revealAudio&&!showMusic.playing){
-    try{revealAudio.currentTime=0;var p=revealAudio.play();
-      if(p&&p.catch)p.catch(function(){});
+    try{revealAudio.currentTime=0;revealAudio.volume=.9;var p=revealAudio.play();
+      if(p&&p.then)p.then(function(){audioPrimed.showdown=true;},function(e){
+        showMusic.playing=false;showMusic.pendingUntil=Date.now()+12000;
+        log('showdown-music-play-rejected',{msg:String(e&&e.message||e)});});
       showMusic.playing=true;showMusic.startedAt=Date.now();showMusic.pendingUntil=0;
       log('showdown-music-start',{at:showMusic.startedAt,seqStartedAt:seq?seq.startedAt:null});
       if(seq&&seq.phase==='music')seq.musicDeadline=Math.max(seq.musicDeadline,
