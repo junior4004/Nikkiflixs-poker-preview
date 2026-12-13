@@ -256,4 +256,26 @@ render();
 })();
 
 </script>
+<div id="mariahGreet" role="status" style="position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:9999;max-width:min(88vw,420px);background:#1a1206;color:#ffe9a8;border:1px solid #b98a1e;border-radius:14px;padding:10px 16px;font:700 16px/1.35 sans-serif;text-align:center;box-shadow:0 6px 18px #000c;pointer-events:none;opacity:0;transition:opacity .35s">Hi, I'm Mariah. I'll be your dealer for tonight.</div>
+<script>
+/* Mariah blackjack greeting: once when a player comes in, never per hand. */
+(function(){
+  var bubble=document.getElementById('mariahGreet');
+  var audio=new Audio('../../mariah-blackjack.mp3');audio.preload='auto';
+  var played=false,hidden=false;
+  function hide(){if(hidden)return;hidden=true;bubble.style.opacity='0';
+    setTimeout(function(){bubble.remove();},450);}
+  function play(){
+    if(played)return;
+    var p=audio.play();
+    if(p&&p.then)p.then(function(){played=true;},function(){played=false;});
+    else played=true;
+  }
+  requestAnimationFrame(function(){bubble.style.opacity='1';});
+  play(); /* may be blocked until first tap */
+  document.addEventListener('pointerdown',play,{passive:true});
+  audio.addEventListener('ended',function(){setTimeout(hide,900);});
+  setTimeout(hide,9000);
+})();
+</script>
 </body></html>
