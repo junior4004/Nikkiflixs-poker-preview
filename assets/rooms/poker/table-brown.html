@@ -1398,11 +1398,9 @@ function holeFor(room,seat){
       no SHOW — the hand auto-turns with the spin if he does
       nothing. One at a time clockwise; when the sequence reaches
       the hero he gets ~3.5s to muck unseen or let it turn over.
-   3) Folded / out of the hand: SHOW button only, live IMMEDIATELY
-      at hand end (any street, showdown or fold-out — Jerry
-      2026-12-13), 4s to show for fun (folded Kings, would-have-
-      hit-trips); do nothing and the cards are mucked for him, gone.
-      Folded cards are retained hidden (H.heroHole) for this.
+   3) Folded / out of the hand: SHOW button only, live as the
+      chips slide to the winner, ~2.5s to show for fun; do nothing
+      and the cards are mucked for him, gone.
    4) Every hand that turns over spins; mucked cards just go away. */
 function heroIsBettor(){
   return !!(seq&&seq.heroContender&&seq.aggressor===seq.yourSeat);}
@@ -1456,9 +1454,9 @@ function startFoldShow(hand,room,delayMs,source){
       var el=seatEl(yourSeat);if(el)el.setAttribute('data-ws20-seqhide','1');
       var ov=document.getElementById('ws20SeqCards'+yourSeat);if(ov)ov.remove();
       log('folded-show-mucked-timeout',{hand:hand,seat:yourSeat,
-        waitedMs:4000});
+        waitedMs:2500});
       if(lastRoomCache)paintStatus(lastRoomCache);
-    },4000); /* Jerry 2026-12-13: 4s at hand end for everybody folded to hit SHOW */
+    },2500); /* ~2.5s to show for fun, then mucked for him */
   },delayMs); /* live as the chips slide to the winner */
   return true;}
 function paintFoldOverlay(){
@@ -1712,7 +1710,7 @@ function flipNext(room){
       mucked:Object.keys(seq.mucked),at:Date.now()-seq.startedAt});
     /* folded hero: SHOW goes live as the chips slide to the winner
        (payout flight starts +650ms after the gate releases) */
-    startFoldShow(seq.hand,room,0,'hand-end-showdown');
+    startFoldShow(seq.hand,room,650,'showdown-pot-slide');
     if(window.__WS28_GATE_DONE){var _g=window.__WS28_GATE_DONE;window.__WS28_GATE_DONE=null;_g();}
     paintStatus(room);return;}
   var seat=seq.order[seq.idx];seq.idx++;
@@ -1814,7 +1812,7 @@ function processRoom(room){
   if(resultDone&&lr.wonByFold&&(musicOn||pendingMusic)){stopMusic('won-by-fold');H.lightsOff=true;clearLights();}
   /* folded hero, hand won uncontested: SHOW live as chips slide
      (slidePotToWinner fires +650ms after the result) */
-  if(resultDone&&lr.wonByFold)startFoldShow(hand,room,0,'hand-end-won-by-fold');
+  if(resultDone&&lr.wonByFold)startFoldShow(hand,room,600,'won-by-fold-pot-slide');
   var visualBoard=Array.prototype.filter.call(document.querySelectorAll('.board-card'),
     function(c){return parseFloat(getComputedStyle(c).opacity)>.5;}).length;
   if(bettingDone&&board>=5&&!(seq&&seq.hand===hand)){
