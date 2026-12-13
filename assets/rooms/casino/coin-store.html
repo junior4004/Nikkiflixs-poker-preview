@@ -53,6 +53,15 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 <div class="wrap">
   <p class="hint">Bigger bundles mean <b>more coins per dollar</b> — the Whale is the best deal in the house. Secure checkout via PayPal.</p>
   <p class="safestrip">Payments are processed by PayPal — your card details never touch our site. <a href="/trust.html">Trust &amp; Safety</a></p>
+  <div id="nfSignin" style="margin:14px 0;padding:12px;border:1px solid #6b5320;border-radius:10px">
+    <div id="nfSigninState" style="font-weight:700;color:#ffe9bd">Guest — coins stay on this phone. Sign in so your balance, ammo and avatar follow you.</div>
+    <div id="nfSigninForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <input id="nfUser" placeholder="Username" autocomplete="username" style="flex:1;min-width:120px;padding:10px;border-radius:8px">
+      <input id="nfPass" type="password" placeholder="Password" autocomplete="current-password" style="flex:1;min-width:120px;padding:10px;border-radius:8px">
+      <button id="nfLogin" type="button" class="buy">SIGN IN</button>
+      <button id="nfSignup" type="button" class="buy">SIGN UP</button>
+    </div>
+  </div>
   <div id="tiers"></div>
   <p class="note">Coins are for play only and have no cash value.</p>
   <h2 style="font:800 20px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:#ffe9bd;text-transform:uppercase;margin:26px 0 4px">💥 Table Pops</h2>
@@ -189,7 +198,7 @@ function money(n){return '$'+n.toFixed(2);}
         return actions.order.create({purchase_units:[{amount:{value:t.price.toFixed(2)},description:t.name+' coin bundle ('+fmt(t.coins)+' coins)'}]});
       },
       onApprove:function(data,actions){
-        return actions.order.capture().then(function(details){
+        return actions.order.capture().then(function(details){window.nfVerifyOrder&&nfVerifyOrder(data.orderID,t.name.toLowerCase());
           var b=getBank();if(b===null)b=0;
           b+=t.coins;
           try{localStorage.setItem(BANK_KEY,String(b));}catch(e){}
@@ -265,7 +274,7 @@ function money(n){return '$'+n.toFixed(2);}
         return actions.order.create({purchase_units:[{amount:{value:p.price.toFixed(2)},description:p.name+' ('+p.count+' '+p.unit+')'}]});
       },
       onApprove:function(data,actions){
-        return actions.order.capture().then(function(details){
+        return actions.order.capture().then(function(details){window.nfVerifyOrder&&nfVerifyOrder(data.orderID,'ammo-'+p.key+'-'+p.count);
           ammoAdd(p.key,p.count);
           document.getElementById('payModal').classList.remove('open');
           alert('Payment complete! '+p.count+' '+p.unit+' added — find them in the THROW picker at the poker table.');
@@ -289,7 +298,7 @@ function money(n){return '$'+n.toFixed(2);}
         return actions.order.create({purchase_units:[{amount:{value:'8.00'},description:'Flamethrower permanent unlock'}]});
       },
       onApprove:function(data,actions){
-        return actions.order.capture().then(function(details){
+        return actions.order.capture().then(function(details){window.nfVerifyOrder&&nfVerifyOrder(data.orderID,'flame');
           try{localStorage.setItem('nikkiflixs_unlock_flame','1')}catch(e){}
           paintFlame();
           document.getElementById('payModal').classList.remove('open');
@@ -332,5 +341,47 @@ function money(n){return '$'+n.toFixed(2);}
 (function(){var h=(location.hash||'').replace('#','');if(!/^store-(ammo|pops)-/.test(h))return;var el=document.getElementById(h);if(!el)return;var st=document.createElement('style');st.textContent='.tier-spot{outline:3px solid #ffd968!important;outline-offset:2px;animation:spotPulse 1s ease-in-out 3}@keyframes spotPulse{50%{outline-color:#fff3c4}}';document.head.appendChild(st);setTimeout(function(){el.scrollIntoView({block:'center'});el.classList.add('tier-spot')},60);})();
 </script>
 
+
+<script>
+(function(){
+  var API='https://nikkiflixs-poker-server.onrender.com';
+  function tok(){try{return localStorage.getItem('nikkiflixs_session_token')}catch(e){return null}}
+  window.nfVerifyOrder=function(orderId,itemId){
+    var t=tok(); if(!t||!orderId) return Promise.resolve(null);
+    return fetch(API+'/api/paypal/verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({orderId:orderId,itemId:itemId})})
+      .then(function(r){return r.json()}).then(function(j){
+        if(j&&j.wallet){try{localStorage.setItem('nikkiflixs_bankroll',String(j.wallet.bankroll));
+          var a=JSON.parse(localStorage.getItem('nikkiflixs_ammo')||'{}');
+          ['mg','pt','sg','gr'].forEach(function(k){a[k]=Math.max(a[k]||0,(j.wallet.ammo||{})[k]||0)});
+          localStorage.setItem('nikkiflixs_ammo',JSON.stringify(a));
+          if(j.wallet.flame)localStorage.setItem('nikkiflixs_unlock_flame','1');
+          if(j.wallet.avatar)localStorage.setItem('nikkiflixs_avatar',j.wallet.avatar);}catch(e){}
+          var b=document.getElementById('balance'); if(b)b.textContent=j.wallet.bankroll.toLocaleString();
+          if(window.paintAmmo)paintAmmo(); if(window.paintFlame)paintFlame();}
+        return j;}).catch(function(){return null});
+  };
+  function paint(){var t=tok();var st=document.getElementById('nfSigninState');var f=document.getElementById('nfSigninForm');
+    if(!st)return;
+    if(t){st.textContent='Signed in — balance, ammo and avatar sync to your account.';if(f)f.style.display='none';
+      fetch(API+'/api/wallet',{headers:{Authorization:'Bearer '+t}}).then(function(r){return r.ok?r.json():null}).then(function(j){
+        if(j&&j.wallet){st.textContent='Signed in as '+j.wallet.username+' — GC '+j.wallet.bankroll.toLocaleString()+' on your account.';
+          try{localStorage.setItem('nikkiflixs_bankroll',String(j.wallet.bankroll));
+          if(j.wallet.avatar)localStorage.setItem('nikkiflixs_avatar',j.wallet.avatar);}catch(e){}
+          var b=document.getElementById('balance');if(b)b.textContent=j.wallet.bankroll.toLocaleString();}}).catch(function(){});}
+  }
+  function auth(path){var u=document.getElementById('nfUser').value.trim();var pw=document.getElementById('nfPass').value;
+    fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:pw})})
+    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+    .then(function(x){if(x.ok&&x.j.token){try{localStorage.setItem('nikkiflixs_session_token',x.j.token);
+      localStorage.setItem('nikkiflixs_account',JSON.stringify({username:x.j.username,role:x.j.role,avatar:x.j.avatar||null}));
+      if(x.j.avatar)localStorage.setItem('nikkiflixs_avatar',x.j.avatar);}catch(e){}paint();}
+      else alert((x.j&&x.j.error)||'Sign-in failed.');})
+    .catch(function(){alert('Server waking up — try again in a few seconds.');});}
+  var l=document.getElementById('nfLogin'),su=document.getElementById('nfSignup');
+  if(l)l.addEventListener('click',function(){auth('/api/login')});
+  if(su)su.addEventListener('click',function(){auth('/api/signup')});
+  paint();
+})();
+</script>
 </body>
 </html>
