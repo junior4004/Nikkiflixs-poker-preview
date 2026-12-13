@@ -906,7 +906,7 @@ body.targeting .seat:not(.seat-open) .portrait{box-shadow:0 0 22px #e8bc55cc}
   var rows=[['allin','All-in'],['showdown','Showdown'],['chips','Chips'],['shuffle','Shuffle'],['cards','Cards']];
   function prefs(){try{return JSON.parse(localStorage.getItem('nf_sound_prefs')||'{}')}catch(e){return{}}}
   function paint(){var p=prefs();rows.forEach(function(r){var b=document.getElementById('nf-snd-'+r[0]);if(b)b.textContent=p[r[0]]?'OFF':'ON';});}
-  rows.forEach(function(r){var b=document.getElementById('nf-snd-'+r[0]);if(!b)return;b.addEventListener('click',function(){var p=prefs();p[r[0]]=!p[r[0]];try{localStorage.setItem('nf_sound_prefs',JSON.stringify(p))}catch(e){}paint();});});
+  rows.forEach(function(r){var b=document.getElementById('nf-snd-'+r[0]);if(!b)return;b.addEventListener('click',function(){var p=prefs();p[r[0]]=!p[r[0]];try{localStorage.setItem('nf_sound_prefs',JSON.stringify(p))}catch(e){}paint();try{document.dispatchEvent(new Event('nf-sound-prefs'))}catch(e){}});});
   var menu=document.getElementById('nf-menu');
   document.getElementById('nf-menu-btn').addEventListener('click',function(e){e.stopPropagation();menu.hidden=!menu.hidden;paint();});
   document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true;});
@@ -1171,7 +1171,7 @@ var SFX=window.__V11_SFX||{};
    (in-gesture), and only mark an element primed when play() resolves. */
 var allinAudio=null,revealAudio=null,audioReady=false;
 var pendingMusic=false,musicOn=false;
-var audioPrimed={allin:false,showdown:false};
+var audioPrimed={allin:false,showdown:false},audioPriming={};
 function makeAudio(src,loop){var a=new Audio(src);a.loop=!!loop;a.preload='auto';a.volume=.9;return a;}
 function gateMute(a,k){if(a)a.muted=window.__nfSoundOff(k);}
 function musicWanted(a){
@@ -1179,18 +1179,19 @@ function musicWanted(a){
   return (typeof showMusic!=='undefined'&&showMusic&&showMusic.playing);
 }
 function primeAudio(a,k){
-  if(!a||audioPrimed[k]||musicWanted(a))return;
+  if(!a||audioPrimed[k]||audioPriming[k]||musicWanted(a))return;
+  audioPriming[k]=true;
   try{
     a.muted=true;
     var p=a.play();
     var ok=function(){
-      audioPrimed[k]=true;
+      audioPrimed[k]=true;audioPriming[k]=false;
       if(!musicWanted(a)){try{a.pause();a.currentTime=0;}catch(e){}}
       gateMute(a,k);log('audio-primed',{kind:k});
     };
-    var bad=function(e){gateMute(a,k);log('audio-prime-rejected',{kind:k,msg:String(e&&e.message||e)});};
+    var bad=function(e){audioPriming[k]=false;gateMute(a,k);log('audio-prime-rejected',{kind:k,msg:String(e&&e.message||e)});};
     if(p&&p.then)p.then(ok,bad);else ok();
-  }catch(e){gateMute(a,k);log('audio-prime-error',{kind:k,msg:String(e&&e.message||e)});}
+  }catch(e){audioPriming[k]=false;gateMute(a,k);log('audio-prime-error',{kind:k,msg:String(e&&e.message||e)});}
 }
 function unlockAudio(){
   try{
@@ -1209,6 +1210,11 @@ function unlockAudio(){
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
 document.addEventListener('click',unlockAudio,{passive:true});
 document.addEventListener('touchstart',unlockAudio,{passive:true});
+/* Sound menu toggle applies to music already playing, not just next start. */
+document.addEventListener('nf-sound-prefs',function(){
+  gateMute(allinAudio,'allin');gateMute(revealAudio,'showdown');
+  if(pendingMusic&&allinAudio&&allinAudio.paused)startMusic(false);
+});
 
 function startMusic(restart){
   pendingMusic=true;
@@ -1230,8 +1236,10 @@ function stopMusic(why){
   try{if(allinAudio){allinAudio.pause();allinAudio.currentTime=0;}}catch(e){}
   log('allin-music-stop',{why:why||''});
 }
+var lastMusicRetry=0;
 function ensureMusic(){
-  if(pendingMusic&&allinAudio&&allinAudio.paused){
+  if(pendingMusic&&allinAudio&&allinAudio.paused&&Date.now()-lastMusicRetry>1000){
+    lastMusicRetry=Date.now();
     gateMute(allinAudio,'allin');
     var p=allinAudio.play();
     if(p&&p.then)p.then(function(){musicOn=true;audioPrimed.allin=true;log('allin-music-retry-ok');},
