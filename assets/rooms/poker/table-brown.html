@@ -906,7 +906,7 @@ body.targeting .seat:not(.seat-open) .portrait{box-shadow:0 0 22px #e8bc55cc}
   var rows=[['allin','All-in'],['showdown','Showdown'],['chips','Chips'],['shuffle','Shuffle'],['cards','Cards']];
   function prefs(){try{return JSON.parse(localStorage.getItem('nf_sound_prefs')||'{}')}catch(e){return{}}}
   function paint(){var p=prefs();rows.forEach(function(r){var b=document.getElementById('nf-snd-'+r[0]);if(b)b.textContent=p[r[0]]?'OFF':'ON';});}
-  rows.forEach(function(r){var b=document.getElementById('nf-snd-'+r[0]);if(!b)return;b.addEventListener('click',function(){var p=prefs();p[r[0]]=!p[r[0]];try{localStorage.setItem('nf_sound_prefs',JSON.stringify(p))}catch(e){}paint();try{document.dispatchEvent(new Event('nf-sound-prefs'))}catch(e){}});});
+  rows.forEach(function(r){var b=document.getElementById('nf-snd-'+r[0]);if(!b)return;b.addEventListener('click',function(){var p=prefs();p[r[0]]=!p[r[0]];try{localStorage.setItem('nf_sound_prefs',JSON.stringify(p))}catch(e){}paint();});});
   var menu=document.getElementById('nf-menu');
   document.getElementById('nf-menu-btn').addEventListener('click',function(e){e.stopPropagation();menu.hidden=!menu.hidden;paint();});
   document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true;});
@@ -1171,7 +1171,7 @@ var SFX=window.__V11_SFX||{};
    (in-gesture), and only mark an element primed when play() resolves. */
 var allinAudio=null,revealAudio=null,audioReady=false;
 var pendingMusic=false,musicOn=false;
-var audioPrimed={allin:false,showdown:false},audioPriming={};
+var audioPrimed={allin:false,showdown:false};
 function makeAudio(src,loop){var a=new Audio(src);a.loop=!!loop;a.preload='auto';a.volume=.9;return a;}
 function gateMute(a,k){if(a)a.muted=window.__nfSoundOff(k);}
 function musicWanted(a){
@@ -1179,19 +1179,18 @@ function musicWanted(a){
   return (typeof showMusic!=='undefined'&&showMusic&&showMusic.playing);
 }
 function primeAudio(a,k){
-  if(!a||audioPrimed[k]||audioPriming[k]||musicWanted(a))return;
-  audioPriming[k]=true;
+  if(!a||audioPrimed[k]||musicWanted(a))return;
   try{
     a.muted=true;
     var p=a.play();
     var ok=function(){
-      audioPrimed[k]=true;audioPriming[k]=false;
+      audioPrimed[k]=true;
       if(!musicWanted(a)){try{a.pause();a.currentTime=0;}catch(e){}}
       gateMute(a,k);log('audio-primed',{kind:k});
     };
-    var bad=function(e){audioPriming[k]=false;gateMute(a,k);log('audio-prime-rejected',{kind:k,msg:String(e&&e.message||e)});};
+    var bad=function(e){gateMute(a,k);log('audio-prime-rejected',{kind:k,msg:String(e&&e.message||e)});};
     if(p&&p.then)p.then(ok,bad);else ok();
-  }catch(e){audioPriming[k]=false;gateMute(a,k);log('audio-prime-error',{kind:k,msg:String(e&&e.message||e)});}
+  }catch(e){gateMute(a,k);log('audio-prime-error',{kind:k,msg:String(e&&e.message||e)});}
 }
 function unlockAudio(){
   try{
@@ -1210,11 +1209,6 @@ function unlockAudio(){
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
 document.addEventListener('click',unlockAudio,{passive:true});
 document.addEventListener('touchstart',unlockAudio,{passive:true});
-/* Sound menu toggle applies to music already playing, not just next start. */
-document.addEventListener('nf-sound-prefs',function(){
-  gateMute(allinAudio,'allin');gateMute(revealAudio,'showdown');
-  if(pendingMusic&&allinAudio&&allinAudio.paused)startMusic(false);
-});
 
 function startMusic(restart){
   pendingMusic=true;
@@ -1236,10 +1230,8 @@ function stopMusic(why){
   try{if(allinAudio){allinAudio.pause();allinAudio.currentTime=0;}}catch(e){}
   log('allin-music-stop',{why:why||''});
 }
-var lastMusicRetry=0;
 function ensureMusic(){
-  if(pendingMusic&&allinAudio&&allinAudio.paused&&Date.now()-lastMusicRetry>1000){
-    lastMusicRetry=Date.now();
+  if(pendingMusic&&allinAudio&&allinAudio.paused){
     gateMute(allinAudio,'allin');
     var p=allinAudio.play();
     if(p&&p.then)p.then(function(){musicOn=true;audioPrimed.allin=true;log('allin-music-retry-ok');},
@@ -1406,9 +1398,11 @@ function holeFor(room,seat){
       no SHOW — the hand auto-turns with the spin if he does
       nothing. One at a time clockwise; when the sequence reaches
       the hero he gets ~3.5s to muck unseen or let it turn over.
-   3) Folded / out of the hand: SHOW button only, live as the
-      chips slide to the winner, ~2.5s to show for fun; do nothing
-      and the cards are mucked for him, gone.
+   3) Folded / out of the hand: SHOW button only, live IMMEDIATELY
+      at hand end (any street, showdown or fold-out — Jerry
+      2026-12-13), 4s to show for fun (folded Kings, would-have-
+      hit-trips); do nothing and the cards are mucked for him, gone.
+      Folded cards are retained hidden (H.heroHole) for this.
    4) Every hand that turns over spins; mucked cards just go away. */
 function heroIsBettor(){
   return !!(seq&&seq.heroContender&&seq.aggressor===seq.yourSeat);}
@@ -1462,9 +1456,9 @@ function startFoldShow(hand,room,delayMs,source){
       var el=seatEl(yourSeat);if(el)el.setAttribute('data-ws20-seqhide','1');
       var ov=document.getElementById('ws20SeqCards'+yourSeat);if(ov)ov.remove();
       log('folded-show-mucked-timeout',{hand:hand,seat:yourSeat,
-        waitedMs:2500});
+        waitedMs:4000});
       if(lastRoomCache)paintStatus(lastRoomCache);
-    },2500); /* ~2.5s to show for fun, then mucked for him */
+    },4000); /* Jerry 2026-12-13: 4s at hand end for everybody folded to hit SHOW */
   },delayMs); /* live as the chips slide to the winner */
   return true;}
 function paintFoldOverlay(){
@@ -1718,7 +1712,7 @@ function flipNext(room){
       mucked:Object.keys(seq.mucked),at:Date.now()-seq.startedAt});
     /* folded hero: SHOW goes live as the chips slide to the winner
        (payout flight starts +650ms after the gate releases) */
-    startFoldShow(seq.hand,room,650,'showdown-pot-slide');
+    startFoldShow(seq.hand,room,0,'hand-end-showdown');
     if(window.__WS28_GATE_DONE){var _g=window.__WS28_GATE_DONE;window.__WS28_GATE_DONE=null;_g();}
     paintStatus(room);return;}
   var seat=seq.order[seq.idx];seq.idx++;
@@ -1820,7 +1814,7 @@ function processRoom(room){
   if(resultDone&&lr.wonByFold&&(musicOn||pendingMusic)){stopMusic('won-by-fold');H.lightsOff=true;clearLights();}
   /* folded hero, hand won uncontested: SHOW live as chips slide
      (slidePotToWinner fires +650ms after the result) */
-  if(resultDone&&lr.wonByFold)startFoldShow(hand,room,600,'won-by-fold-pot-slide');
+  if(resultDone&&lr.wonByFold)startFoldShow(hand,room,0,'hand-end-won-by-fold');
   var visualBoard=Array.prototype.filter.call(document.querySelectorAll('.board-card'),
     function(c){return parseFloat(getComputedStyle(c).opacity)>.5;}).length;
   if(bettingDone&&board>=5&&!(seq&&seq.hand===hand)){
