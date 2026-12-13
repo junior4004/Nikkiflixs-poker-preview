@@ -1,1 +1,0 @@
-window.NF_EMOTION_VIDEOS={laugh:"assets/table-media/9aef9c55d9c90d18.mp4",angry:"assets/table-media/91b886ab86803be1.mp4"};
