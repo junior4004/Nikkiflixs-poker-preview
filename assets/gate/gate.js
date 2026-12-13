@@ -55,6 +55,29 @@
   function avatarPathFor(n) { return '/assets/avatars/gallery/avatar-' + (n < 10 ? '0' : '') + n + '.png'; }
   function avatarKeyForPath(p) { var m = String(p || '').match(/avatar-(\d+)\.png$/); return m ? 'avatar-' + Number(m[1]) : ''; }
 
+  /* Avatar persistence (Jerry 2026-12-13): a returning logged-in player
+     never re-picks. Restore from the stored account record, or from the
+     server login response, before ever showing the picker. */
+  function restoreAvatar() {
+    if (AVATAR_RE.test(lsGet(AVATAR_KEY))) return lsGet(AVATAR_KEY);
+    try {
+      var acct = JSON.parse(lsGet(ACCOUNT_KEY) || '{}');
+      if (acct && AVATAR_RE.test(acct.avatar || '')) { lsSet(AVATAR_KEY, acct.avatar); return acct.avatar; }
+    } catch (e) {}
+    return '';
+  }
+  function rememberAvatar(path) {
+    if (!AVATAR_RE.test(path || '')) return;
+    lsSet(AVATAR_KEY, path);
+    try {
+      var acct = JSON.parse(lsGet(ACCOUNT_KEY) || '{}');
+      if (acct && (acct.username || acct.role)) {
+        acct.avatar = path;
+        lsSet(ACCOUNT_KEY, JSON.stringify(acct));
+      }
+    } catch (e) {}
+  }
+
   function missingSteps() {
     var steps = [];
     if (lsGet(AGE_KEY) !== '1') steps.push('age');
@@ -66,7 +89,13 @@
       var loc = Number(lsGet(LOC_KEY) || 0);
       if (!loc || (Date.now() - loc) > LOC_TTL) steps.push('location');
     }
-    if (!AVATAR_RE.test(lsGet(AVATAR_KEY))) steps.push('avatar');
+    if (!restoreAvatar()) {
+      /* Already logged in and finished the gate before: straight in with
+         the default face instead of blocking on a re-pick. First-timers
+         (no session yet, or gate never finished) still pick their own. */
+      if (lsGet(SESSION_KEY) && lsGet(DONE_KEY) === '1') rememberAvatar(avatarPathFor(3));
+      else steps.push('avatar');
+    }
     return steps;
   }
 
@@ -221,7 +250,12 @@
           .then(function (x) {
             if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'Something went wrong.'; return; }
             lsSet(SESSION_KEY, x.j.token || '');
-            lsSet(ACCOUNT_KEY, JSON.stringify({ username: x.j.username, role: x.j.role }));
+            var acct = { username: x.j.username, role: x.j.role };
+            var serverAvatar = x.j.avatar || x.j.avatarPath || '';
+            if (AVATAR_RE.test(serverAvatar)) acct.avatar = serverAvatar;
+            else if (restoreAvatar()) acct.avatar = lsGet(AVATAR_KEY);
+            lsSet(ACCOUNT_KEY, JSON.stringify(acct));
+            if (acct.avatar) lsSet(AVATAR_KEY, acct.avatar);
             lsRemove(GUEST_KEY);
             ssRemove(GUEST_SESSION_KEY);
             if (x.j.role === 'creator') creatorLogin = true;
@@ -289,7 +323,7 @@
       mark();
       goBtn.addEventListener('click', function () {
         if (!pickedAvatar) return;
-        lsSet(AVATAR_KEY, pickedAvatar);
+        rememberAvatar(pickedAvatar);
         window.__NIKKIFLIXS_AVATAR_KEY__ = avatarKeyForPath(pickedAvatar);
         /* On table pages, move the hero portrait at once (the table's own
            load path already applied the old stored avatar, if any). */
