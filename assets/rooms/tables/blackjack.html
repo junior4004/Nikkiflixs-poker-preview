@@ -256,26 +256,57 @@ render();
 })();
 
 </script>
-<div id="mariahGreet" role="status" style="position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:9999;max-width:min(88vw,420px);background:#1a1206;color:#ffe9a8;border:1px solid #b98a1e;border-radius:14px;padding:10px 16px;font:700 16px/1.35 sans-serif;text-align:center;box-shadow:0 6px 18px #000c;pointer-events:none;opacity:0;transition:opacity .35s">Hi, I'm Mariah. I'll be your dealer for tonight.</div>
+<div id="mariahGreet" role="status" style="position:fixed;left:50%;top:110px;transform:translateX(-50%);z-index:9999;max-width:min(88vw,420px);background:#1a1206;color:#ffe9a8;border:1px solid #b98a1e;border-radius:14px;padding:10px 16px;font:700 16px/1.35 sans-serif;text-align:center;box-shadow:0 6px 18px #000c;pointer-events:none;opacity:0;transition:opacity .35s">Hi, I'm Mariah. I'll be your dealer for tonight. Welcome to the table.</div>
 <script>
-/* Mariah blackjack greeting: once when a player comes in, never per hand. */
+/* Mariah blackjack greeting (Jerry 2026-12-13): she greets EVERY
+   sit-in — hero and bots, even when players are already seated —
+   otherwise people clock who is a bot. Bubble+voice per new seat,
+   queued so greetings never talk over each other, never per hand.
+   Mariah is not in the Nikki+Promise duet; lobby spot + this table. */
 (function(){
   var bubble=document.getElementById('mariahGreet');
+  var LINE="Hi, I'm Mariah. I'll be your dealer for tonight. Welcome to the table.";
   var audio=new Audio('../../mariah-blackjack.mp3');audio.preload='auto';
-  var played=false,hidden=false;
-  function hide(){if(hidden)return;hidden=true;bubble.style.opacity='0';
-    setTimeout(function(){bubble.remove();},450);}
-  function play(){
-    if(played)return;
-    var p=audio.play();
-    if(p&&p.then)p.then(function(){played=true;},function(){played=false;});
-    else played=true;
+  var greeted={},queue=[],busy=false;
+  function seatNames(){
+    var out=[];
+    document.querySelectorAll('.pod .plate b').forEach(function(b){
+      var n=(b.textContent||'').trim();if(n)out.push(n);});
+    return out;
   }
-  requestAnimationFrame(function(){bubble.style.opacity='1';});
-  play(); /* may be blocked until first tap */
-  document.addEventListener('pointerdown',play,{passive:true});
-  audio.addEventListener('ended',function(){setTimeout(hide,900);});
-  setTimeout(hide,9000);
+  function greetNext(){
+    if(busy||!queue.length)return;
+    busy=true;
+    var name=queue.shift();
+    bubble.textContent=(name&&name!=='You'?'Welcome, '+name+'. ':'')+LINE;
+    bubble.style.opacity='1';
+    var done=false;
+    function finish(){
+      if(done)return;done=true;
+      bubble.style.opacity='0';
+      setTimeout(function(){busy=false;greetNext();},500);
+    }
+    try{
+      audio.currentTime=0;
+      var p=audio.play();
+      if(p&&p.then)p.then(function(){},function(){});
+    }catch(e){}
+    audio.onended=function(){setTimeout(finish,700);};
+    setTimeout(finish,6500); /* voice blocked/failed: bubble still shows */
+  }
+  function scan(){
+    seatNames().forEach(function(n){
+      if(!greeted[n]){greeted[n]=1;queue.push(n);}
+    });
+    greetNext();
+  }
+  /* first tap unlocks voice on phones; queued greetings then play */
+  document.addEventListener('pointerdown',function(){
+    if(busy&&audio.paused){try{audio.play();}catch(e){}}
+    greetNext();
+  },{passive:true});
+  scan();
+  setInterval(scan,1500); /* new bot sits in (replacement) -> greeted too */
 })();
 </script>
 </body></html>

@@ -2841,6 +2841,49 @@ function doThrow(fromIndex,toIndex,item){if(fromIndex===localSeatAbsolute&&toInd
   
   function scheduleRetaliation(botIndex){setTimeout(function(){if(tableRoom.classList.contains('is-hidden')||!handRunning)return;if(sittingOut[botIndex]||emptyBotSeat[botIndex])return;botRetaliate(botIndex)},1300+Math.random()*900)}
   function botRetaliate(botIndex){var roll=Math.random();if(roll<.30)doPop(botIndex,localSeatAbsolute,Math.random()<.5?'taunt':'mad',true) ;else if(roll<.55)doThrow(botIndex,localSeatAbsolute,['grenade','Grenade','','gr']);else if(roll<.75)doThrow(botIndex,localSeatAbsolute,['mgun','Machine Gun','','mg']);else if(roll<.88)doThrow(botIndex,localSeatAbsolute,['pistol','Six-Shooter','','pt']);else doThrow(botIndex,localSeatAbsolute,['sgun','Shotgun','','sg'])} 
+  /* Bot social tells (Jerry 2026-12-13): bots occasionally do a human
+     thing — emoji/emotion or a gift ONLY, no talking/text bubbles
+     (nobody else has them; that clocks bots) — once or
+     twice per bot per session at natural random moments, never every
+     hand, so players don't clock them as bots. Reuses existing
+     nfPlayEmotion / doThrow gift path; fair play unchanged; bots
+     already fire back when thrown at (scheduleRetaliation);
+     throwables never reveal hole cards. */
+  var nfBotSocialCount={};
+  function nfBotSocial(){
+    try{
+      if(document.hidden||!handRunning)return;
+      var bots=[];
+      for(var i=0;i<seats.length;i++){
+        if(i===localSeatAbsolute||emptyBotSeat[i]||sittingOut[i])continue;
+        if((nfBotSocialCount[i]||0)>=2)continue;
+        bots.push(i);
+      }
+      if(!bots.length)return;
+      var from=bots[Math.floor(Math.random()*bots.length)];
+      var targets=[];
+      for(var j=0;j<seats.length;j++){
+        if(j!==from&&!emptyBotSeat[j]&&!sittingOut[j])targets.push(j);
+      }
+      if(!targets.length)return;
+      var to=targets[Math.floor(Math.random()*targets.length)];
+      nfBotSocialCount[from]=(nfBotSocialCount[from]||0)+1;
+      var roll=Math.random();
+      if(roll<0.55){
+        var emos=['laugh','smile','sad','yawn','excited','awe'];
+        nfPlayEmotion(from,emos[Math.floor(Math.random()*emos.length)],2600);
+        logEvent('bot-social',{seat:from,kind:'emotion'});
+      }else{
+        var gifts=THROWABLES.filter(function(t){return GIFT_IDS.indexOf(t[0])>-1});
+        doThrow(from,to,gifts[Math.floor(Math.random()*gifts.length)]);
+        logEvent('bot-social',{seat:from,kind:'gift',to:to});
+      }
+    }catch(e){}
+  }
+  (function nfBotSocialLoop(){
+    setTimeout(function(){nfBotSocial();nfBotSocialLoop();},
+      45000+Math.random()*75000); /* every ~45-120s, one bot */
+  })();
   /* ===== CREATOR MODE + GIFT CODES (Jerry's admin system) ===== */
   function creatorOn(){try{return localStorage.getItem('nikkiflixs_creator')==='1'}catch(e){return false}}
   /* Creator PIN: the PIN hash on this phone is the admin proof. A set PIN restores admin on load and on login, until an explicit exit. */
