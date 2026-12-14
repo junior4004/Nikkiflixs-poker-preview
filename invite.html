@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>You're invited — Red Table 1 · Nikkiflixs</title><style>body{margin:0;min-height:100dvh;background:#0a0705;color:#f2e7c8;font-family:sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box}h1{color:#ffd968;font-size:30px;margin:0 0 10px}p{line-height:1.5;max-width:420px}</style>
+<script>try{localStorage.removeItem('nikkiflixs_guest');sessionStorage.removeItem('nikkiflixs_guest_session')}catch(e){}</script>
+<style>#nkGuestBrowse{display:none!important}</style></head>
+<body><main><h1>You're invited</h1><p>Jerry's waiting at <b>Red Table 1</b>.</p><p>Sign up or log in with your own account first — then you land right at his table. This link never expires.</p><p id="msg">Opening sign-up…</p></main>
+<script src="/assets/gate/gate.js"></script>
+<script>
+(function(){
+ var DEST='/assets/rooms/poker/table-red.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=red-1&invite=1';
+ function killGuest(){var b=document.getElementById('nkGuestBrowse');if(b)b.remove();
+  try{localStorage.removeItem('nikkiflixs_guest');sessionStorage.removeItem('nikkiflixs_guest_session')}catch(e){}}
+ var iv=setInterval(function(){killGuest();
+  var s='';try{s=localStorage.getItem('nikkiflixs_session')||''}catch(e){}
+  var g=window.__NIKKIFLIXS_GATE__;
+  if(s&&g&&g.done&&!g.guest){clearInterval(iv);document.getElementById('msg').textContent='Taking you to Red Table 1…';location.replace(DEST);}
+ },300);
+ new MutationObserver(killGuest).observe(document.body,{childList:true,subtree:true});
+})();
+</script></body></html>
