@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Checkmate — Jerry's Backup</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#101418">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#101418;color:#f2f4f6}
+header{padding:20px 16px 8px;text-align:center}h1{margin:0;font-size:34px;letter-spacing:.5px}
+.sub{color:#b9c4cf;margin:6px 0 0;font-size:15px}
+.doors{display:grid;gap:12px;padding:16px;max-width:560px;margin:0 auto}
+.door{border:2px solid #2b3540;background:#171d24;border-radius:16px;padding:18px;text-align:left;color:#fff;width:100%;cursor:pointer}
+.door b{font-size:22px;display:block}.door span{color:#b9c4cf;font-size:15px;display:block;margin-top:4px;line-height:1.4}
+.door.on{border-color:#e8b73a;background:#1d232c}
+main{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.card{background:#171d24;border:1px solid #2b3540;border-radius:16px;padding:16px;margin-top:12px}
+.card h2{margin:0 0 8px;font-size:20px}.card p,.card li{font-size:15px;line-height:1.55;color:#dde5ec}
+.card ul{margin:6px 0;padding-left:20px}
+#log{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.msg{border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5;white-space:pre-wrap}
+.me{background:#24507e;align-self:flex-end;max-width:88%}
+.him{background:#232c36;align-self:flex-start;max-width:92%}
+.row{display:flex;gap:8px;margin-top:12px}
+#q{flex:1;font-size:17px;padding:14px;border-radius:12px;border:1px solid #39434f;background:#0d1116;color:#fff;min-width:0}
+#send{font-size:17px;font-weight:700;padding:14px 18px;border:0;border-radius:12px;background:#e8b73a;color:#171207;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid #39434f;background:#1d232c;color:#f2f4f6;border-radius:999px;padding:9px 13px;font-size:14px;cursor:pointer}
+.warn{border-color:#8a6a1d;background:#221c0e}
+.small{font-size:13px;color:#9fb0bf}
+</style></head><body>
+<header><h1>♞ Checkmate</h1>
+<p class="sub">Jerry's backup. Works without Muse.<br>Pick a door, then ask — or tell him what to build.</p></header>
+
+<div class="doors" id="doors">
+  <button class="door on" data-door="scanner"><b>🃏 Scanner</b><span>Card pricing, listing &amp; removing, plans, Dealer Bulk. Invisible to customers — this door is for Jerry.</span></button>
+  <button class="door" data-door="casino"><b>🎰 Casino</b><span>Tables, builds, and player support: chips not arriving, locked accounts, password resets.</span></button>
+  <button class="door" data-door="youtube"><b>🎬 YouTube</b><span>Films: research, script, narrator host, theater first, upload rules.</span></button>
+</div>
+
+<main>
+  <div class="card"><h2 id="doorTitle">Scanner Checkmate</h2><div id="doorBody"></div>
+    <div class="chips" id="chips"></div>
+    <div id="log"></div>
+    <div class="chips" role="group" aria-label="Mode">
+      <button class="chip" id="modeAsk">💬 Ask</button>
+      <button class="chip" id="modeBuild">🔨 Build / change something</button>
+    </div>
+    <div class="row"><input id="q" placeholder="Ask Checkmate…" autocomplete="off"><button id="send">Ask</button></div>
+    <div id="queue"></div>
+  </div>
+
+  <div class="card"><h2>How Jerry works — the core every Checkmate follows</h2><ul>
+    <li>Plain truth, caveats up front. Own a miss flat. No sorry-padding, no “perfect,” never agree before looking.</li>
+    <li>Jerry's phone tap-test is the only verdict. Built / tested / pushed / live ≠ passed.</li>
+    <li>Never stack code. Strip the old code out first, one clean code path.</li>
+    <li>Locked master law: never build in the master, never erase it. Work on a clone; only a clone Jerry passes on his phone becomes the new master.</li>
+    <li>Nothing covers anything. No pop-up over a player's cards, ever.</li>
+    <li>Do it now. No “give it a rest / do it later” talk.</li>
+    <li>Declined approval = wrong button. Bring the same approval right back.</li>
+    <li>Never invent a price, a fee, or a fact. If it's not known, say so.</li>
+  </ul></div>
+
+  <div class="card"><h2>📱 Put Checkmate on your phone like an app</h2>
+    <p>On Jerry's TCL phone, in Chrome:</p><ol style="font-size:15px;line-height:1.6;color:#dde5ec;padding-left:20px">
+    <li>Open Checkmate's address in Chrome (once it's hosted — step below).</li>
+    <li>Tap the <b>⋮</b> menu, top right.</li>
+    <li>Tap <b>“Add to Home screen”</b> (or “Install app”).</li>
+    <li>Tap <b>Add / Install</b>. The ♞ Checkmate icon lands on the home screen.</li>
+    <li>From then on: tap the icon, it opens full-screen like any app — no Muse needed, and it keeps answering from its brains even with no signal.</li></ol></div>
+
+  <div class="card"><h2>🧠 The engine connection (how he builds like Muse)</h2>
+    <p>The app, the brains, and the tools live on the phone/server for $0. <b>Thinking and building need an AI engine</b> — that's the one piece that can't live in the app alone. The clean slot for it is built in: Jerry gets a legitimate free-tier engine key (Gemini free tier first), pastes it into the <b>server settings himself — never in chat, never in this page</b> — and Checkmate routes build jobs to it with the right specialist brain attached.</p>
+    <p>Until that key is in: Ask mode answers from the written brains, and Build mode <b>queues the job honestly</b> — saved on the phone, shown below the chat, ready to run the minute the engine connects. No faked builds, ever.</p></div>
+
+  <div class="card warn"><h2>Straight truth: what this page can and can't do</h2>
+    <p><b>Can do right now, no Muse, no cost:</b> answer from Jerry's written rules for all three jobs (the brains below), walk through support cases step by step, and keep working offline once loaded — it's one file.</p>
+    <p><b>Can't do yet:</b> think like Muse on a brand-new problem, write new code by itself, price a card from a photo, or list/remove cards on its own. That needs an AI engine key plugged into the server version (legitimate free tiers first — Gemini free tier is the cheapest route Jerry already picked). The page is built so that key drops in later without rebuilding.</p>
+    <p class="small">Full brains ship with this package: brains/scanner-TRAINING.md, brains/casino-TRAINING.md, brains/youtube-TRAINING.md, brains/builder-brain.md.</p>
+  </div>
+
+  <div class="card"><h2>Getting this outside Muse (so it's there when Muse is down)</h2><ol style="font-size:15px;line-height:1.6;color:#dde5ec;padding-left:20px">
+    <li>Copy this folder to Jerry's Oracle box (free, always on — Render sleeps, bad home).</li>
+    <li>Run the included server: <code>python3 server.py</code> — serves this page on port 8080.</li>
+    <li>Point a name at it, e.g. checkmate.nikkiflixs.com, so Jerry just taps one bookmark on his phone.</li>
+    <li>Later, Jerry pastes his own free AI-engine key into the server settings himself (never in chat) to give Checkmate a thinking brain.</li>
+  </ol><p class="small">Nothing here is live yet. This is the preview Jerry tap-tests first.</p></div>
+</main>
+
+<script>
+"use strict";
+var DOORS={
+scanner:{title:"Scanner Checkmate",
+body:"<ul><li><b>Free $0:</b> one 9-card page AND up to five singles a day, value only. Free can list on our site for a percentage; 99¢ gets another 20 scanned/listed/removed on our site only.</li><li><b>Trade $9.99 / Price $19.99:</b> grade + price suggestions unlock; batches of 20.</li><li><b>List $29.99 + 5%:</b> we list AND take down on ALL platforms they sell on; our site free, 100% theirs.</li><li><b>Pro $100 one-time + 2% / Pro Zero $129.99 one-time + 0%.</b> Paid tiers are one-time, not subscriptions.</li><li><b>Dealer Bulk:</b> 100–1,000+ cards at a time, sending takes 5–10 minutes, prices back in an hour or two, review, we list everywhere, auto-removal queued at listing, notified when sold. Method stays secret until paid.</li><li>Mismatch = REDO: resend that card's front/back first, type by hand only last. Never say “wrong card.”</li><li>Grade/price are suggestions, not guarantees — 42 years' experience with cards, Jerry is not a grader. Small print at the bottom.</li></ul>",
+chips:["What does Free get?","How does Dealer Bulk work?","Card came back wrong — now what?","What do we charge to list?"],
+rules:[
+ [/free|plan|cost|price of|tier/, "Free $0: one 9-card page AND up to five singles every day, value only — no grade/price suggestions. Free can list on our site for a percentage (like eBay's), and 99¢ gets another 20 scanned/listed/removed on our site only.\nTrade $9.99 and Price $19.99 unlock grade + price suggestions, batches of 20.\nList $29.99 + 5%: we list and take down on ALL platforms they sell on, plus our site free — no fees, no percentage, every penny 100% theirs.\nPro $100 one-time + 2%. Pro Zero $129.99 one-time + 0% from us. Paid tiers are one-time, not subscriptions — everything in the tier for as long as they have the account."],
+ [/dealer|bulk|thousand|hundred/, "Dealer Bulk, plain: they send 100, hundreds, or 1,000+ cards at a time. Sending takes 5–10 minutes the way we ask. Prices come back in an hour or two. They review them; if good, we list everywhere they want. Auto-removal is queued at listing time, and they're notified when a card sells and is taken down — they never have to remind us.\nThe method stays secret until they pay. Public copy never says how."],
+ [/wrong|mismatch|redo|not my card|incorrect/, "Mismatch = REDO, never “wrong card.” First step: resend that one card's front and back. Typing it in by hand is the last resort only. Results get checked against the actual cards before anything is listed."],
+ [/list|remove|sell|sold/, "Listing: paid List plan = we list and remove on ALL platforms they sell on, using the pictures already taken, plus our site free at 100% theirs. Free sellers list on our site only, for a small percentage — half the lowest rival percentage. When a card sells anywhere, auto-removal takes it down everywhere else and the seller gets notified. Nothing gets listed without the seller confirming."],
+ [/grade|guarantee/, "Grade and price are suggestions, not guarantees, based on 42 years' experience with cards. Jerry is not a grader and the final grade/decision isn't his. That goes in the bottom small print; the front page stays lean."],
+ [/trade/, "Trade ($9.99): trade with other sellers through the site only. Both cards come to Card Value Scanner, get verified and repackaged, then sent to the correct people so nobody gets burned. Off-site trading is highly advised against, at their own risk. Shipping shows as one upfront total: postage + $1.35 handling. Three strikes for late/false shipping = banned for life."]
+]},
+casino:{title:"Casino Checkmate",
+body:"<ul><li><b>Visible support chatbot</b> for players; tables/builds brain for Jerry.</li><li>Bought chips not arriving: verify the payment, then credit the account.</li><li>Locked accounts and password resets handled here.</li><li>Anything unresolved gets an email option to Jerry's side.</li><li>Tables are done and locked as master — changes only if they make it worth more for sale, clone first, Jerry's phone passes it.</li><li>Fair tables, no rigging, no pop-ups over cards. Opt-in watch-for-chips only, at bust/leave.</li></ul>",
+chips:["My chips didn't arrive","I'm locked out","Forgot my password","Can I change the master table?"],
+rules:[
+ [/chip|bought|paid|not arriv|missing|purchase/, "Chips not arriving, step by step:\n1. Get the player's username and what pack they bought, and when.\n2. Check the payment actually went through (PayPal record) and whether the account was already credited — never credit twice.\n3. Payment verified and not credited → credit the account and tell the player it's there.\n4. No payment found → tell them plainly, no credit, show them how to check their PayPal.\n5. Still unresolved → offer the email option so it lands on Jerry's side with everything logged."],
+ [/lock|locked|can.t get in|banned/, "Locked account: verify it's really them (username + email on the account), check why it locked, unlock if it's a plain lockout. If it smells like cheating or a chargeback, don't unlock — escalate by email to Jerry's side with the details."],
+ [/password|reset|forgot/, "Password reset: send the reset to the email on the account — never ask for or accept a password in chat. If they can't reach that email, escalate by email to Jerry's side instead of guessing."],
+ [/master|change the table|edit.*table|fix.*table/, "Master law: nobody builds in the locked master and nobody erases it. Changes go in a clone/preview, Jerry tap-tests on his phone, and only a passed clone replaces the master. Tables are done — a change has to make the table worth more for sale, or it doesn't happen."],
+ [/rig|cheat|fair|rake/, "Fair tables, full stop: no rigged hands, no bad-beat setups to force buys, bots play fair and never cheat. Rake stated out loud: 5%, capped, no flop no drop — provably fairer than the rivals who hide theirs."],
+ [/pop|ad|commercial/, "No pop-ups over cards, ever — that's why Jerry left WSOP. Commercials are opt-in only: player taps watch, +5,000 chips, offered when they're out of chips or leaving. Never forced, never mid-game."]
+]},
+youtube:{title:"YouTube Checkmate",
+body:"<ul><li>One whole film. No Part 1/2/3 unless it's really long and boring-split is the only way.</li><li>Moving pictures, not stills: real footage (body/dash/cell/news/surveillance) in every film.</li><li>Narrator host: one fixed man, late-20s/early-30s, same face and voice every film, real enough viewers can't be sure it's AI — disclaimer still goes on, no glitch tells.</li><li>Gabby narrates; on-screen “Nikkiflixs,” spoken “Nicki Flicks.” Never Jerry's name without asking.</li><li>Theater first: uncut master in the Nikkiflixs theater before/with the edited YouTube cut.</li></ul>",
+chips:["What's the film standard?","Who is the narrator host?","Edited vs uncut wording?","When does it upload?"],
+rules:[
+ [/standard|film|part|length|long/, "One whole film — no Part 1/2/3 unless it's really long and boring and splitting is the only way. Moving pictures, not still pictures: as much real footage as exists (body/dash/cell/news/surveillance) in every film. A face picture is only for who they're talking about, never pictures-only."],
+ [/host|narrator|gabby|voice/, "The host is one fixed man, late-20s/early-30s, same face and same voice every film, never changes. He must look and sound real enough that viewers can't be sure it's AI (the AI disclaimer still goes on) — no glitch tells like extra hands. Gabby is the locked narration voice; on-screen it's “Nikkiflixs,” spoken “Nicki Flicks.” Jerry's name never goes in without asking first."],
+ [/uncut|edited|blur|theater/, "Say it short and straight: edited/blurred for YouTube rules; uncut at nikkiflixs.com → lobby → theater room. Never “we won't show that.” The uncut master goes in the theater first, before or with the edited YouTube version."],
+ [/upload|post|publish|when/, "Nothing uploads unchecked: full watch + full listen, captions checked, Jerry views/tests first. Then theater master in, then the YouTube cut with title, thumbnail, description, captions. Comments get replies — drafts read to Jerry verbatim first, except Hammock."]
+]}};
+var door="scanner";
+function render(){
+  document.getElementById("doorTitle").textContent=DOORS[door].title;
+  document.getElementById("doorBody").innerHTML=DOORS[door].body;
+  var c=document.getElementById("chips");c.innerHTML="";
+  DOORS[door].chips.forEach(function(t){var b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=function(){ask(t)};c.appendChild(b)});
+  document.querySelectorAll(".door").forEach(function(d){d.classList.toggle("on",d.dataset.door===door)});
+}
+function add(cls,text){var d=document.createElement("div");d.className="msg "+cls;d.textContent=text;document.getElementById("log").appendChild(d);d.scrollIntoView({behavior:"smooth",block:"end"})}
+function answer(q){
+  var s=q.toLowerCase(),rules=DOORS[door].rules;
+  for(var i=0;i<rules.length;i++){if(rules[i][0].test(s))return rules[i][1]}
+  return "Straight answer: that's not in my "+DOORS[door].title+" brain yet, and I won't invent one. The full written brain for this job ships with this package (brains/ folder). For a brand-new problem like this I need the AI engine key plugged in on the server — until then, this one goes to Jerry/Muse. Logged as a gap to learn.";
+}
+function ask(t){
+  var q=(t||document.getElementById("q").value).trim();if(!q)return;
+  add("me",q);document.getElementById("q").value="";
+  setTimeout(function(){add("him",answer(q))},120);
+}
+document.querySelectorAll(".door").forEach(function(d){d.onclick=function(){door=d.dataset.door;render()}});
+var mode="ask";
+function setMode(m){mode=m;
+  document.getElementById("q").placeholder=m==="build"?"Tell Checkmate what to build or change…":"Ask Checkmate…";
+  document.getElementById("send").textContent=m==="build"?"Build":"Ask";
+  document.getElementById("modeAsk").style.borderColor=m==="ask"?"#e8b73a":"";
+  document.getElementById("modeBuild").style.borderColor=m==="build"?"#e8b73a":"";}
+document.getElementById("modeAsk").onclick=function(){setMode("ask")};
+document.getElementById("modeBuild").onclick=function(){setMode("build")};
+function queue(){try{return JSON.parse(localStorage.getItem("checkmate-build-queue")||"[]")}catch(e){return[]}}
+function showQueue(){var q=queue(),el=document.getElementById("queue");
+  el.innerHTML=q.length?("<p class='small' style='margin-top:12px'><b>Queued builds ("+q.length+")</b> — saved on this phone, run when the engine connects:</p><ul style='font-size:14px;line-height:1.5;color:#dde5ec;padding-left:20px'>"+q.map(function(j){return "<li>["+j.door+"] "+j.text.replace(/</g,"&lt;")+"</li>"}).join("")+"</ul>"):"";}
+function build(t){
+  var q=(t||document.getElementById("q").value).trim();if(!q)return;
+  add("me","🔨 "+q);document.getElementById("q").value="";
+  fetch("api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({door:door,job:q})})
+   .then(function(r){return r.json()})
+   .then(function(r){
+     if(r&&r.ok){add("him",r.message||"Engine took the job.");}
+     else{var jobs=queue();jobs.push({door:door,text:q,at:new Date().toISOString()});
+       try{localStorage.setItem("checkmate-build-queue",JSON.stringify(jobs))}catch(e){}
+       showQueue();
+       add("him","Straight with you, Jerry: my thinking engine isn't connected yet, so I can't build that this second — and I won't fake it. Job's queued and saved on this phone under "+DOORS[door].title+". The minute the free engine key goes into the server settings, queued builds run first, clone-first, and nothing goes live until your phone passes it.");}
+   })
+   .catch(function(){var jobs=queue();jobs.push({door:door,text:q,at:new Date().toISOString()});
+     try{localStorage.setItem("checkmate-build-queue",JSON.stringify(jobs))}catch(e){}
+     showQueue();
+     add("him","No connection to the server right now. Job's queued and saved on this phone — it runs when Checkmate can reach the engine. Nothing faked.");});
+}
+document.getElementById("send").onclick=function(){mode==="build"?build():ask()};
+setMode("ask");showQueue();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
+document.getElementById("q").addEventListener("keydown",function(e){if(e.key==="Enter")(mode==="build"?build():ask())});
+render();
+add("him","I'm Checkmate, Jerry. I run without Muse. Pick a door up top — Scanner, Casino, or YouTube — and ask me. I answer from your written rules, and I say so plain when something isn't in my brain yet.");
+</script></body></html>
