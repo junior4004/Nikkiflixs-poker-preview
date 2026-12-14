@@ -1,7 +1,7 @@
 // Checkmate backup service worker: cache the app shell so it opens
 // like an app and keeps answering from the brains with no connection.
-var CACHE = "checkmate-backup-v1";
-var SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+var CACHE = "checkmate-backup-v2";
+var SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });
