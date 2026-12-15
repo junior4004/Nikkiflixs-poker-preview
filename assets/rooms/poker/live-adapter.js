@@ -166,7 +166,12 @@
   var ADAPTER_CSS = [
     'article.seat.folded .pocket{display:flex!important}',
     '.seat .portrait-wrap .seat-flag{top:-30px!important;right:auto!important;left:50%!important;transform:translateX(-50%);font-size:22px!important;line-height:1;z-index:40!important;pointer-events:none}',
-    '.seat[data-view-slot="0"] .portrait-wrap .seat-flag{top:142px!important}',
+    '.seat[data-view-slot="0"] .portrait-wrap .seat-flag{top:-34px!important;left:14%!important;background:#000a;border-radius:6px;padding:1px 4px}',
+    'html,body{touch-action:manipulation!important;overscroll-behavior:none!important}',
+    '.seat[data-view-slot="1"] .seat-chips{left:23.5%!important;top:84%!important}',
+    '.seat[data-view-slot="7"] .seat-chips{left:76.5%!important;top:84%!important}',
+    '.seat[data-view-slot="2"] .seat-chips{left:24%!important}',
+    '.seat[data-view-slot="6"] .seat-chips{left:76%!important}',
     /* Jerry Dec14 21:52 geometry: nothing covers face/cards/buttons.
        Talk up ~2% (bottom 118->136), ADMIN aligned right:8 under it,
        clear of action bar top (93). Hero pocket lifted/left off face.
@@ -829,7 +834,7 @@
       if(!show){ if(sitBtn) sitBtn.style.display='none'; return; }
       if(!sitBtn){
         sitBtn=document.createElement('button'); sitBtn.id='nfSitBackIn'; sitBtn.type='button';
-        sitBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+(myRole==='creator'?'182px':'84px')+';z-index:9999;background:#ffd968;color:#111;border:2px solid #111;border-radius:999px;padding:14px 26px;font-weight:900;font-size:18px;box-shadow:0 4px 18px #000c';
+        sitBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+(myRole==='creator'?'214px':'132px')+';z-index:9999;width:150px;height:38px;background:#ffd968;color:#111;border:2px solid #111;border-radius:10px;padding:0;font-weight:900;font-size:15px;box-shadow:0 4px 18px #000c';
         sitBtn.onclick=function(){
           if(joinedSeat<0){ wantJoin=true; publishLiveState(); establish(); }
           else {
@@ -841,7 +846,7 @@
         };
         document.body.appendChild(sitBtn);
       }
-      sitBtn.style.bottom=(myRole==='creator'?'182px':'84px');
+      sitBtn.style.bottom=(myRole==='creator'?'214px':'132px');
       sitBtn.style.display='block';
       sitBtn.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'YOU ARE IN — NEXT HAND' : 'SIT BACK IN');
     }catch(e){}
