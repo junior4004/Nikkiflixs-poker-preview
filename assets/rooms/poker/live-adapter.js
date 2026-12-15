@@ -1,3 +1,4 @@
+(function(){try{if(!('serviceWorker'in navigator))return;var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)return;try{if(sessionStorage.getItem('nk_sw_reloaded'))return;sessionStorage.setItem('nk_sw_reloaded','1')}catch(e){}location.reload()});navigator.serviceWorker.register('/sw.js').then(function(r){try{r.update()}catch(e){}}).catch(function(){})}catch(e){}})();
 /* Nikkiflixs poker tables — minimum real shared-table adapter (2026-12-14,
  * generalized to all 40 tables 2026-12-15).
  *
