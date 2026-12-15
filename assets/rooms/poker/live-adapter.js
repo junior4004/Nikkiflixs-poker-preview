@@ -113,8 +113,8 @@
     '.ws20-seq-cards.nf-shown .nf-seq-face{display:flex;gap:4px;position:absolute;inset:0;align-items:center;justify-content:center}',
     '.nf-seq-face i{font-style:normal;background:#fff;color:#111;border-radius:5px;width:34px;height:48px;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 2px 8px #000a}',
     '.nf-seq-face i.red{color:#c22440}',
-    '.seat[data-view-slot="3"] .seat-chips{left:6%!important;top:88%!important}',
-    '.seat[data-view-slot="2"] .seat-chips{left:6%!important}',
+    '.seat[data-view-slot="3"] .seat-chips{left:22.5%!important;top:29.5%!important}',
+    '.seat[data-view-slot="5"] .seat-chips{left:77.5%!important;top:32%!important}',
     '#nfMuckBtn{display:none!important}'
   ].join('\n');
 
@@ -813,6 +813,19 @@
           showdown:(room.reveal.shown||[]).slice()};
     }catch(e){}
     lastRoom = room;
+    try{
+      var anyAllIn=(room.seats||[]).some(function(x){return x&&!x.empty&&x.allIn&&!x.folded});
+      if(room.state==='reveal'||room.state==='waiting') global.__nfAnyAllIn=anyAllIn||global.__nfAnyAllIn&&room.state==='reveal';
+      if(room.state!=='reveal'&&room.state!=='waiting') global.__nfAnyAllIn=anyAllIn;
+      if(!global.__nfSoundGate){
+        var orig=global.__nfSoundOff;
+        global.__nfSoundOff=function(k){
+          if(k==='showdown'&&!global.__nfAnyAllIn) return true; /* showdown music only all-in */
+          return orig?orig(k):false;
+        };
+        global.__nfSoundGate=true;
+      }
+    }catch(e){}
     publishLiveState();
     // Track when hero's turn began so the client clock matches the server's.
     var actingSeat = -1;
