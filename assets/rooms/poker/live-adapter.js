@@ -112,6 +112,26 @@
     return null;
   }
   var PROMISE_SEAT = 5, PROMISE_NAME = 'Promise';
+  // Lobby numbering (room.html): red 1-5, blue 6-10, black 11-15,
+  // emerald 16-20, gold 21-25, purple 26-30, turquoise 31-35, brown 36-40.
+  // Colour pages only paint "<Colour> Table" (locked clone label), so
+  // Table 7 looked unnumbered/wrong on the phone. Adapter paints the
+  // exact lobby number + blinds; locked table files untouched.
+  var LOBBY_BASE = { red:1, blue:6, black:11, emerald:16, gold:21, purple:26, turquoise:31, brown:36 };
+  function tableLabelFor(tableId) {
+    var m = /^([a-z]+)-(low|mid|high|legacy)-(\d{3})$/.exec(String(tableId || ''));
+    if (!m || LOBBY_BASE[m[1]] === undefined) return null;
+    var tier = TIERS[m[2]];
+    var slot = m[2] === 'low' && m[3] === '001' ? 1
+      : m[2] === 'low' && m[3] === '002' ? 2
+      : m[2] === 'mid' && m[3] === '001' ? 3
+      : m[2] === 'mid' && m[3] === '002' ? 4
+      : m[2] === 'high' && m[3] === '001' ? 5 : null;
+    var colour = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+    var blinds = tier ? ' \u00b7 ' + tier.smallBlind + '/' + tier.bigBlind : '';
+    return slot ? 'Table ' + (LOBBY_BASE[m[1]] + slot - 1) + ' \u00b7 ' + colour + blinds
+                : colour + ' Table' + blinds;
+  }
   var HUMAN_TURN_SECONDS = 30; // live server pace humanTurnMs=30000 (health 2026-12-14)
 
   /* Adapter-injected CSS (locked table CSS untouched):
@@ -463,6 +483,7 @@
     isInviteIntent: isInviteIntent,
     shouldAutoJoin: shouldAutoJoin,
     resolveTableParam: resolveTableParam,
+    tableLabelFor: tableLabelFor,
     tierOfTable: tierOfTable,
     buyInForTable: buyInForTable,
     COLOURS: COLOURS,
@@ -1489,6 +1510,27 @@
   } catch (e) {}
 
   publishLiveState();
+
+  // Exact table identity on screen + keep the service worker current
+  // from table pages too (only lobby/invite registered it before, so a
+  // phone landing straight on a table could sit on an old SW/cache).
+  try {
+    var nfLabel = tableLabelFor(tableId);
+    if (nfLabel) {
+      var labelEl = document.getElementById('nf-table-label');
+      if (labelEl) labelEl.textContent = nfLabel;
+      var loadEl = document.getElementById('nf-loading-name');
+      if (loadEl) loadEl.textContent = nfLabel;
+      document.title = nfLabel + ' \u2014 Nikkiflixs';
+    }
+  } catch (e) {}
+  try {
+    if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+      navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function (reg) {
+        if (reg && reg.update) reg.update();
+      }).catch(function () {});
+    }
+  } catch (e) {}
 
   // Attach IMMEDIATELY on script load — before/independent of socket.io.
   // attachLiveServer is what kills the local bot game (mpMode +
