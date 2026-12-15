@@ -1,4 +1,4 @@
-var CACHE='nikkiflixs-v364';
+var CACHE='nikkiflixs-v365';
 self.addEventListener('install',function(e){self.skipWaiting();});
 self.addEventListener('activate',function(e){
   e.waitUntil(caches.keys().then(function(names){
