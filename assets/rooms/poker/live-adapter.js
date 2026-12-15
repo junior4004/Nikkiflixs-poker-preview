@@ -358,6 +358,9 @@
   var subscriber = null;
   var revision = 0;
   var joinedSeat = -1;        // seat we actually hold, -1 = not seated yet
+  var myRole = null;
+  function accountToken(){ var v=lsGet('nikkiflixs_session'); return v && v.trim() ? v.trim() : undefined; }
+  function showReload(){ if(myRole!=='creator'||document.getElementById('nfCreatorReload')) return; var b=document.createElement('button'); b.id='nfCreatorReload'; b.type='button'; b.textContent='RELOAD +8,000,000'; b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#ffd968;color:#111;border:2px solid #111;border-radius:999px;padding:10px 14px;font-weight:800;font-size:14px'; b.onclick=function(){ if(socket&&socket.connected) socket.emit('creatorReload',{accountToken:accountToken()}); }; document.body.appendChild(b); }
   // Invite arrival seats without a spectate paint; signed-in alone does
   // not (shouldAutoJoin). SIT IN / chair tap set this later otherwise.
   var wantJoin = shouldAutoJoin({ invite: inviteIntent, signedIn: !!signedInName(), hasToken: !!token });
@@ -433,7 +436,7 @@
     if (!socket || !socket.connected || joinInFlight) return;
     joinInFlight = true;
     armSpectateHold();
-    var msg = { v: 1, table: tableId, name: resolveName(), buyIn: BUY_IN, token: token || undefined };
+    var msg = { v: 1, table: tableId, name: resolveName(), buyIn: BUY_IN, token: token || undefined, accountToken: accountToken() };
     if (pendingSeat !== null) msg.seat = pendingSeat; // exact chair, never 5
     var av = resolveAvatarKey();
     if (av) msg.avatarKey = av;
@@ -446,7 +449,7 @@
       joinInFlight = true;
       armSpectateHold();
     }
-    socket.emit('resume', { v: 1, table: tableId, token: token });
+    socket.emit('resume', { v: 1, table: tableId, token: token, accountToken: accountToken() });
   }
 
   // What to (re)establish on the wire right now.
@@ -717,7 +720,7 @@
       if (wantJoin || holdSpectatePaint) return; // seat claim owns the paint
       setJoined(-1);
     });
-    socket.on('joined', function (msg) {
+    socket.on('joined', function (msg) { if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} showReload();}
       if (!msg) return;
       everJoinedThisLoad = true;
       wantJoin = false;
