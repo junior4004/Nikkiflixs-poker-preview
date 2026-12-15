@@ -1,11 +1,20 @@
-/* Nikkiflixs Red Table 1 — minimum real shared-table adapter (2026-12-14).
+/* Nikkiflixs poker tables — minimum real shared-table adapter (2026-12-14,
+ * generalized to all 40 tables 2026-12-15).
  *
  * Bridges the locked Red Table 1 client contract
  *   window.NikkiflixsPoker.attachLiveServer(adapter)
  * to the Socket.IO poker server (protocol v1) at
  *   https://nikkiflixs-poker-server.onrender.com
- * table red-low-001 (blinds 1/2, buy-in 1000 = effective max, Promise seat 5
- * reserved server-side).
+ * All 8 colour pages x 5 lobby tables (table=<colour>-1..5):
+ *   -1 low-001 (1/2, buy-in 1000)   -2 low-002 (1/2, buy-in 1000)
+ *   -3 mid-001 (25/50, buy-in 5000) -4 mid-002 (25/50, buy-in 5000)
+ *   -5 high-001 (100/200, buy-in 20000)
+ * Promise seat 5 reserved server-side on every copy. Explicit
+ * <colour>-<tier>[-NNN] honoured exactly; emerald-1 is emerald-low-001,
+ * never the legacy 2/5 emerald room. No table param: the page colour's
+ * low-001 (red page / invite = red-low-001). A table param that matches
+ * nothing FAILS VISIBLY (gate pill) — it never falls back to red, which
+ * silently seated black/mid/high players in the red-low room.
  *
  * Flow (spectate/local-engine fix 2026-12-14): the SERVER snapshot is
  * the only paint, always. On script load — synchronously, before any
@@ -58,8 +67,50 @@
 
   var SERVER_URL = 'https://nikkiflixs-poker-server.onrender.com';
   var DEFAULT_TABLE = 'red-low-001';
-  var BUY_IN = 1000; // red-low max is 200, effective max 1000 (clone standard)
-  var SMALL_BLIND = 1, BIG_BLIND = 2; // Red Table 1 blinds, painted as passed
+  var BUY_IN = 1000; // low-tier buy-in (effective max; design max 200)
+  var SMALL_BLIND = 1, BIG_BLIND = 2; // low-tier blinds
+  var COLOURS = ['red', 'emerald', 'blue', 'purple', 'black', 'brown', 'turquoise', 'gold'];
+  var TIERS = {
+    low:    { smallBlind: 1,   bigBlind: 2,   buyIn: 1000 },
+    mid:    { smallBlind: 25,  bigBlind: 50,  buyIn: 5000 },
+    high:   { smallBlind: 100, bigBlind: 200, buyIn: 20000 },
+    legacy: { smallBlind: 2,   bigBlind: 5,   buyIn: 1000 }
+  };
+  // Lobby slot -> server copy, per colour (Dec 15 mapping, Jerry order).
+  var SLOT_TO_COPY = { 1: 'low-001', 2: 'low-002', 3: 'mid-001', 4: 'mid-002', 5: 'high-001' };
+
+  function tierOfTable(tableId) {
+    var m = /^[a-z]+-(low|mid|high|legacy)(?:-\d{3})?$/.exec(String(tableId || ''));
+    return m ? m[1] : null;
+  }
+  function buyInForTable(tableId) {
+    var t = TIERS[tierOfTable(tableId)];
+    return t ? t.buyIn : BUY_IN;
+  }
+  /* Resolve a ?table= value to an exact server copy id, or null when it
+   * matches nothing (caller fails visibly; NEVER a silent red fallback).
+   * raw null/empty -> pageColour low-001 (red when unknown: invite path).
+   * Forms: <colour>-1..5 (lobby), <colour>-<tier>, <colour>-<tier>-NNN,
+   * <colour> alone (= that colour's low-001, emerald included — the
+   * legacy 2/5 room is reachable only as explicit emerald-legacy). */
+  function resolveTableParam(raw, pageColour) {
+    var t = String(raw == null ? '' : raw).trim().toLowerCase();
+    if (!t) {
+      var pc = COLOURS.indexOf(pageColour) >= 0 ? pageColour : 'red';
+      return pc + '-low-001';
+    }
+    var m = /^([a-z]+)-([1-5])$/.exec(t);
+    if (m) return COLOURS.indexOf(m[1]) >= 0 ? m[1] + '-' + SLOT_TO_COPY[m[2]] : null;
+    m = /^([a-z]+)-(low|mid|high|legacy)(?:-(\d{3}))?$/.exec(t);
+    if (m) {
+      if (COLOURS.indexOf(m[1]) < 0) return null;
+      if (m[2] === 'legacy' && m[1] !== 'emerald') return null;
+      if (m[3] && parseInt(m[3], 10) < 1) return null;
+      return m[1] + '-' + m[2] + '-' + (m[3] || '001');
+    }
+    if (COLOURS.indexOf(t) >= 0) return t + '-low-001';
+    return null;
+  }
   var PROMISE_SEAT = 5, PROMISE_NAME = 'Promise';
   var HUMAN_TURN_SECONDS = 30; // live server pace humanTurnMs=30000 (health 2026-12-14)
 
@@ -216,8 +267,9 @@
 
   /* room = server 'room' payload (personalized getState + describe()).
    * opts = { revision:int, turnStartedAt:ms epoch|null, now:ms epoch,
-   *          tableId:string } — red-low (or no tableId: this adapter's
-   *          table) paints blinds 1/2 + buy-in 1000 as passed.
+   *          tableId:string } — blinds/min-buy-in paint from the server
+   *          room payload (describe fields), tier defaults when absent;
+   *          buy-in paints the tier buy-in (1000/5000/20000).
    * Returns the snapshot fresh-main.js restoreAuthoritativeSnapshot expects,
    * or null when the room cannot paint (fewer than 2 players). */
   function mapRoomToSnapshot(room, opts) {
@@ -251,6 +303,7 @@
       };
       // No avatarKey on Promise's chair: it would override her photo.
       if (!isPromise && typeof s.avatarKey === 'string' && /^avatar-\d{1,2}$/.test(s.avatarKey)) p.avatarKey = s.avatarKey;
+      if (typeof s.flagGlyph === 'string' && s.flagGlyph) p.flag = s.flagGlyph;
       return p;
     });
 
@@ -276,9 +329,9 @@
       players.forEach(function (p) { if (p.seat === localSeat) p.sittingOut = true; });
     }
 
-    var isRedLow = !opts.tableId || /^red-low(-\d{3})?$/.test(String(opts.tableId));
-    var smallBlind = isRedLow ? SMALL_BLIND : Math.max(1, intOr(room.smallBlind, 1));
-    var bigBlind = isRedLow ? BIG_BLIND : Math.max(2, intOr(room.bigBlind, 2));
+    var tier = TIERS[tierOfTable(opts.tableId)] || TIERS.low;
+    var smallBlind = Math.max(1, intOr(room.smallBlind, tier.smallBlind));
+    var bigBlind = Math.max(2, intOr(room.bigBlind, tier.bigBlind));
     var currentBet = Math.max(0, intOr(room.currentBet, 0));
 
     var activeTurn = null;
@@ -332,8 +385,8 @@
       dealerSeat: dealerSeat,
       smallBlind: smallBlind,
       bigBlind: bigBlind,
-      buyIn: isRedLow ? BUY_IN : Math.max(0, intOr(room.buyIn, 0)),
-      minimumBuyin: isRedLow ? 1 : Math.max(0, intOr(room.minBuyIn, 1)),
+      buyIn: Math.max(0, intOr(room.buyIn, tier.buyIn)),
+      minimumBuyin: Math.max(0, intOr(room.minBuyIn, 1)),
       activeTurn: activeTurn,
       // During reveal, lastResult carries ONLY the hands shown so far
       // (sequential paint); winners stay empty until payout. After reveal
@@ -409,6 +462,12 @@
     mapLastResult: mapLastResult,
     isInviteIntent: isInviteIntent,
     shouldAutoJoin: shouldAutoJoin,
+    resolveTableParam: resolveTableParam,
+    tierOfTable: tierOfTable,
+    buyInForTable: buyInForTable,
+    COLOURS: COLOURS,
+    TIERS: TIERS,
+    SLOT_TO_COPY: SLOT_TO_COPY,
     SERVER_URL: SERVER_URL,
     DEFAULT_TABLE: DEFAULT_TABLE,
     BUY_IN: BUY_IN,
@@ -435,12 +494,15 @@
     try { return new URLSearchParams(window.location.search).get(name); } catch (e) { return null; }
   }
 
-  // ?table=red-low-001 honoured exactly; red / red-1 / red-low -> base copy.
+  function pageColour() {
+    var m = /table-([a-z]+)\.html/.exec(String(window.location.pathname || ''));
+    return m && COLOURS.indexOf(m[1]) >= 0 ? m[1] : null;
+  }
+  var rawTableParam = queryParam('table');
+  // null = bad link: gate stays up with a visible message, no socket
+  // join/spectate is ever sent, and the local bot game stays killed.
   function resolveTableId() {
-    var t = (queryParam('table') || '').trim().toLowerCase();
-    if (/^[a-z]+-(low|mid|high)-\d{3}$/.test(t)) return t;
-    if (/^[a-z]+-(low|mid|high)$/.test(t)) return t + '-001';
-    return DEFAULT_TABLE;
+    return resolveTableParam(rawTableParam, pageColour());
   }
 
   // Signed-in account name, or null. Presence alone never seats anyone
@@ -481,6 +543,8 @@
   }
 
   var tableId = resolveTableId();
+  var invalidTable = tableId === null;
+  var tableBuyIn = buyInForTable(tableId);
   var tokenKey = 'nikkiflixs_poker_token_' + tableId;
   var token = lsGet(tokenKey) || null;
   var seatParam = parseInt(queryParam('seat') || '', 10);
@@ -665,11 +729,13 @@
       if (firstSnapshotPainted) return;
       if (document.body && !gatePill) {
         gatePill = document.createElement('div'); gatePill.id = 'nfGatePill';
-        gatePill.textContent = 'Connecting to the table\u2026';
+        gatePill.textContent = invalidTable
+          ? 'That table link is wrong \u2014 go back to the lobby and tap the table again.'
+          : 'Connecting to the table\u2026';
         gatePill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top));z-index:9998;background:#241a12;color:#ffe9a8;border:1px solid #d7a44d;border-radius:999px;padding:8px 16px;font:800 13px/1 sans-serif;pointer-events:none;box-shadow:0 4px 14px #000a';
         document.body.appendChild(gatePill);
         gateSlowTimer = setTimeout(function () {
-          if (!firstSnapshotPainted && gatePill)
+          if (!firstSnapshotPainted && gatePill && !invalidTable)
             gatePill.textContent = 'Still connecting \u2014 the table opens when the server answers.';
         }, 12000);
         return;
@@ -710,6 +776,7 @@
       global.__NIKKIFLIXS_LIVE__.joined = joinedSeat >= 0;
       global.__NIKKIFLIXS_LIVE__.seat = joinedSeat;
       global.__NIKKIFLIXS_LIVE__.table = tableId;
+      global.__NIKKIFLIXS_LIVE__.invalidTable = invalidTable;
       global.__NIKKIFLIXS_LIVE__.invite = inviteIntent;
       global.__NIKKIFLIXS_LIVE__.pendingJoin = joinedSeat < 0 && wantJoin;
       global.__NIKKIFLIXS_LIVE__.awaitingSnapshot = !firstSnapshotPainted;
@@ -772,7 +839,7 @@
   function sendJoin() {
     if (!socket || !socket.connected || joinInFlight) return;
     joinInFlight = true;
-    var msg = { v: 1, table: tableId, name: resolveName(), buyIn: BUY_IN, token: token || undefined, accountToken: accountToken() };
+    var msg = { v: 1, table: tableId, name: resolveName(), buyIn: tableBuyIn, token: token || undefined, accountToken: accountToken() };
     if (pendingSeat !== null) msg.seat = pendingSeat; // exact chair, never 5
     var av = resolveAvatarKey();
     if (av) msg.avatarKey = av;
@@ -789,7 +856,7 @@
 
   // What to (re)establish on the wire right now.
   function establish() {
-    if (!socket || !socket.connected) return;
+    if (invalidTable || !socket || !socket.connected) return;
     if (joinedSeat >= 0 && token) { sendResume(); return; }
     if (wantJoin) {
       if (token && joinedSeat < 0 && !everJoinedThisLoad) { sendResume(); return; } // seat may still be held
@@ -844,6 +911,7 @@
     // Paint every room — spectating, claim in flight, or seated — so
     // the hand on screen is always the one continuous server hand.
     paintRoom(room);
+    paintFlags(room);
     updateSitButton();
     trackReveal(room);
   }
@@ -1167,6 +1235,54 @@
     closeAllVoicePeers();
   });
 
+  /* Flags / emotions / gifts relay (Dec 15 audit: these were local-only
+   * or dropped — hero emotion never reached the table, Promise's laugh
+   * emotion event had no listener, flag painted seat 0 only, a gift tap
+   * fired a throwable and the thrown item was lost in relay). Locked
+   * table code untouched: adapter captures the locked pickers' clicks,
+   * relays over the socket, paints badges/faces via the locked
+   * __pokerTest.playEmotion + .seat-flag badge the table already owns. */
+  var lastPick = null; // {glyph,label,title,at} from locked gift/throw/flag picker
+  function paintFlags(room) {
+    try {
+      (room.seats || []).forEach(function (s) {
+        if (!s || s.empty) return;
+        var seatEl = document.querySelector('.seat[data-index="' + s.seat + '"]');
+        if (!seatEl) return;
+        var wrap = seatEl.querySelector('.portrait-wrap');
+        if (!wrap) return;
+        var badge = wrap.querySelector('.seat-flag');
+        if (s.flagGlyph) {
+          if (!badge) { badge = document.createElement('span'); badge.className = 'seat-flag'; wrap.appendChild(badge); }
+          if (badge.textContent !== s.flagGlyph) badge.textContent = s.flagGlyph;
+          badge.style.display = 'block';
+        } else if (badge && s.seat !== 0) {
+          badge.textContent = ''; badge.style.display = 'none';
+        }
+      });
+    } catch (e) {}
+  }
+  function animateThrow(msg, isGift) {
+    try {
+      if (!msg || msg.fromSeat === joinedSeat) return;
+      var fromEl = document.querySelector('.seat[data-index="' + msg.fromSeat + '"] .portrait-wrap');
+      var toEl = document.querySelector('.seat[data-index="' + msg.toSeat + '"] .portrait-wrap');
+      if (!fromEl || !toEl) return;
+      var glyphs = { tomato: '\uD83C\uDF45', grenade: '\uD83D\uDCA3', mgun: '\uD83D\uDD2B', pistol: '\uD83D\uDD2B', sgun: '\uD83D\uDD2B', pie: '\uD83E\uDD67' };
+      var el = document.createElement('div'); el.className = 'thrown-item nf-retaliation';
+      el.textContent = (typeof msg.itemGlyph === 'string' && msg.itemGlyph) ? msg.itemGlyph
+        : (glyphs[msg.item] || (isGift ? '\uD83C\uDF81' : '\uD83C\uDF45'));
+      el.style.cssText = 'position:fixed;z-index:99990;font-size:44px;pointer-events:none;left:' + (fromEl.getBoundingClientRect().left + fromEl.getBoundingClientRect().width / 2 - 22) + 'px;top:' + (fromEl.getBoundingClientRect().top + fromEl.getBoundingClientRect().height / 2 - 22) + 'px';
+      document.body.appendChild(el);
+      var a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+      var dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+      if (el.animate) {
+        var an = el.animate([{ transform: 'translate(0,0) rotate(0deg)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(360deg)' }], { duration: 650, easing: 'ease-out' });
+        an.onfinish = function () { el.remove(); if (!isGift) { toEl.classList.remove('splat-shake'); void toEl.offsetWidth; toEl.classList.add('splat-shake'); } };
+      } else setTimeout(function () { el.remove(); }, 700);
+    } catch (e) {}
+  }
+
   function wireSocket() {
     socket.on('connect', function () {
       var reconnect = everConnected;
@@ -1182,25 +1298,15 @@
       if(muckBtn) muckBtn.style.display='none';
       emitToClient({ type: 'disconnect', reason: String(reason || 'connection lost') });
     });
-    socket.on('throwable', function(msg){
-      // Bot fire-back / other human throw: animate seat->seat. Own throw
-      // already animated by locked table; ignore echo.
-      try{
-        if(!msg||msg.fromSeat===joinedSeat) return;
-        var fromEl=document.querySelector('.seat[data-index="'+msg.fromSeat+'"] .portrait-wrap');
-        var toEl=document.querySelector('.seat[data-index="'+msg.toSeat+'"] .portrait-wrap');
-        if(!fromEl||!toEl) return;
-        var a=fromEl.getBoundingClientRect(),b=toEl.getBoundingClientRect();
-        var glyphs={tomato:'\uD83C\uDF45',grenade:'\uD83D\uDCA3',mgun:'\uD83D\uDD2B',pistol:'\uD83D\uDD2B',sgun:'\uD83D\uDD2B',pie:'\uD83E\uDD67'};
-        var el=document.createElement('div');el.className='thrown-item nf-retaliation';
-        el.textContent=glyphs[msg.item]||'\uD83C\uDF45';
-        el.style.cssText='position:fixed;z-index:99990;font-size:44px;pointer-events:none;left:'+(a.left+a.width/2-22)+'px;top:'+(a.top+a.height/2-22)+'px';
-        document.body.appendChild(el);
-        var dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
-        if(el.animate){var an=el.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:'translate('+dx+'px,'+dy+'px) rotate(360deg)'}],{duration:650,easing:'ease-out'});
-          an.onfinish=function(){el.remove();toEl.classList.remove('splat-shake');void toEl.offsetWidth;toEl.classList.add('splat-shake')};}
-        else setTimeout(function(){el.remove()},700);
-      }catch(e){}
+    socket.on('throwable', function (msg) { animateThrow(msg, false); });
+    socket.on('gift', function (msg) { animateThrow(msg, true); });
+    socket.on('emotion', function (msg) {
+      try {
+        if (!msg || msg.seat === joinedSeat) return; // own face already played locally
+        var kind = msg.kind === 'wow' ? 'awe' : msg.kind;
+        if (window.__pokerTest && typeof window.__pokerTest.playEmotion === 'function')
+          window.__pokerTest.playEmotion(msg.seat, kind);
+      } catch (e) {}
     });
     socket.on('voice:offer', onVoiceOffer);
     socket.on('voice:answer', onVoiceAnswer);
@@ -1331,10 +1437,42 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     try{
+      // Locked emotion corner: relay so the whole table sees the face.
+      var emoBtn = t && t.closest ? t.closest('[data-emotion]') : null;
+      if (emoBtn && socket && socket.connected && joinedSeat >= 0) {
+        var kind = emoBtn.getAttribute('data-emotion');
+        socket.emit('emotion', { kind: kind === 'awe' ? 'wow' : kind });
+      }
+      // Locked gift/throw/flag picker item: remember glyph + picker title.
+      var pick = t && t.closest ? t.closest('.gift-item') : null;
+      if (pick) {
+        var gEl = pick.querySelector('.g');
+        var titleEl = document.getElementById('giftTitle');
+        lastPick = { glyph: gEl ? gEl.textContent.trim() : '',
+          title: titleEl ? titleEl.textContent : '', at: Date.now() };
+        if (/flag/i.test(lastPick.title) && lastPick.glyph) {
+          // Locked code charges + paints seat 0; relay only if it took.
+          var glyph = lastPick.glyph;
+          setTimeout(function () {
+            try {
+              var seat0 = document.querySelector('.seat[data-index="0"] .seat-flag');
+              var took = seat0 && seat0.textContent === glyph;
+              if (took && socket && socket.connected && joinedSeat >= 0)
+                socket.emit('flag', { glyph: glyph });
+            } catch (err2) {}
+          }, 80);
+        }
+      }
       if(document.body.classList.contains('targeting')&&socket&&socket.connected&&joinedSeat>=0){
         var seatEl=t&&t.closest?t.closest('.seat'):null;
         if(seatEl){var toSeat=Number(seatEl.getAttribute('data-index'));
-          if(toSeat>=0&&toSeat!==joinedSeat) socket.emit('throwable',{toSeat:toSeat});}
+          if(toSeat>=0&&toSeat!==joinedSeat){
+            var toastEl=document.getElementById('toast');
+            var toastText=toastEl?toastEl.textContent:'';
+            var itemGlyph=(lastPick&&Date.now()-lastPick.at<30000&&lastPick.glyph)?lastPick.glyph:undefined;
+            if(/^Tap a player to send/.test(toastText)) socket.emit('gift',{toSeat:toSeat,itemGlyph:itemGlyph});
+            else socket.emit('throwable',{toSeat:toSeat,itemGlyph:itemGlyph});
+          }}
       }
     }catch(err){}
     var btn = t && t.closest ? t.closest('#sitIn') : null;
