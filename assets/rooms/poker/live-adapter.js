@@ -1,4 +1,15 @@
-(function(){try{if(!('serviceWorker'in navigator))return;var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had)return;try{if(sessionStorage.getItem('nk_sw_reloaded'))return;sessionStorage.setItem('nk_sw_reloaded','1')}catch(e){}location.reload()});navigator.serviceWorker.register('/sw.js').then(function(r){try{r.update()}catch(e){}}).catch(function(){})}catch(e){}})();
+(function(){try{if(!('serviceWorker'in navigator))return;var had=!!navigator.serviceWorker.controller,reg=null,dismissed=false,ready=false,bar=null;
+function entryOK(){var b=document.getElementById('nfSitBackIn');if(b)return b.style.display!=='none';return !/table-/.test(location.pathname)}
+function show(){if(dismissed||!ready)return;if(!bar){bar=document.createElement('div');bar.id='nfUpdateBar';bar.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#111;color:#ffd968;border:2px solid #ffd968;border-radius:12px;padding:8px 10px;font:700 14px sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 4px 18px #000c;max-width:94vw';
+bar.innerHTML='<span>UPDATE AVAILABLE</span><button id="nfUpdateGo" style="background:#ffd968;color:#111;border:0;border-radius:8px;padding:8px 14px;font-weight:900">UPDATE</button><button id="nfUpdateX" aria-label="Dismiss" style="background:none;color:#ffd968;border:0;font-size:18px;padding:4px 6px">×</button>';
+(document.body||document.documentElement).appendChild(bar);
+bar.querySelector('#nfUpdateGo').onclick=function(){try{sessionStorage.removeItem('nk_sw_reloaded')}catch(e){}if(reg)reg.update().finally(function(){location.reload()});else location.reload()};
+bar.querySelector('#nfUpdateX').onclick=function(){dismissed=true;bar.style.display='none'}}
+bar.style.display=entryOK()?'flex':'none'}
+setInterval(show,800);
+navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){ready=true;show()}});
+navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&had){ready=true;show()}r.addEventListener('updatefound',function(){var w=r.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed'&&had){ready=true;show()}})});return r.update()}).catch(function(){});
+}catch(e){}})();
 /* Nikkiflixs poker tables — minimum real shared-table adapter (2026-12-14,
  * generalized to all 40 tables 2026-12-15).
  *
