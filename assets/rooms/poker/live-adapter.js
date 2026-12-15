@@ -95,7 +95,27 @@
   var ADAPTER_CSS = [
     'article.seat.folded .pocket{display:flex!important}',
     '.seat .portrait-wrap .seat-flag{top:-30px!important;right:auto!important;left:50%!important;transform:translateX(-50%);font-size:22px!important;line-height:1;z-index:40!important;pointer-events:none}',
-    '.seat[data-view-slot="0"] .portrait-wrap .seat-flag{top:142px!important}'
+    '.seat[data-view-slot="0"] .portrait-wrap .seat-flag{top:142px!important}',
+    /* Jerry Dec14 21:52 geometry: nothing covers face/cards/buttons.
+       Talk up ~2% (bottom 118->136), ADMIN aligned right:8 under it,
+       clear of action bar top (93). Hero pocket lifted/left off face.
+       Cards above chip stacks everywhere; top-left slot3 chips shifted
+       left/down out of the pocket lane. */
+    '.talk{bottom:152px!important;right:8px!important}',
+    '.seat[data-view-slot="0"] .pocket{top:-96px!important;z-index:5!important}',
+    '.seat.showdown-flash[data-view-slot="0"] .pocket{top:-96px!important}',
+    '.seat[data-view-slot="0"] .portrait-wrap{z-index:6}',
+    '.seat .pocket{z-index:14!important}',
+    '.seat .seat-chips{z-index:4!important}',
+    '.seat[data-view-slot="0"]{--kx:69%!important;--ky:87.8%!important}',
+    '.ws20-seq-cards .nf-seq-face{display:none}',
+    '.ws20-seq-cards.nf-shown .hole.back{visibility:hidden!important}',
+    '.ws20-seq-cards.nf-shown .nf-seq-face{display:flex;gap:4px;position:absolute;inset:0;align-items:center;justify-content:center}',
+    '.nf-seq-face i{font-style:normal;background:#fff;color:#111;border-radius:5px;width:34px;height:48px;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 2px 8px #000a}',
+    '.nf-seq-face i.red{color:#c22440}',
+    '.seat[data-view-slot="3"] .seat-chips{left:6%!important;top:88%!important}',
+    '.seat[data-view-slot="2"] .seat-chips{left:6%!important}',
+    '#nfMuckBtn{display:none!important}'
   ].join('\n');
 
   /* Creator ADMIN geometry (fixed, right side, under the talk area).
@@ -106,9 +126,9 @@
    *   bottom:182 for creator). One button only; players never see it. */
   function creatorButtonRects(w, h) {
     return {
-      talk:   { x: w - 68,  y: h - 176, w: 56,  h: 56 },
-      admin:  { x: w - 112, y: h - 118, w: 104, h: 32 },
-      muck:   { x: Math.round(w / 2 - 75), y: h - 228, w: 150, h: 46 },
+      talk:   { x: w - 64,  y: h - 208, w: 56,  h: 56 },
+      admin:  { x: w - 112, y: h - 144, w: 104, h: 32 },
+      muck:   null, /* in-strip locked MUCK, no overlay */
       flagBtn:{ x: 8, y: h - 188, w: 89, h: 38 }
     };
   }
@@ -359,6 +379,12 @@
       action = choice.action;
       to = choice.to !== undefined ? choice.to : choice.amount;
     }
+    if (action === 'muck' || action === 'show') {
+      // Locked seq layer sendChoice: only on hero's reveal turn.
+      if (room && room.reveal && Number(room.reveal.currentSeat) === Number(room.yourSeat))
+        return { event: action, payload: undefined };
+      return null;
+    }
     if (['fold', 'check', 'call', 'raise'].indexOf(action) < 0) return null;
     if (room) {
       var legal = Array.isArray(room.legal) ? room.legal : [];
@@ -511,7 +537,7 @@
     }
     if(existing) return;
     var b=document.createElement('button'); b.id='nfAdminBtn'; b.type='button'; b.textContent='ADMIN';
-    b.style.cssText='position:fixed;right:8px;bottom:86px;z-index:9999;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
+    b.style.cssText='position:fixed;right:8px;bottom:112px;z-index:9999;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
     b.onclick=openAdminPanel;
     document.body.appendChild(b);
     updateSitButton(); // keep SIT BACK IN clear of the ADMIN button
@@ -687,6 +713,12 @@
       global.__NIKKIFLIXS_LIVE__.invite = inviteIntent;
       global.__NIKKIFLIXS_LIVE__.pendingJoin = joinedSeat < 0 && wantJoin;
       global.__NIKKIFLIXS_LIVE__.awaitingSnapshot = !firstSnapshotPainted;
+      /* Locked table seq/music layer reads __NIKKIFLIXS_LIVE__.lastRoom
+         (spin reveal, showdown music, all-in stop, in-strip MUCK) and
+         .adapter.sendAction. Never publishing these was the Dec14 21:52
+         root cause: no spin, all-in music never stopped, blink paint. */
+      if (lastRoom) global.__NIKKIFLIXS_LIVE__.lastRoom = lastRoom;
+      if (typeof adapter !== 'undefined' && adapter) global.__NIKKIFLIXS_LIVE__.adapter = adapter;
     } catch (e) {}
   }
   function setJoined(seat) {
@@ -770,7 +802,18 @@
   var resumeTriedThisLoad = false;
 
   function onRoom(room) {
+    // Enrich for locked seq layer: aggressor = reveal order[0] (first
+    // bet/last raise), shown-so-far into lastResult.showdown so holeFor
+    // finds bettor at seq start. Mucked holes never sent by server.
+    try{
+      if(room&&room.reveal&&Array.isArray(room.reveal.order)&&room.reveal.order.length)
+        room.aggressor=room.reveal.order[0];
+      if(room&&room.state==='reveal'&&room.reveal&&!room.lastResult)
+        room.lastResult={hand:room.hand,wonByFold:false,winners:[],
+          showdown:(room.reveal.shown||[]).slice()};
+    }catch(e){}
     lastRoom = room;
+    publishLiveState();
     // Track when hero's turn began so the client clock matches the server's.
     var actingSeat = -1;
     (room.seats || []).forEach(function (s) { if (s && s.acting) actingSeat = s.seat; });
@@ -882,13 +925,40 @@
       if(room.state==='reveal'&&room.reveal){
         (room.reveal.muckedSeats||[]).forEach(function(seat){ muckedBySeat[seat]=true; });
       }
-      paintShownCards();
-      updateMuckButton(room);
+      if(muckBtn) muckBtn.style.display='none'; /* locked in-strip MUCK */
+      // Seq overlay faces: seq.holes captured at seq start (bettor only
+      // in live reveal; later shown holes arrive progressively and seq
+      // paintSeq would rewrite overlay backs every 100ms). Adapter face
+      // nodes are not .hole, so paintSeq never touches them; CSS hides
+      // the backs once shown. Painted once per seat/hand: no blink.
+      Object.keys(shownBySeat).forEach(function(seatKey){
+        var sd=shownBySeat[seatKey];
+        if(sd.seat===joinedSeat) return;
+        var ov=document.getElementById('ws20SeqCards'+sd.seat);
+        if(!ov||ov.getAttribute('data-nf-hand')===String(shownHand)) return;
+        var face=ov.querySelector('.nf-seq-face');
+        if(!face){face=document.createElement('div');face.className='nf-seq-face';ov.appendChild(face);}
+        face.innerHTML=(sd.hole||[]).slice(0,2).map(function(card){
+          var pair=cardToPair(card); if(!pair) return '';
+          var red=(pair[1]==='\u2665'||pair[1]==='\u2666');
+          return '<i class="'+(red?'red':'')+'">'+pair[0]+pair[1]+'</i>';
+        }).join('');
+        ov.classList.add('nf-shown');
+        ov.setAttribute('data-nf-hand',String(shownHand));
+      });
+      // Overlay may be created by seq after this snapshot: retry twice.
+      if(Object.keys(shownBySeat).length&&!trackReveal._retry){
+        trackReveal._retry=true;
+        setTimeout(function(){trackReveal._retry=false;if(lastRoom)trackReveal(lastRoom);},350);
+        setTimeout(function(){if(lastRoom)trackReveal(lastRoom);},1000);
+      }
     }catch(e){}
   }
   // fresh-main's queued paint can repaint backs over shown cards while its
   // result sequence runs; re-assert shown/winner cards until next hand.
-  setInterval(function(){ if(Object.keys(shownBySeat).length) paintShownCards(); },400);
+  /* No re-assert interval: locked seq overlay owns shown paint (spin);
+     adapter repainting base pockets every 400ms vs fresh-main backs
+     was the front/back blink Jerry saw. */
 
   /* ---------------- voice: talk buttons between seated humans ----------------
    * fresh-main owns the mic: tap TALK -> getUserMedia -> window event
@@ -1099,6 +1169,26 @@
       if(muckBtn) muckBtn.style.display='none';
       emitToClient({ type: 'disconnect', reason: String(reason || 'connection lost') });
     });
+    socket.on('throwable', function(msg){
+      // Bot fire-back / other human throw: animate seat->seat. Own throw
+      // already animated by locked table; ignore echo.
+      try{
+        if(!msg||msg.fromSeat===joinedSeat) return;
+        var fromEl=document.querySelector('.seat[data-index="'+msg.fromSeat+'"] .portrait-wrap');
+        var toEl=document.querySelector('.seat[data-index="'+msg.toSeat+'"] .portrait-wrap');
+        if(!fromEl||!toEl) return;
+        var a=fromEl.getBoundingClientRect(),b=toEl.getBoundingClientRect();
+        var glyphs={tomato:'\uD83C\uDF45',grenade:'\uD83D\uDCA3',mgun:'\uD83D\uDD2B',pistol:'\uD83D\uDD2B',sgun:'\uD83D\uDD2B',pie:'\uD83E\uDD67'};
+        var el=document.createElement('div');el.className='thrown-item nf-retaliation';
+        el.textContent=glyphs[msg.item]||'\uD83C\uDF45';
+        el.style.cssText='position:fixed;z-index:99990;font-size:44px;pointer-events:none;left:'+(a.left+a.width/2-22)+'px;top:'+(a.top+a.height/2-22)+'px';
+        document.body.appendChild(el);
+        var dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
+        if(el.animate){var an=el.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:'translate('+dx+'px,'+dy+'px) rotate(360deg)'}],{duration:650,easing:'ease-out'});
+          an.onfinish=function(){el.remove();toEl.classList.remove('splat-shake');void toEl.offsetWidth;toEl.classList.add('splat-shake')};}
+        else setTimeout(function(){el.remove()},700);
+      }catch(e){}
+    });
     socket.on('voice:offer', onVoiceOffer);
     socket.on('voice:answer', onVoiceAnswer);
     socket.on('voice:candidate', onVoiceCandidate);
@@ -1227,6 +1317,13 @@
   // capture phase, before the table's own handler runs.
   document.addEventListener('click', function (e) {
     var t = e.target;
+    try{
+      if(document.body.classList.contains('targeting')&&socket&&socket.connected&&joinedSeat>=0){
+        var seatEl=t&&t.closest?t.closest('.seat'):null;
+        if(seatEl){var toSeat=Number(seatEl.getAttribute('data-index'));
+          if(toSeat>=0&&toSeat!==joinedSeat) socket.emit('throwable',{toSeat:toSeat});}
+      }
+    }catch(err){}
     var btn = t && t.closest ? t.closest('#sitIn') : null;
     if (btn && joinedSeat < 0) { wantJoin = true; publishLiveState(); }
   }, true);
