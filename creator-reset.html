@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Creator sign-in · Nikkiflixs</title>
+<style>body{margin:0;min-height:100dvh;background:#0a0705;color:#f2e7c8;font-family:sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}main{width:100%;max-width:420px;text-align:center}h1{color:#ffd968;font-size:30px;margin:0 0 10px}p{line-height:1.5}input{width:100%;box-sizing:border-box;padding:16px;margin:8px 0;font-size:18px;border-radius:10px;border:1px solid #8a6d2f}button{width:100%;padding:18px;margin-top:12px;font-size:19px;font-weight:700;border:0;border-radius:12px;background:#ffd968;color:#1a1200}#msg{min-height:28px;margin-top:14px;color:#ffd968}</style></head>
+<body><main><h1>Creator sign-in</h1><p>Pick your new password, Jerry. Type it twice, tap the button, you land at Red Table 1.</p>
+<input id="p1" type="password" placeholder="New password" autocomplete="new-password">
+<input id="p2" type="password" placeholder="Type it again" autocomplete="new-password">
+<button id="go" type="button">SET PASSWORD &amp; GO TO TABLE</button><div id="msg"></div></main>
+<script>
+(function(){
+ var q=new URLSearchParams(location.search); var t=q.get('t')||'';
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ var msg=document.getElementById('msg');
+ document.getElementById('go').addEventListener('click',function(){
+  var p1=document.getElementById('p1').value,p2=document.getElementById('p2').value;
+  if(p1.length<6){msg.textContent='Password needs at least 6 characters.';return;}
+  if(p1!==p2){msg.textContent='Passwords do not match. Type them again.';return;}
+  msg.textContent='Signing you in…';
+  fetch('https://nikkiflixs-poker-server.onrender.com/api/creator/magic-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t,newPassword:p1})})
+   .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+   .then(function(x){
+    if(!x.ok){msg.textContent=(x.j&&x.j.error)||'Link did not work.';return;}
+    try{
+     localStorage.setItem('nikkiflixs_session',x.j.token||'');
+     localStorage.setItem('nikkiflixs_account',JSON.stringify({username:x.j.username,role:x.j.role,avatar:x.j.avatar||undefined}));
+     localStorage.setItem('nikkiflixs_age_ok','1');
+     localStorage.setItem('nikkiflixs_gate_done','1');
+     localStorage.removeItem('nikkiflixs_guest');
+     sessionStorage.removeItem('nikkiflixs_guest_session');
+    }catch(e){}
+    msg.textContent='Taking you to Red Table 1…';
+    location.replace('/assets/rooms/poker/table-red.html?game=holdem&seats=8&sb=1&bb=2&min=1&table=red-1&invite=1');
+   }).catch(function(){msg.textContent='Could not reach server. Tap button again.';});
+ });
+})();
+</script></body></html>
