@@ -166,12 +166,19 @@
   var ADAPTER_CSS = [
     'article.seat.folded .pocket{display:flex!important}',
     '.seat .portrait-wrap .seat-flag{top:-30px!important;right:auto!important;left:50%!important;transform:translateX(-50%);font-size:22px!important;line-height:1;z-index:40!important;pointer-events:none}',
-    '.seat[data-view-slot="0"] .portrait-wrap .seat-flag{top:-34px!important;left:14%!important;background:#000a;border-radius:6px;padding:1px 4px}',
-    'html,body{touch-action:manipulation!important;overscroll-behavior:none!important}',
-    '.seat[data-view-slot="1"] .seat-chips{left:23.5%!important;top:84%!important}',
-    '.seat[data-view-slot="7"] .seat-chips{left:76.5%!important;top:84%!important}',
-    '.seat[data-view-slot="2"] .seat-chips{left:24%!important}',
-    '.seat[data-view-slot="6"] .seat-chips{left:76%!important}',
+    '.camera{transform:translate(-50%,calc(-50% - 4px)) scale(min(calc((100vw - 8px)/572px),calc((100dvh - 112px)/904px)))!important}',
+    'html,body{overscroll-behavior:none!important}',
+    '.stage{touch-action:none!important}',
+    'button{touch-action:manipulation!important}',
+    '.seat .pod{z-index:5!important}',
+    '.seat[data-view-slot="1"] .pocket,.seat[data-view-slot="7"] .pocket{top:-24px!important}',
+    '.seat[data-view-slot="2"] .pocket{top:-26px!important}',
+    '.seat[data-view-slot="6"] .pocket{top:-20px!important}',
+    '.seat[data-view-slot="3"] .pocket,.seat[data-view-slot="5"] .pocket{top:20px!important}',
+    '.seat[data-view-slot="0"] .seat-flag{top:140px!important;left:calc(50% + 78px)!important;right:auto!important;transform:translateX(-50%);z-index:8!important}',
+    '.seat[data-view-slot="4"] .seat-flag{top:140px!important;left:calc(50% - 78px)!important;right:auto!important;transform:translateX(-50%);z-index:8!important}',
+    '#nfSitBackIn{bottom:calc(50dvh - 77.1vw + 45px)!important;width:min(150px,38vw)!important;height:26px!important;padding:0!important;font-size:12px!important;letter-spacing:.04em;white-space:nowrap;border-width:1px!important}',
+    '@media (max-width:400px) and (max-height:730px){#nfSitBackIn{bottom:calc(1.2dvh + 93.6px)!important}}',
     /* Jerry Dec14 21:52 geometry: nothing covers face/cards/buttons.
        Talk up ~2% (bottom 118->136), ADMIN aligned right:8 under it,
        clear of action bar top (93). Hero pocket lifted/left off face.
@@ -824,13 +831,13 @@
   // seated, so a hero seated mid-hand (sitting out, waiting next hand)
   // or spectating had no visible way in. Adapter owns this button;
   // master untouched. Visible whenever spectating or hero sitting out.
-  var sitBtn=null, sitConfirmedHand=-1;
+  var sitBtn=null, sitConfirmedHand=-1, joinRetries=0;
   function updateSitButton(){
     try{
       var hero=null;
       if(lastRoom&&joinedSeat>=0) hero=(lastRoom.seats||[]).filter(function(x){return x&&x.seat===joinedSeat})[0];
       var sitting=!!(hero&&hero.sittingOut);
-      var show=firstSnapshotPainted&&((joinedSeat<0)||sitting);
+      var show=firstSnapshotPainted&&((joinedSeat<0)||(sitting&&lastRoom&&lastRoom.yourSeat>=0));
       if(!show){ if(sitBtn) sitBtn.style.display='none'; return; }
       if(!sitBtn){
         sitBtn=document.createElement('button'); sitBtn.id='nfSitBackIn'; sitBtn.type='button';
@@ -848,7 +855,7 @@
       }
       sitBtn.style.bottom=(myRole==='creator'?'214px':'132px');
       sitBtn.style.display='block';
-      sitBtn.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'YOU ARE IN — NEXT HAND' : 'SIT BACK IN');
+      sitBtn.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'IN — NEXT HAND' : 'SIT BACK IN');
     }catch(e){}
   }
 
@@ -1351,7 +1358,7 @@
       joinInFlight = false;
       if (msg.token) {
         token = msg.token;
-        lsSet(tokenKey, token);
+        if(msg.table&&msg.table!==tableId){lsSet('nikkiflixs_poker_token_'+msg.table,token);lsDel(tokenKey);}else lsSet(tokenKey, token);
         if (msg.table && msg.table !== tableId) {
           // Server routed to a sibling copy (base full): remember it there too.
           lsSet('nikkiflixs_poker_token_' + msg.table, token);
@@ -1383,12 +1390,20 @@
       if (err.code === 'not-your-turn' || err.code === 'no-hand' || err.code === 'not-active') return;
       var joinFailed = joinedSeat < 0 && (wantJoin || joinInFlight);
       if (joinFailed) { // e.g. table-full: stay on spectate paint
-        wantJoin = false;
+        if (!(err && err.code === 'table-full')) wantJoin = false;
         joinInFlight = false;
         setJoined(-1);
       }
       emitToClient({ type: 'error', code: err.code || 'server-error', msg: err.msg || 'Server error' });
-      if (joinFailed) sendSpectate();
+      if (joinFailed) { sendSpectate();
+        // Table momentarily full mid-hand (no bot can yield without
+        // corrupting the hand): queue the sit-in, retry until a seat
+        // frees between hands / on a fold. Button stays IN — NEXT HAND.
+        if (err && err.code === 'table-full' && wantJoin) {
+          joinRetries = (joinRetries || 0) + 1;
+          if (joinRetries <= 20) setTimeout(function(){ if (wantJoin && joinedSeat < 0) sendJoin(); }, 2000);
+        }
+      }
     });
   }
 
