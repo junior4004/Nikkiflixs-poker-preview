@@ -72,9 +72,15 @@
     } catch (e) {}
     return '';
   }
+  function saveAvatarToServer(path) {
+    var tok = lsGet(SESSION_KEY);
+    if (!tok || !AVATAR_RE.test(path || '')) return;
+    try { fetch(API_BASE + '/api/avatar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify({ avatar: path }) }).catch(function () {}); } catch (e) {}
+  }
   function rememberAvatar(path) {
     if (!AVATAR_RE.test(path || '')) return;
     lsSet(AVATAR_KEY, path);
+    saveAvatarToServer(path);
     try {
       var acct = JSON.parse(lsGet(ACCOUNT_KEY) || '{}');
       if (acct && (acct.username || acct.role)) {
@@ -84,6 +90,7 @@
     } catch (e) {}
   }
 
+  var justSignedUp = false;
   function missingSteps() {
     var steps = [];
     if (lsGet(AGE_KEY) !== '1') steps.push('age');
@@ -96,13 +103,38 @@
       if (!loc || (Date.now() - loc) > LOC_TTL) steps.push('location');
     }
     if (!restoreAvatar()) {
-      /* Already logged in and finished the gate before: straight in with
-         the default face instead of blocking on a re-pick. First-timers
-         (no session yet, or gate never finished) still pick their own. */
-      if (lsGet(SESSION_KEY) && lsGet(DONE_KEY) === '1') rememberAvatar(avatarPathFor(3));
+      /* Signed-in session = existing account: never re-pick. Default face
+         only until /api/me restores the saved one; first-timers with no
+         session still pick their own. */
+      if (lsGet(SESSION_KEY) && !justSignedUp) rememberAvatar(avatarPathFor(3));
       else steps.push('avatar');
     }
     return steps;
+  }
+
+  /* Signed-in session recognized: restore profile (username/role/avatar/
+     balance) from the server; dead session clears and asks login once. */
+  if (lsGet(SESSION_KEY) && !isGuest()) {
+    try {
+      fetch(API_BASE + '/api/me', { headers: { 'Authorization': 'Bearer ' + lsGet(SESSION_KEY) } })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) {
+            if (ssGet('nikkiflixs_session_rechecked') === '1') return;
+            ssSet('nikkiflixs_session_rechecked', '1');
+            lsRemove(SESSION_KEY); lsRemove(ACCOUNT_KEY); lsRemove(DONE_KEY);
+            try { location.reload(); } catch (e) {}
+            return;
+          }
+          var acct = { username: x.j.username, role: x.j.role };
+          if (AVATAR_RE.test(x.j.avatar || '')) { acct.avatar = x.j.avatar; lsSet(AVATAR_KEY, x.j.avatar); }
+          else if (restoreAvatar()) { acct.avatar = lsGet(AVATAR_KEY); saveAvatarToServer(acct.avatar); }
+          lsSet(ACCOUNT_KEY, JSON.stringify(acct));
+          if (typeof x.j.bankroll === 'number') lsSet('nikkiflixs_bankroll', String(x.j.bankroll));
+          lsSet(DONE_KEY, '1');
+          try { var hero = document.querySelector('.seat.you .portrait'); if (hero && acct.avatar) hero.src = acct.avatar; } catch (e) {}
+        }).catch(function () {});
+    } catch (e) {}
   }
 
   var pending = missingSteps();
@@ -257,7 +289,7 @@
         fetch(API_BASE + '/api/' + mode, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) })
           .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (x) {
-            if (!x.ok) { msg.textContent = (x.j && x.j.error) || 'Something went wrong.'; return; }
+            if (!x.ok) { msg.textContent = (mode === 'signup' && /taken/i.test((x.j && x.j.error) || '')) ? 'That account already exists — tap LOG IN with your password.' : ((x.j && x.j.error) || 'Something went wrong.'); return; }
             lsSet(SESSION_KEY, x.j.token || '');
             var acct = { username: x.j.username, role: x.j.role };
             var serverAvatar = x.j.avatar || x.j.avatarPath || '';
@@ -265,10 +297,18 @@
             else if (restoreAvatar()) acct.avatar = lsGet(AVATAR_KEY);
             lsSet(ACCOUNT_KEY, JSON.stringify(acct));
             if (acct.avatar) lsSet(AVATAR_KEY, acct.avatar);
+            if (typeof x.j.bankroll === 'number') lsSet('nikkiflixs_bankroll', String(x.j.bankroll));
             lsRemove(GUEST_KEY);
             ssRemove(GUEST_SESSION_KEY);
             if (x.j.role === 'creator') creatorLogin = true;
-            showStep('code');
+            if (mode === 'signup') justSignedUp = true;
+            if (mode === 'login') {
+              /* Returning account: profile restored, no code, no avatar pick. */
+              if (!acct.avatar) rememberAvatar(avatarPathFor(3));
+              else if (!AVATAR_RE.test(serverAvatar)) saveAvatarToServer(acct.avatar);
+              lsSet(AGE_KEY, '1');
+              finish();
+            } else showStep('code');
           })
           .catch(function () { msg.textContent = 'Could not reach the server — check your connection and try again.'; });
       };
