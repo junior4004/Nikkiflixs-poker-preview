@@ -106,7 +106,7 @@
       /* Signed-in session = existing account: never re-pick. Default face
          only until /api/me restores the saved one; first-timers with no
          session still pick their own. */
-      if (lsGet(SESSION_KEY) && !justSignedUp) rememberAvatar(avatarPathFor(3));
+      if (lsGet(SESSION_KEY) && !justSignedUp && ssGet('nikkiflixs_oauth_new') !== '1') rememberAvatar(avatarPathFor(3));
       else steps.push('avatar');
     }
     return steps;
@@ -279,7 +279,33 @@
         '<input id="nkPass" type="password" placeholder="Password" autocomplete="current-password">' +
         '<button class="nk-btn" id="nkSignup" type="button">SIGN UP</button>' +
         '<button class="nk-btn nk-secondary" id="nkLogin" type="button">LOG IN</button>' +
+        '<div id="nkOauth"></div>' +
         '<div class="nk-msg" id="nkLoginMsg"></div>';
+      /* Google + Facebook sign-in (Jerry 2026-12-14): buttons light up
+         only when the server says the provider is configured; until
+         Jerry pastes the IDs/secrets in Render they show honest
+         setup-pending state, never a dead tap. Return path = this page,
+         so invite.html lands back here and then Red Table 1. */
+      (function () {
+        var box = document.getElementById('nkOauth');
+        if (!box) return;
+        var ret = encodeURIComponent(location.pathname + location.search);
+        var mk = function (provider, label, configured) {
+          var b = document.createElement('button');
+          b.className = 'nk-btn nk-secondary';
+          b.type = 'button';
+          b.textContent = configured ? ('CONTINUE WITH ' + label) : ('CONTINUE WITH ' + label + ' — SETUP PENDING');
+          b.disabled = !configured;
+          if (configured) b.addEventListener('click', function () {
+            location.href = API_BASE + '/api/oauth/' + provider + '/start?return=' + ret;
+          });
+          box.appendChild(b);
+        };
+        fetch(API_BASE + '/api/oauth/status').then(function (r) { return r.json(); }).then(function (j) {
+          mk('google', 'GOOGLE', !!(j && j.google));
+          mk('facebook', 'FACEBOOK', !!(j && j.facebook));
+        }).catch(function () { mk('google', 'GOOGLE', false); mk('facebook', 'FACEBOOK', false); });
+      })();
       var doAuth = function (mode) {
         var u = (document.getElementById('nkUser').value || '').trim();
         var p = document.getElementById('nkPass').value || '';
@@ -428,6 +454,7 @@
       goBtn.addEventListener('click', function () {
         if (!pickedAvatar) return;
         rememberAvatar(pickedAvatar);
+        ssRemove('nikkiflixs_oauth_new');
         window.__NIKKIFLIXS_AVATAR_KEY__ = avatarKeyForPath(pickedAvatar);
         /* On table pages, move the hero portrait at once (the table's own
            load path already applied the old stored avatar, if any). */
