@@ -7,14 +7,25 @@
  * table red-low-001 (blinds 1/2, buy-in 1000 = effective max, Promise seat 5
  * reserved server-side).
  *
- * Flow: an invite arrival (?invite=1 — the invite page forces sign-in
- * first, then lands here) seats straight away and never paints spectate;
- * a stored token resumes its seat the same way. Any other arrival
- * spectates first — a signed-in account by itself is not intent to sit at
- * this table — and SIT IN (or tapping an open chair) joins the exact
- * requested seat. Token persists per table in localStorage so a reload /
- * reconnect resumes the same seat. No table code is changed — this file is
- * loaded by two added <script> tags only.
+ * Flow (spectate/local-engine fix 2026-12-14): the SERVER snapshot is
+ * the only paint, always. On script load — synchronously, before any
+ * socket work — a gate hides every local-engine paint surface (hole /
+ * board cards, bets, deck, flights, nameplates, stacks, pot) and the
+ * adapter attaches to fresh-main the moment it exists (attach kills the
+ * local bot game: mpMode + liveSoloKilled + clearTimers), without
+ * waiting for socket.io to load. The gate lifts only when the first
+ * server snapshot is emitted to the client. There is no local fallback:
+ * if the server never answers, the gate stays and a connecting pill
+ * says so. An invite arrival (?invite=1) or a stored token claims its
+ * seat straight away; any other arrival spectates — a signed-in account
+ * by itself is not intent to sit — and SIT IN (or tapping an open
+ * chair) joins the exact requested seat. Spectating paints the same
+ * continuous server hand (backs only, no hole faces anywhere in the
+ * snapshot) and keeps painting while a seat claim is in flight, so
+ * spectating -> seated is the same hand/board/pot with no freeze,
+ * restart, or re-deal. Token persists per table in localStorage so a
+ * reload / reconnect resumes the same seat. No table code is changed —
+ * this file is loaded by two added <script> tags only.
  *
  * Paint law (passed Red Table 1): seat 5 is Promise, always. The server
  * seats a regular bot in her chair under a bot name; the adapter maps
@@ -29,6 +40,15 @@
  * occupied seat, signaling over the poker socket (voice:offer/answer/
  * candidate, relayed seat-to-seat by the server). STUN only, no TURN.
  *
+ * Dec 14 client faults (adapter-only, locked table code untouched):
+ * fold flight origin, seat-flag placement, reveal MUCK + sequential
+ * shown-card paint. Creator ADMIN (Jerry design, supersedes the separate
+ * RELOAD / COIN CODE buttons): ONE creator-only ADMIN button under TALK,
+ * invisible to players; tap opens the admin panel over the table
+ * (RELOAD +8,000,000 / ADD COINS to an exact screen name / GENERATE CODE
+ * tied to a screen name with a description); X returns to the table
+ * with no leave/disconnect.
+ *
  * The pure mapping functions (mapRoomToSnapshot / mapChoiceToEmit /
  * cardToPair) are exported for Node tests; browser init only runs when a
  * real window/document exists.
@@ -42,6 +62,61 @@
   var SMALL_BLIND = 1, BIG_BLIND = 2; // Red Table 1 blinds, painted as passed
   var PROMISE_SEAT = 5, PROMISE_NAME = 'Promise';
   var HUMAN_TURN_SECONDS = 30; // live server pace humanTurnMs=30000 (health 2026-12-14)
+
+  /* Adapter-injected CSS (locked table CSS untouched):
+   * 1) Fold origin: locked CSS `.seat.folded .pocket{display:none}` collapses
+   *    the hole-card rects to 0,0, so fresh-main's fold flight (which
+   *    measures the .hole nodes AFTER the folded paint) starts at the top
+   *    of the screen instead of the player's seat. Keeping the folded
+   *    pocket laid out (display:flex) leaves real seat geometry to measure;
+   *    (fresh-main reparents .pocket into .pod, so no child selector.)
+   *    The holes themselves stay opacity:0 in the live paint (hero's grayed
+   *    private cards still show exactly as locked code paints them).
+   * 2) Seat flag: locked `.seat-flag{top:-9px;right:-17px}` sits where the
+   *    pocket lane lands on side seats (slot 1 pocket left:101px), so hole
+   *    cards cover the flag. Move it above the portrait (above the emoji /
+   *    emotion layer, z 40, pointer-events none), clear of every pocket
+   *    lane (pocket tops by view slot: 1:-16 2:-18 3:28 4:154 5:28 6:-9
+   *    7:-16; flag occupies pod y -42..-20). Hero slot 0 pocket rides above
+   *    the pod (top:-87), so hero flag goes below the nameplate instead. */
+  /* Pre-snapshot gate: from adapter script load until the first server
+   * snapshot paints, NO local-engine surface may show — the locked
+   * table auto-starts a fast-forward local bot hand ~600ms after load
+   * (direct-start +250ms, GF_startLocalBots +350ms, gameSpeed 0.02),
+   * which dealt/painted hero-side cards and showdown faces before the
+   * server snapshot landed (friend saw hands before Jerry sat in;
+   * funky fast deal / cards side-top until sit-in). Hiding every paint
+   * surface the local engine can touch makes that hand invisible even
+   * if it starts before attach; attach (below) kills it outright. */
+  var GATE_CSS = [
+    'html.nf-awaiting-server .hole,html.nf-awaiting-server .board-card,html.nf-awaiting-server .round-bet,html.nf-awaiting-server #deck,html.nf-awaiting-server #motion,html.nf-awaiting-server .flying-card,html.nf-awaiting-server .seat .nameplate,html.nf-awaiting-server .seat .seat-chips,html.nf-awaiting-server .pot-chips,html.nf-awaiting-server #potValue,html.nf-awaiting-server .pot-award-label{opacity:0!important;visibility:hidden!important}'
+  ].join('\n');
+
+  var ADAPTER_CSS = [
+    'article.seat.folded .pocket{display:flex!important}',
+    '.seat .portrait-wrap .seat-flag{top:-30px!important;right:auto!important;left:50%!important;transform:translateX(-50%);font-size:22px!important;line-height:1;z-index:40!important;pointer-events:none}',
+    '.seat[data-view-slot="0"] .portrait-wrap .seat-flag{top:142px!important}'
+  ].join('\n');
+
+  /* Creator ADMIN geometry (fixed, right side, under the talk area).
+   * TALK: right:12 bottom:120 56x56.
+   * ADMIN: right:8 bottom:86 104x32 — directly under TALK (2px gap),
+   *   35px above the action bar top (bottom:51), clear of MUCK
+   *   (centered, bottom:182), FLAG (left), and SIT BACK IN (centered,
+   *   bottom:182 for creator). One button only; players never see it. */
+  function creatorButtonRects(w, h) {
+    return {
+      talk:   { x: w - 68,  y: h - 176, w: 56,  h: 56 },
+      admin:  { x: w - 112, y: h - 118, w: 104, h: 32 },
+      muck:   { x: Math.round(w / 2 - 75), y: h - 228, w: 150, h: 46 },
+      flagBtn:{ x: 8, y: h - 188, w: 89, h: 38 }
+    };
+  }
+  function actionButtonRects(w, h) {
+    var bw = (w - 20 - 27) / 4, out = {}, names = ['fold', 'check', 'call', 'raise'];
+    names.forEach(function (n, i) { out[n] = { x: 10 + i * (bw + 9), y: h - 51, w: bw, h: 42 }; });
+    return out;
+  }
 
   // Invite arrival = seat intent. Signed-in alone is not: opening the
   // table to look/check must not take a chair. (The invite page already
@@ -165,9 +240,10 @@
       if (s && !s.empty && s.seat >= 0 && s.seat < 8) bets[s.seat] = Math.max(0, intOr(s.bet, 0));
     });
 
-    // 'reveal' is the live server's result-hold state: paint it as hand over
-    // so the client's lastResult sequence runs.
-    var handRunning = room.state !== 'waiting' && room.state !== 'reveal' && room.state !== undefined;
+    // 'reveal' is the showdown decision phase (bettor shown first, then
+    // clockwise MUCK-or-auto-show): the hand is still running, backs stay
+    // up until a hand is shown, and no payout paint runs yet.
+    var handRunning = room.state !== 'waiting' && room.state !== undefined;
     var localCards = [];
     if (hero && Array.isArray(hero.hole)) {
       localCards = hero.hole.map(cardToPair).filter(Boolean);
@@ -239,7 +315,35 @@
       buyIn: isRedLow ? BUY_IN : Math.max(0, intOr(room.buyIn, 0)),
       minimumBuyin: isRedLow ? 1 : Math.max(0, intOr(room.minBuyIn, 1)),
       activeTurn: activeTurn,
-      lastResult: mapLastResult(room.lastResult, room.seats)
+      // During reveal, lastResult carries ONLY the hands shown so far
+      // (sequential paint); winners stay empty until payout. After reveal
+      // the server lastResult (shown hands only, mucked holes withheld)
+      // passes through mapLastResult as before.
+      // Spectating = backs only, NO hole faces anywhere in the snapshot:
+      // shown/showdown holes are stripped while unseated (names and hand
+      // names stay, so the result still reads). Seated snapshots carry
+      // them exactly as before. localCards is already [] unseated.
+      lastResult: (function () {
+        var lr = room.state === 'reveal' && room.reveal ? {
+          hand: Math.max(0, intOr(room.hand, 0)), wonByFold: false,
+          board: Array.isArray(room.board) ? room.board.slice() : [],
+          winners: [],
+          showdown: (room.reveal.shown || []).map(function (sd) {
+            return { seat: sd.seat, name: sd.seat === PROMISE_SEAT ? PROMISE_NAME : String(sd.name || ''),
+                     hole: Array.isArray(sd.hole) ? sd.hole.slice() : [], handName: String(sd.handName || '') };
+          })
+        } : mapLastResult(room.lastResult, room.seats);
+        if (lr && localSeat < 0) lr.showdown.forEach(function (sd) { sd.hole = []; });
+        return lr;
+      })(),
+      reveal: room.reveal ? { order: room.reveal.order, idx: room.reveal.idx,
+        currentSeat: room.reveal.currentSeat, deadline: room.reveal.deadline,
+        muckedSeats: room.reveal.muckedSeats || [],
+        shown: (room.reveal.shown || []).map(function (sd) {
+          return { seat: sd.seat, name: sd.seat === PROMISE_SEAT ? PROMISE_NAME : String(sd.name || ''),
+                   hole: localSeat < 0 ? [] : (Array.isArray(sd.hole) ? sd.hole.slice() : []),
+                   handName: String(sd.handName || '') };
+        }) } : null
     };
   }
 
@@ -285,7 +389,11 @@
     SMALL_BLIND: SMALL_BLIND,
     BIG_BLIND: BIG_BLIND,
     PROMISE_SEAT: PROMISE_SEAT,
-    PROMISE_NAME: PROMISE_NAME
+    PROMISE_NAME: PROMISE_NAME,
+    ADAPTER_CSS: ADAPTER_CSS,
+    GATE_CSS: GATE_CSS,
+    creatorButtonRects: creatorButtonRects,
+    actionButtonRects: actionButtonRects
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -360,17 +468,201 @@
   var joinedSeat = -1;        // seat we actually hold, -1 = not seated yet
   var myRole = null;
   function accountToken(){ var v=lsGet('nikkiflixs_session'); return v && v.trim() ? v.trim() : undefined; }
-  function showReload(){ if(myRole!=='creator'||document.getElementById('nfCreatorReload')) return; var b=document.createElement('button'); b.id='nfCreatorReload'; b.type='button'; b.textContent='RELOAD +8,000,000'; b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:#ffd968;color:#111;border:2px solid #111;border-radius:999px;padding:10px 14px;font-weight:800;font-size:14px'; b.onclick=function(){ if(socket&&socket.connected) socket.emit('creatorReload',{accountToken:accountToken()}); }; document.body.appendChild(b); }
+  // Creator everything free: locked table gates ammo/flamethrower/drinks/
+  // pops/flag on creatorOn() = localStorage nikkiflixs_creator==='1' (the
+  // PIN mode), NOT on the server account role — so a server-verified
+  // creator with no PIN flag set got 'ammo is cash, coming soon' on the
+  // machine gun (tomato has no ammo gate, so it worked). On a joined
+  // message whose role the SERVER verified as creator, set the table's
+  // own creator flag + top ammo/pops/flame to the locked creator levels;
+  // locked consumeAmmo then refills to 10 forever (infinite, no buy).
+  // Server money (ADMIN reload / add-coins / codes) stays server-gated by account token.
+  function applyCreatorFree(isCreator){
+    try{
+      if(isCreator){
+        lsSet('nikkiflixs_creator','1'); lsDel('nikkiflixs_creator_off');
+        lsSet('nikkiflixs_unlock_flame','1');
+        var a={mg:10,pt:10,sg:10,gr:10,ar:10,bo:10,ptShots:6};
+        try{ var raw=JSON.parse(lsGet('nikkiflixs_ammo')||'{}');
+          ['mg','pt','sg','gr','ar','bo'].forEach(function(k){ a[k]=Math.max(10,parseInt(raw[k],10)||0); });
+        }catch(e){}
+        lsSet('nikkiflixs_ammo',JSON.stringify(a));
+        ['nikkiflixs_pops_taunt','nikkiflixs_pops_mad'].forEach(function(k){
+          if((parseInt(lsGet(k),10)||0)<10) lsSet(k,'10');
+        });
+      } else if(!lsGet('nikkiflixs_creator_pin')){
+        // Non-creator joined and no PIN creator mode on this phone: do not
+        // leave a previous creator session's free flag behind.
+        lsDel('nikkiflixs_creator');
+      }
+    }catch(e){}
+  }
+  // Creator ADMIN: ONE button under TALK, creator-only (server-verified
+  // role from the joined message), invisible to players. Supersedes the
+  // separate RELOAD + COIN CODE buttons — both live inside the panel now.
+  // If a later join on this phone is not the creator, button + panel are
+  // removed so nothing admin is left behind for a player.
+  function syncAdminButton(){
+    var existing=document.getElementById('nfAdminBtn');
+    if(myRole!=='creator'){
+      if(existing) existing.remove();
+      var open=document.getElementById('nfAdminPanel'); if(open) open.remove();
+      return;
+    }
+    if(existing) return;
+    var b=document.createElement('button'); b.id='nfAdminBtn'; b.type='button'; b.textContent='ADMIN';
+    b.style.cssText='position:fixed;right:8px;bottom:86px;z-index:9999;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
+    b.onclick=openAdminPanel;
+    document.body.appendChild(b);
+    updateSitButton(); // keep SIT BACK IN clear of the ADMIN button
+  }
+  function adminFetch(path, payload){
+    var tok=accountToken();
+    if(!tok) return Promise.resolve({status:0,j:{error:'Not signed in on this phone — sign in as the creator first. Nothing done.'}});
+    return fetch(SERVER_URL+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify(payload)})
+      .then(function(r){ return r.json().catch(function(){return {};}).then(function(j){ return {status:r.status,j:j}; }); })
+      .catch(function(){ return {status:0,j:{error:'Server not answering — nothing done. Try again in a few seconds.'}}; });
+  }
+  function fmtCoins(n){ return Number(n).toLocaleString('en-US'); }
+  // Admin panel over the table. X (or tapping the dim area outside the
+  // card) only removes the panel: no leave, no disconnect, seat and hand
+  // keep running underneath. Server routes (accounts.js, creator role
+  // from Bearer session): POST /api/admin/add-coins {username,coins},
+  // POST /api/admin/codes {coins,username,description} -> single-use,
+  // no-expiry, name-tied code; player credits it via Enter Code at
+  // signup/login (POST /api/redeem-code). RELOAD reuses the existing
+  // creatorReload socket emit; creatorReloaded confirms in the panel.
+  function openAdminPanel(){
+    if(myRole!=='creator') return;
+    var old=document.getElementById('nfAdminPanel'); if(old){ old.remove(); return; }
+    var inp='width:100%;box-sizing:border-box;padding:10px;font-size:16px;font-weight:700;text-align:center;border-radius:8px;border:1px solid #d7a44d;background:#000;color:#ffe9a8;margin-bottom:8px';
+    var lbl='display:block;font-size:12px;font-weight:800;letter-spacing:.04em;margin:0 0 5px';
+    var gold='width:100%;height:46px;background:#ffd968;color:#111;border:2px solid #111;border-radius:999px;font-weight:900;font-size:15px;cursor:pointer;padding:0';
+    var out='margin-top:10px;font-size:14px;line-height:1.45;word-break:break-word;min-height:20px';
+    var sec='border-top:1px solid #d7a44d55;padding-top:14px;margin-top:14px';
+    var panel=document.createElement('div'); panel.id='nfAdminPanel';
+    panel.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:sans-serif';
+    panel.innerHTML='<div id="nfAdminCard" style="position:relative;width:min(340px,100%);box-sizing:border-box;background:#17120d;color:#ffe9a8;border:2px solid #d7a44d;border-radius:16px;box-shadow:0 10px 34px #000d;text-align:center">'
+      +'<button id="nfAdminClose" type="button" aria-label="Back to table" style="position:absolute;top:8px;right:8px;z-index:2;width:38px;height:38px;background:#17120d;color:#ffe9a8;border:1px solid #d7a44d;border-radius:999px;font-weight:900;font-size:17px;cursor:pointer;padding:0">X</button>'
+      +'<div style="max-height:92dvh;overflow-y:auto;box-sizing:border-box;padding:18px 16px 16px;border-radius:16px">'
+      +'<div style="font-weight:900;font-size:18px;letter-spacing:.08em;margin-bottom:14px">ADMIN</div>'
+      +'<button id="nfAdminReload" type="button" style="'+gold+'">RELOAD +8,000,000</button>'
+      +'<div id="nfAdminReloadOut" style="'+out+'"></div>'
+      +'<div style="'+sec+'"><div style="font-weight:900;font-size:15px;margin-bottom:10px">ADD COINS</div>'
+      +'<label style="'+lbl+'">EXACT SCREEN NAME</label>'
+      +'<input id="nfAddName" type="text" autocomplete="off" autocapitalize="none" placeholder="Screen name" style="'+inp+'">'
+      +'<label style="'+lbl+'">GOLD COINS TO ADD</label>'
+      +'<input id="nfAddAmt" type="number" inputmode="numeric" min="1" max="100000000" placeholder="Amount" style="'+inp+'">'
+      +'<button id="nfAddGo" type="button" style="'+gold+'">ADD COINS NOW</button>'
+      +'<div id="nfAddOut" style="'+out+'"></div></div>'
+      +'<div style="'+sec+'"><div style="font-weight:900;font-size:15px;margin-bottom:10px">GENERATE CODE</div>'
+      +'<label style="'+lbl+'">GOLD COINS ON THE CODE</label>'
+      +'<input id="nfCodeAmt" type="number" inputmode="numeric" min="1" max="100000000" value="100000" style="'+inp+'">'
+      +'<label style="'+lbl+'">SCREEN NAME THIS CODE IS FOR</label>'
+      +'<input id="nfCodeName" type="text" autocomplete="off" autocapitalize="none" placeholder="Screen name" style="'+inp+'">'
+      +'<label style="'+lbl+'">DESCRIPTION (WHAT THIS IS FOR)</label>'
+      +'<input id="nfCodeDesc" type="text" maxlength="200" placeholder="e.g. cash deal, lifetime top tier" style="'+inp+'">'
+      +'<button id="nfCodeGen" type="button" style="'+gold+'">GENERATE CODE</button>'
+      +'<div id="nfCodeOut" style="'+out+'"></div></div>'
+      +'</div></div>';
+    document.body.appendChild(panel);
+    function closePanel(){ panel.remove(); }
+    panel.querySelector('#nfAdminClose').onclick=closePanel;
+    panel.onclick=function(e){ if(e&&e.target===panel) closePanel(); };
+    panel.querySelector('#nfAdminReload').onclick=function(){
+      var o=panel.querySelector('#nfAdminReloadOut');
+      if(socket&&socket.connected){ o.textContent='Reloading…'; socket.emit('creatorReload',{accountToken:accountToken()}); }
+      else o.textContent='Not connected to the table right now — no reload sent.';
+    };
+    panel.querySelector('#nfAddGo').onclick=function(){
+      var o=panel.querySelector('#nfAddOut');
+      var name=String(panel.querySelector('#nfAddName').value||'').trim();
+      var coins=Math.floor(Number(panel.querySelector('#nfAddAmt').value));
+      if(!name){ o.textContent='Type the exact screen name first. Nothing added.'; return; }
+      if(!isFinite(coins)||coins<1||coins>100000000){ o.textContent='Coins must be a whole number from 1 to 100,000,000. Nothing added.'; return; }
+      o.textContent='Adding…';
+      adminFetch('/api/admin/add-coins',{username:name,coins:coins}).then(function(res){
+        if(res.status===200&&res.j&&res.j.ok){
+          o.textContent='Added '+fmtCoins(res.j.coins)+' gold coins to '+res.j.username+'. Their account now has '+fmtCoins(res.j.bankroll)+' gold coins.';
+        } else {
+          o.textContent=(res.j&&res.j.error)?res.j.error:('Server answered '+res.status+' — nothing added.');
+        }
+      });
+    };
+    panel.querySelector('#nfCodeGen').onclick=function(){
+      var o=panel.querySelector('#nfCodeOut');
+      var coins=Math.floor(Number(panel.querySelector('#nfCodeAmt').value));
+      var name=String(panel.querySelector('#nfCodeName').value||'').trim();
+      var desc=String(panel.querySelector('#nfCodeDesc').value||'').trim();
+      if(!isFinite(coins)||coins<1||coins>100000000){ o.textContent='Coins must be a whole number from 1 to 100,000,000. No code made.'; return; }
+      if(!name){ o.textContent='Type the screen name this code is for. No code made.'; return; }
+      o.textContent='Making code…';
+      adminFetch('/api/admin/codes',{coins:coins,username:name,description:desc}).then(function(res){
+        if(res.status===201&&res.j&&res.j.code){
+          o.innerHTML='';
+          var big=document.createElement('div'); big.textContent=res.j.code;
+          big.style.cssText='font-size:24px;font-weight:900;letter-spacing:.06em;color:#ffd968;word-break:break-all';
+          var sub=document.createElement('div');
+          sub.textContent=fmtCoins(res.j.coins)+' gold coins · one use · no expiry · only for '+(res.j.username||name)
+            +(res.j.description?(' · '+res.j.description):'')+' · they enter it at signup/login under Enter Code';
+          var copy=document.createElement('button'); copy.type='button'; copy.textContent='COPY CODE';
+          copy.style.cssText='margin-top:8px;height:36px;padding:0 18px;background:#241a12;color:#ffe9a8;border:1px solid #d7a44d;border-radius:999px;font-weight:800;cursor:pointer';
+          copy.onclick=function(){ try{ navigator.clipboard.writeText(res.j.code); copy.textContent='COPIED'; }catch(e){} };
+          o.appendChild(big); o.appendChild(sub); o.appendChild(copy);
+        } else {
+          o.textContent=(res.j&&res.j.error)?res.j.error:('Server answered '+res.status+' — no code made.');
+        }
+      });
+    };
+  }
   // Invite arrival seats without a spectate paint; signed-in alone does
   // not (shouldAutoJoin). SIT IN / chair tap set this later otherwise.
   var wantJoin = shouldAutoJoin({ invite: inviteIntent, signedIn: !!signedInName(), hasToken: !!token });
   var joinInFlight = false;   // one join/resume-for-seat on the wire at a time
-  // While a seat is being claimed (invite, token resume, SIT IN, chair
-  // tap) spectate snapshots are held back so the table never paints the
-  // spectate view first / flips hero perspective. Released on joined,
-  // on join error, or by the hold timer if the server never answers.
-  var holdSpectatePaint = wantJoin || !!token;
-  var holdTimer = null;
+  // No spectate hold (spectate fix): spectate snapshots paint the same
+  // continuous server hand while a seat claim is in flight — holding
+  // them froze the table, then jumped. Continuity is kept by painting
+  // every room; the seated snapshot for the same hand diffs as sameHand
+  // in fresh-main's FX queue (no re-deal, no restart).
+  var firstSnapshotPainted = false; // gate lifts on first server paint
+  var gatePill = null, gatePillTimer = null, gateSlowTimer = null;
+  function installGate() {
+    try {
+      var st = document.createElement('style');
+      st.id = 'nfGateCss'; st.textContent = GATE_CSS;
+      (document.head || document.documentElement).appendChild(st);
+      if (document.documentElement && document.documentElement.classList)
+        document.documentElement.classList.add('nf-awaiting-server');
+    } catch (e) {}
+    var tries = 0;
+    (function pill() {
+      if (firstSnapshotPainted) return;
+      if (document.body && !gatePill) {
+        gatePill = document.createElement('div'); gatePill.id = 'nfGatePill';
+        gatePill.textContent = 'Connecting to the table\u2026';
+        gatePill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top));z-index:9998;background:#241a12;color:#ffe9a8;border:1px solid #d7a44d;border-radius:999px;padding:8px 16px;font:800 13px/1 sans-serif;pointer-events:none;box-shadow:0 4px 14px #000a';
+        document.body.appendChild(gatePill);
+        gateSlowTimer = setTimeout(function () {
+          if (!firstSnapshotPainted && gatePill)
+            gatePill.textContent = 'Still connecting \u2014 the table opens when the server answers.';
+        }, 12000);
+        return;
+      }
+      if (++tries < 200) gatePillTimer = setTimeout(pill, 50);
+    })();
+  }
+  function liftGate() {
+    if (firstSnapshotPainted) return;
+    firstSnapshotPainted = true;
+    try {
+      if (document.documentElement && document.documentElement.classList)
+        document.documentElement.classList.remove('nf-awaiting-server');
+    } catch (e) {}
+    if (gatePillTimer) { clearTimeout(gatePillTimer); gatePillTimer = null; }
+    if (gateSlowTimer) { clearTimeout(gateSlowTimer); gateSlowTimer = null; }
+    if (gatePill) { gatePill.remove(); gatePill = null; }
+  }
+  installGate(); // synchronous on script load, before any socket work
   var lastRoom = null;
   var lastSig = null;         // dedupe identical snapshots
   var turnKey = null, turnStartedAt = null;
@@ -382,44 +674,25 @@
 
   function emitToClient(msg) { if (subscriber) { try { subscriber(msg); } catch (e) {} } }
 
-  // fresh-main reads __NIKKIFLIXS_LIVE__.joined in nfIsJoined(): while a
-  // seat claim is pending it must read joined, or a spectate snapshot
-  // paints the spectate view over the claim. seat stays -1 until real.
+  // fresh-main reads __NIKKIFLIXS_LIVE__.joined in nfIsJoined(). It must
+  // read joined ONLY when really seated: reading joined during a seat
+  // claim made restoreAuthoritativeSnapshot swallow spectate snapshots
+  // (freeze, then jump). Unseated, spectate paint flows continuously.
   function publishLiveState() {
     try {
       global.__NIKKIFLIXS_LIVE__ = global.__NIKKIFLIXS_LIVE__ || {};
-      global.__NIKKIFLIXS_LIVE__.joined = joinedSeat >= 0 || wantJoin || holdSpectatePaint;
+      global.__NIKKIFLIXS_LIVE__.joined = joinedSeat >= 0;
       global.__NIKKIFLIXS_LIVE__.seat = joinedSeat;
       global.__NIKKIFLIXS_LIVE__.table = tableId;
       global.__NIKKIFLIXS_LIVE__.invite = inviteIntent;
-      global.__NIKKIFLIXS_LIVE__.pendingJoin = joinedSeat < 0 && (wantJoin || holdSpectatePaint);
+      global.__NIKKIFLIXS_LIVE__.pendingJoin = joinedSeat < 0 && wantJoin;
+      global.__NIKKIFLIXS_LIVE__.awaitingSnapshot = !firstSnapshotPainted;
     } catch (e) {}
   }
   function setJoined(seat) {
     if (seat !== joinedSeat) closeAllVoicePeers();
     joinedSeat = seat;
-    if (seat >= 0) releaseSpectateHold();
     publishLiveState();
-  }
-  function releaseSpectateHold() {
-    holdSpectatePaint = false;
-    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-  }
-  function armSpectateHold() {
-    holdSpectatePaint = true;
-    publishLiveState();
-    if (holdTimer) return;
-    holdTimer = setTimeout(function () {
-      holdTimer = null;
-      if (joinedSeat >= 0) return;
-      // Server never seated us: stop holding a blank table. Paint the
-      // spectate view (SIT IN / chair tap still work; wantJoin intent
-      // is kept so a reconnect still claims the seat).
-      releaseSpectateHold();
-      publishLiveState();
-      if (lastRoom) paintRoom(lastRoom);
-      else sendSpectate();
-    }, 12000);
   }
 
   // SIT IN / SIT BACK IN overlay: locked table hides its #sitIn once
@@ -432,13 +705,13 @@
       var hero=null;
       if(lastRoom&&joinedSeat>=0) hero=(lastRoom.seats||[]).filter(function(x){return x&&x.seat===joinedSeat})[0];
       var sitting=!!(hero&&hero.sittingOut);
-      var show=(joinedSeat<0&&!holdSpectatePaint)||sitting;
+      var show=firstSnapshotPainted&&((joinedSeat<0)||sitting);
       if(!show){ if(sitBtn) sitBtn.style.display='none'; return; }
       if(!sitBtn){
         sitBtn=document.createElement('button'); sitBtn.id='nfSitBackIn'; sitBtn.type='button';
-        sitBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:#ffd968;color:#111;border:2px solid #111;border-radius:999px;padding:14px 26px;font-weight:900;font-size:18px;box-shadow:0 4px 18px #000c';
+        sitBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+(myRole==='creator'?'182px':'84px')+';z-index:9999;background:#ffd968;color:#111;border:2px solid #111;border-radius:999px;padding:14px 26px;font-weight:900;font-size:18px;box-shadow:0 4px 18px #000c';
         sitBtn.onclick=function(){
-          if(joinedSeat<0){ wantJoin=true; armSpectateHold(); establish(); }
+          if(joinedSeat<0){ wantJoin=true; publishLiveState(); establish(); }
           else {
             sitConfirmedHand=lastRoom?lastRoom.hand:-1;
             if(heroStack()===0&&socket&&socket.connected) socket.emit('rebuy');
@@ -448,6 +721,7 @@
         };
         document.body.appendChild(sitBtn);
       }
+      sitBtn.style.bottom=(myRole==='creator'?'182px':'84px');
       sitBtn.style.display='block';
       sitBtn.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'YOU ARE IN — NEXT HAND' : 'SIT BACK IN');
     }catch(e){}
@@ -466,7 +740,6 @@
   function sendJoin() {
     if (!socket || !socket.connected || joinInFlight) return;
     joinInFlight = true;
-    armSpectateHold();
     var msg = { v: 1, table: tableId, name: resolveName(), buyIn: BUY_IN, token: token || undefined, accountToken: accountToken() };
     if (pendingSeat !== null) msg.seat = pendingSeat; // exact chair, never 5
     var av = resolveAvatarKey();
@@ -475,10 +748,9 @@
   }
   function sendResume() {
     if (!socket || !socket.connected) return;
-    if (joinedSeat < 0) { // claiming a held seat: no spectate paint first
+    if (joinedSeat < 0) { // claiming a held seat; spectate paint flows on
       if (joinInFlight) return;
       joinInFlight = true;
-      armSpectateHold();
     }
     socket.emit('resume', { v: 1, table: tableId, token: token, accountToken: accountToken() });
   }
@@ -506,20 +778,22 @@
     if (key !== turnKey) { turnKey = key; turnStartedAt = Date.now(); }
 
     if (intOr(room.yourSeat, -1) >= 0) { joinInFlight = false; setJoined(room.yourSeat); }
-    else if (!wantJoin && !holdSpectatePaint) setJoined(-1);
-    else publishLiveState();
-
-    // Seat claim pending and this room still has us unseated: hold the
-    // spectate paint. First paint must be the hero seated view.
-    if (holdSpectatePaint && joinedSeat < 0 && intOr(room.yourSeat, -1) < 0) {
-      armSpectateHold();
+    else if (joinedSeat >= 0) {
+      // Stale spectate room after we seated (claim race): never paint
+      // the spectate view over the seated hand. Keep the seated paint;
+      // the next seated room refreshes it.
       return;
-    }
+    } else publishLiveState();
+
+    // Paint every room — spectating, claim in flight, or seated — so
+    // the hand on screen is always the one continuous server hand.
     paintRoom(room);
     updateSitButton();
+    trackReveal(room);
   }
 
   function paintRoom(room) {
+    if (!subscriber) return; // fresh-main not attached yet: gate stays, room kept in lastRoom for attach repaint
     var snap = mapRoomToSnapshot(room, { revision: revision + 1, turnStartedAt: turnStartedAt, tableId: tableId });
     if (!snap) return;
     var sigObj = JSON.parse(JSON.stringify(snap));
@@ -530,9 +804,91 @@
     lastSig = sig;
     revision += 1;
     snap.serverRevision = revision;
-    emitToClient({ type: 'snapshot', snapshot: snap });
+    emitToClient({ type: 'snapshot', snapshot: snap }); // client paints synchronously
+    liftGate(); // first server paint is on screen: surfaces now hold server paint
+    publishLiveState();
     voiceSyncTargets(); // a human may have just sat down while our mic is live
   }
+
+  /* ---------------- reveal: MUCK button + sequential shown paint -------
+   * Server reveal phase: first bettor/last raiser auto-shows, then each
+   * remaining hand in order may MUCK (socket 'muck') or auto-shows on the
+   * 5s timeout. Adapter owns the MUCK button (locked table has none in
+   * live mode) and paints each shown hand face-up at its seat as it is
+   * shown — sequential because the server reveals one hand at a time —
+   * and keeps shown/winner cards visible through payout until the next
+   * hand. Mucked hands paint face-down/gone; their holes never arrive. */
+  var muckBtn=null, muckSentKey=null;
+  var shownHand=-1, shownBySeat={}, muckedBySeat={};
+  function updateMuckButton(room){
+    try{
+      var cur=(room&&room.state==='reveal'&&room.reveal)?room.reveal.currentSeat:-1;
+      var show=cur>=0&&cur===joinedSeat&&muckSentKey!==(room.hand+':'+room.reveal.idx);
+      if(!show){ if(muckBtn) muckBtn.style.display='none'; return; }
+      if(!muckBtn){
+        muckBtn=document.createElement('button'); muckBtn.id='nfMuckBtn'; muckBtn.type='button'; muckBtn.textContent='MUCK';
+        muckBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:182px;width:150px;height:46px;z-index:9999;background:#681b23;color:#fff;border:2px solid #f3d999;border-radius:999px;font-weight:900;font-size:18px;box-shadow:0 4px 18px #000c;cursor:pointer;padding:0';
+        muckBtn.onclick=function(){
+          if(lastRoom&&lastRoom.reveal) muckSentKey=lastRoom.hand+':'+lastRoom.reveal.idx;
+          muckBtn.style.display='none';
+          if(socket&&socket.connected) socket.emit('muck');
+        };
+        document.body.appendChild(muckBtn);
+      }
+      muckBtn.style.display='block';
+    }catch(e){}
+  }
+  function paintShownCards(){
+    try{
+      Object.keys(shownBySeat).forEach(function(seatKey){
+        var sd=shownBySeat[seatKey];
+        var seatEl=document.querySelector('.seat[data-index="'+sd.seat+'"]');
+        if(!seatEl) return;
+        var pocket=seatEl.querySelector('.pocket');
+        if(pocket){ pocket.style.display='flex'; pocket.style.visibility='visible'; }
+        var holes=seatEl.querySelectorAll('.hole');
+        (sd.hole||[]).slice(0,2).forEach(function(card,i){
+          var pair=cardToPair(card), node=holes[i];
+          if(!pair||!node) return;
+          var cls='hole'+((pair[1]==='\u2665'||pair[1]==='\u2666')?' red':'');
+          if(node.className!==cls) node.className=cls;
+          if(node.textContent!==pair[0]) node.textContent=pair[0];
+          if(node.getAttribute('data-suit')!==pair[1]) node.setAttribute('data-suit',pair[1]);
+          node.style.opacity='1'; node.style.visibility='visible';
+        });
+      });
+      Object.keys(muckedBySeat).forEach(function(seatKey){
+        if(shownBySeat[seatKey]) return;
+        var seatEl=document.querySelector('.seat[data-index="'+seatKey+'"]');
+        if(seatEl) seatEl.querySelectorAll('.hole').forEach(function(n){ n.style.opacity='0'; });
+      });
+    }catch(e){}
+  }
+  function trackReveal(room){
+    try{
+      if(joinedSeat<0){ // spectating: backs only — never paint shown faces
+        shownBySeat={}; muckedBySeat={};
+        if(muckBtn) muckBtn.style.display='none';
+        return;
+      }
+      var hand=intOr(room.hand,0);
+      if(hand!==shownHand){ shownHand=hand; shownBySeat={}; muckedBySeat={}; muckSentKey=null; }
+      var shown=[];
+      if(room.state==='reveal'&&room.reveal) shown=room.reveal.shown||[];
+      else if(room.lastResult&&intOr(room.lastResult.hand,0)===hand) shown=room.lastResult.showdown||[];
+      shown.forEach(function(sd){
+        if(sd&&sd.seat!==undefined&&Array.isArray(sd.hole)&&sd.hole.length>=2) shownBySeat[sd.seat]=sd;
+      });
+      if(room.state==='reveal'&&room.reveal){
+        (room.reveal.muckedSeats||[]).forEach(function(seat){ muckedBySeat[seat]=true; });
+      }
+      paintShownCards();
+      updateMuckButton(room);
+    }catch(e){}
+  }
+  // fresh-main's queued paint can repaint backs over shown cards while its
+  // result sequence runs; re-assert shown/winner cards until next hand.
+  setInterval(function(){ if(Object.keys(shownBySeat).length) paintShownCards(); },400);
 
   /* ---------------- voice: talk buttons between seated humans ----------------
    * fresh-main owns the mic: tap TALK -> getUserMedia -> window event
@@ -740,6 +1096,7 @@
       lastSig = null;
       joinInFlight = false; // reconnect re-establishes the seat claim
       closeAllVoicePeers(); // signaling gone; rebuilt on reconnect if mic live
+      if(muckBtn) muckBtn.style.display='none';
       emitToClient({ type: 'disconnect', reason: String(reason || 'connection lost') });
     });
     socket.on('voice:offer', onVoiceOffer);
@@ -749,10 +1106,10 @@
       emitToClient({ type: 'disconnect', reason: 'cannot reach poker server' });
     });
     socket.on('spectating', function () {
-      if (wantJoin || holdSpectatePaint) return; // seat claim owns the paint
+      if (joinedSeat >= 0) return; // seated: a spectate ack changes nothing
       setJoined(-1); updateSitButton();
     });
-    socket.on('joined', function (msg) { if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} showReload();}
+    socket.on('joined', function (msg) { if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} applyCreatorFree(msg.role==='creator'); syncAdminButton();}
       if (!msg) return;
       everJoinedThisLoad = true;
       wantJoin = false;
@@ -776,8 +1133,12 @@
       token = null;
       lsDel(tokenKey);
       setJoined(-1);
-      if (wantJoin) sendJoin(); // invite/SIT IN: fresh seat, still no spectate paint
-      else { releaseSpectateHold(); publishLiveState(); sendSpectate(); }
+      if (wantJoin) sendJoin(); // invite/SIT IN: fresh seat; spectate paint flows meanwhile
+      else { publishLiveState(); sendSpectate(); }
+    });
+    socket.on('creatorReloaded', function (msg) {
+      var o=document.getElementById('nfAdminReloadOut');
+      if(o&&msg) o.textContent='Reloaded +'+fmtCoins(msg.added||8000000)+' gold coins. Your stack is now '+fmtCoins(msg.stack||0)+'.';
     });
     socket.on('room', onRoom);
     socket.on('error', function (err) {
@@ -786,10 +1147,9 @@
       // go to the table so the player sees what happened.
       if (err.code === 'not-your-turn' || err.code === 'no-hand' || err.code === 'not-active') return;
       var joinFailed = joinedSeat < 0 && (wantJoin || joinInFlight);
-      if (joinFailed) { // e.g. table-full: fall back to spectate paint
+      if (joinFailed) { // e.g. table-full: stay on spectate paint
         wantJoin = false;
         joinInFlight = false;
-        releaseSpectateHold();
         setJoined(-1);
       }
       emitToClient({ type: 'error', code: err.code || 'server-error', msg: err.msg || 'Server error' });
@@ -800,13 +1160,14 @@
   var adapter = {
     authenticated: true,
     subscribe: function (cb) { subscriber = cb; },
-    // fresh-main attach: isJoined true -> requestResume (seat claim),
-    // false -> requestSpectate. Invite/token/SIT IN intent must read
-    // joined here or attach spectates first.
-    isJoined: function () { return joinedSeat >= 0 || !!token || wantJoin || holdSpectatePaint; },
+    // fresh-main attach: isJoined true -> requestResume, false ->
+    // requestSpectate. Only a real seat reads joined; invite/token
+    // intent is claimed inside requestSpectate/establish while the
+    // spectate snapshot paints the same hand underneath.
+    isJoined: function () { return joinedSeat >= 0; },
     requestSpectate: function () {
       if (joinedSeat >= 0) return; // already seated: snapshots keep flowing
-      if (wantJoin || holdSpectatePaint) { establish(); return; } // seat claim owns arrival
+      if (wantJoin) { establish(); return; } // claim seat; spectate rooms still paint
       if (token && !resumeTriedThisLoad) { establish(); return; } // reclaim seat first
       wantJoin = false;
       sendSpectate();
@@ -821,7 +1182,7 @@
         return;
       }
       wantJoin = true;
-      armSpectateHold(); // exact chair tap: no spectate repaint while claiming
+      publishLiveState(); // exact chair tap; spectate paint flows until seated
       establish();
     },
     requestResume: function (req) {
@@ -867,13 +1228,40 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     var btn = t && t.closest ? t.closest('#sitIn') : null;
-    if (btn && joinedSeat < 0) { wantJoin = true; armSpectateHold(); }
+    if (btn && joinedSeat < 0) { wantJoin = true; publishLiveState(); }
   }, true);
 
-  publishLiveState(); // invite/token claim visible before fresh-main attaches
+  // Fold-origin + seat-flag CSS (see ADAPTER_CSS). Injected once; locked
+  // table files are not edited.
+  try {
+    var fixStyle = document.createElement('style');
+    fixStyle.id = 'nfAdapterFixCss';
+    fixStyle.textContent = ADAPTER_CSS;
+    document.head.appendChild(fixStyle);
+  } catch (e) {}
 
-  function start() {
-    if (typeof global.io !== 'function') return false;
+  publishLiveState();
+
+  // Attach IMMEDIATELY on script load — before/independent of socket.io.
+  // attachLiveServer is what kills the local bot game (mpMode +
+  // liveSoloKilled + clearTimers + resetVisuals); waiting for the
+  // socket.io client to load first left a window where the locked
+  // table's ~600ms local fast-forward hand dealt and painted. If
+  // fresh-main is still parsing, poll tight (10ms) so attach lands
+  // well before its direct-start/local-bots timers can deal. The
+  // socket connects in parallel; establish() runs on connect.
+  var attached = false;
+  (function attach(tries) {
+    if (attached) return;
+    if (global.NikkiflixsPoker && typeof global.NikkiflixsPoker.attachLiveServer === 'function') {
+      attached = global.NikkiflixsPoker.attachLiveServer(adapter) !== false;
+      if (attached) { if (lastRoom) paintRoom(lastRoom); return; }
+    }
+    if ((tries || 0) < 1000) setTimeout(function () { attach((tries || 0) + 1); }, 10);
+  })(0);
+
+  function startSocket() {
+    if (socket || typeof global.io !== 'function') return false;
     socket = global.io(SERVER_URL, {
       transports: ['websocket', 'polling'],
       reconnection: true,
@@ -881,22 +1269,16 @@
       reconnectionDelayMax: 8000
     });
     wireSocket();
-    var tries = 0;
-    (function attach() {
-      if (global.NikkiflixsPoker && typeof global.NikkiflixsPoker.attachLiveServer === 'function') {
-        global.NikkiflixsPoker.attachLiveServer(adapter);
-        return;
-      }
-      if (++tries < 100) setTimeout(attach, 100); // fresh-main may still be parsing
-    })();
     return true;
   }
 
-  if (!start()) {
-    // socket.io client tag missing/blocked: load it from the poker server.
+  if (!startSocket()) {
+    // socket.io client tag missing/blocked: load it from the poker
+    // server. Attach above already killed the local game; the gate
+    // holds paint until the first snapshot either way.
     var s = document.createElement('script');
     s.src = SERVER_URL + '/socket.io/socket.io.js';
-    s.onload = function () { start(); };
-    document.head.appendChild(s);
+    s.onload = function () { startSocket(); };
+    (document.head || document.documentElement).appendChild(s);
   }
 })(typeof window !== 'undefined' ? window : this);

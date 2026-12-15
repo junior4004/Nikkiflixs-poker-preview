@@ -2,7 +2,13 @@
    (Jerry's orders 2026-10-24 and 2026-12-04).
    Flow: 18-or-older warning (always; no guest bypass) → username +
    password (NO rules at all — any password, any length) OR BROWSE AS
-   GUEST → avatar pick (chosen + stuck) → in. A recognized guest (18+
+   GUEST → avatar pick (chosen + stuck) → in. After a successful
+   SIGN UP / LOG IN the ENTER CODE step shows (Jerry 2026-12-14):
+   a tied single-use code redeems to the account wallet via
+   POST /api/redeem-code (Bearer session); NO CODE — CONTINUE
+   always moves on (avatar pick if still missing, then in). The
+   gate is not 'done' until Continue, so invite.html cannot
+   redirect to the table before the code step is answered. A recognized guest (18+
    passed, guest flag stored) passes every gate.js page — lobby, table
    pages, direct links, fresh tabs — without a wall.
    LOCATION SWITCH: LOCATION_GATE_ENABLED is OFF for gold-coins play
@@ -117,6 +123,9 @@
     '#nkGate p{margin:0 0 12px;font-size:15px;line-height:1.5;color:#e8ddc4}' +
     '#nkGate p.nk-small{font-size:13px;color:#c9b489}' +
     '#nkGate .nk-msg{min-height:22px;color:#ffd968;font-size:14px;margin:6px 0}' +
+    '#nkGate .nk-msg.nk-ok{color:#9fe8a9;font-weight:700}' +
+    '#nkGate .nk-msg.nk-err{color:#ff9d8a;font-weight:700}' +
+    '#nkGate input.nk-code{text-transform:uppercase;letter-spacing:.08em;text-align:center}' +
     '#nkGate input{width:100%;padding:12px;border-radius:9px;border:1px solid #7a5b1e;background:#171310;color:#fff;font-size:16px;margin-bottom:10px;box-sizing:border-box}' +
     '#nkGate button.nk-btn{display:block;width:100%;padding:14px 10px;margin-top:8px;border-radius:10px;border:1px solid #e2af4f;background:linear-gradient(180deg,#b8872d,#654216);color:#fff9df;font-size:17px;font-weight:800;letter-spacing:.03em;cursor:pointer}' +
     '#nkGate button.nk-btn:disabled{opacity:.45;cursor:default}' +
@@ -259,13 +268,68 @@
             lsRemove(GUEST_KEY);
             ssRemove(GUEST_SESSION_KEY);
             if (x.j.role === 'creator') creatorLogin = true;
-            nextStep();
+            showStep('code');
           })
           .catch(function () { msg.textContent = 'Could not reach the server — check your connection and try again.'; });
       };
       document.getElementById('nkSignup').addEventListener('click', function () { doAuth('signup'); });
       document.getElementById('nkLogin').addEventListener('click', function () { doAuth('login'); });
       addGuestButton();
+    } else if (step === 'code') {
+      /* ENTER CODE (Jerry 2026-12-14): right after signup/login success,
+         before avatar/table. Signed-in only — the session token just
+         stored is the Bearer for POST /api/redeem-code, which credits
+         the tied single-use code to this account's wallet. Continue is
+         always available; an error never traps the player here. */
+      body.innerHTML =
+        '<h2>ENTER CODE</h2>' +
+        '<p>Did Jerry give you a code? Type it exactly as given and tap REDEEM CODE — the gold coins land in your account right away.</p>' +
+        '<p class="nk-small">No code? Tap NO CODE — CONTINUE and you are in.</p>' +
+        '<input id="nkCode" class="nk-code" type="text" placeholder="NFG-XXXXXXXX" autocapitalize="characters" autocomplete="off" spellcheck="false">' +
+        '<button class="nk-btn" id="nkRedeem" type="button">REDEEM CODE</button>' +
+        '<div class="nk-msg" id="nkCodeMsg" aria-live="polite"></div>' +
+        '<button class="nk-btn nk-secondary" id="nkCodeSkip" type="button">NO CODE — CONTINUE</button>';
+      var codeInput = document.getElementById('nkCode');
+      var redeemBtn = document.getElementById('nkRedeem');
+      var skipBtn = document.getElementById('nkCodeSkip');
+      var codeMsg = document.getElementById('nkCodeMsg');
+      var redeeming = false;
+      var doRedeem = function () {
+        if (redeeming) return;
+        var code = (codeInput.value || '').trim().toUpperCase();
+        if (!code) { codeMsg.className = 'nk-msg nk-err'; codeMsg.textContent = 'Type your code first — or tap NO CODE — CONTINUE.'; return; }
+        redeeming = true;
+        redeemBtn.disabled = true;
+        codeMsg.className = 'nk-msg';
+        codeMsg.textContent = 'Checking your code…';
+        fetch(API_BASE + '/api/redeem-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + lsGet(SESSION_KEY) }, body: JSON.stringify({ code: code }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) {
+            redeeming = false;
+            redeemBtn.disabled = false;
+            if (!x.ok) {
+              codeMsg.className = 'nk-msg nk-err';
+              codeMsg.textContent = (x.j && x.j.error) || 'That code did not work — check it and try again, or tap NO CODE — CONTINUE.';
+              return;
+            }
+            if (typeof x.j.bankroll === 'number') lsSet('nikkiflixs_bankroll', String(x.j.bankroll));
+            codeInput.value = '';
+            skipBtn.textContent = 'CONTINUE';
+            codeMsg.className = 'nk-msg nk-ok';
+            codeMsg.textContent = '✓ +' + Number(x.j.coins || 0).toLocaleString('en-US') + ' gold coins added to your account' +
+              (typeof x.j.bankroll === 'number' ? ' — balance ' + Number(x.j.bankroll).toLocaleString('en-US') + '.' : '.') +
+              (x.j.description ? ' (' + x.j.description + ')' : '') + ' Tap CONTINUE.';
+          })
+          .catch(function () {
+            redeeming = false;
+            redeemBtn.disabled = false;
+            codeMsg.className = 'nk-msg nk-err';
+            codeMsg.textContent = 'Could not reach the server — check your connection and try again, or tap NO CODE — CONTINUE.';
+          });
+      };
+      redeemBtn.addEventListener('click', doRedeem);
+      codeInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') doRedeem(); });
+      skipBtn.addEventListener('click', function () { nextStep(); });
     } else if (step === 'location') {
       body.innerHTML =
         '<h2>LOCATION MUST BE ON</h2>' +
