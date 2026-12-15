@@ -422,6 +422,37 @@
     }, 12000);
   }
 
+  // SIT IN / SIT BACK IN overlay: locked table hides its #sitIn once
+  // seated, so a hero seated mid-hand (sitting out, waiting next hand)
+  // or spectating had no visible way in. Adapter owns this button;
+  // master untouched. Visible whenever spectating or hero sitting out.
+  var sitBtn=null, sitConfirmedHand=-1;
+  function updateSitButton(){
+    try{
+      var hero=null;
+      if(lastRoom&&joinedSeat>=0) hero=(lastRoom.seats||[]).filter(function(x){return x&&x.seat===joinedSeat})[0];
+      var sitting=!!(hero&&hero.sittingOut);
+      var show=(joinedSeat<0&&!holdSpectatePaint)||sitting;
+      if(!show){ if(sitBtn) sitBtn.style.display='none'; return; }
+      if(!sitBtn){
+        sitBtn=document.createElement('button'); sitBtn.id='nfSitBackIn'; sitBtn.type='button';
+        sitBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;background:#ffd968;color:#111;border:2px solid #111;border-radius:999px;padding:14px 26px;font-weight:900;font-size:18px;box-shadow:0 4px 18px #000c';
+        sitBtn.onclick=function(){
+          if(joinedSeat<0){ wantJoin=true; armSpectateHold(); establish(); }
+          else {
+            sitConfirmedHand=lastRoom?lastRoom.hand:-1;
+            if(heroStack()===0&&socket&&socket.connected) socket.emit('rebuy');
+            else if(socket&&socket.connected) sendResume();
+          }
+          updateSitButton();
+        };
+        document.body.appendChild(sitBtn);
+      }
+      sitBtn.style.display='block';
+      sitBtn.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'YOU ARE IN — NEXT HAND' : 'SIT BACK IN');
+    }catch(e){}
+  }
+
   function heroStack() {
     if (!lastRoom || joinedSeat < 0) return null;
     var s = (lastRoom.seats || []).filter(function (x) { return x && x.seat === joinedSeat; })[0];
@@ -485,6 +516,7 @@
       return;
     }
     paintRoom(room);
+    updateSitButton();
   }
 
   function paintRoom(room) {
@@ -718,7 +750,7 @@
     });
     socket.on('spectating', function () {
       if (wantJoin || holdSpectatePaint) return; // seat claim owns the paint
-      setJoined(-1);
+      setJoined(-1); updateSitButton();
     });
     socket.on('joined', function (msg) { if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} showReload();}
       if (!msg) return;
