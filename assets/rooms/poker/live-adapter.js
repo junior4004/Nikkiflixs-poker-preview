@@ -7,10 +7,22 @@
  * table red-low-001 (blinds 1/2, buy-in 1000 = effective max, Promise seat 5
  * reserved server-side).
  *
- * Flow: spectate first; SIT IN (or tapping an open chair) joins the exact
- * requested seat; token persists per table in localStorage so a reload /
+ * Flow: an invite arrival (?invite=1 — the invite page forces sign-in
+ * first, then lands here) seats straight away and never paints spectate;
+ * a stored token resumes its seat the same way. Any other arrival
+ * spectates first — a signed-in account by itself is not intent to sit at
+ * this table — and SIT IN (or tapping an open chair) joins the exact
+ * requested seat. Token persists per table in localStorage so a reload /
  * reconnect resumes the same seat. No table code is changed — this file is
  * loaded by two added <script> tags only.
+ *
+ * Paint law (passed Red Table 1): seat 5 is Promise, always. The server
+ * seats a regular bot in her chair under a bot name; the adapter maps
+ * seat 5 to displayName 'Promise' with NO avatarKey (fresh-main paints
+ * Promise's face only for that exact name, and an avatarKey would win
+ * over her photo in one paint path), including lastResult winners /
+ * showdown. Every other seat keeps its human/bot name untouched.
+ * Red-low blinds paint 1/2, buy-in 1000, whatever the room payload says.
  *
  * Voice: tap TALK (fresh-main getUserMedia, mic-live/mic-stop window
  * events) and this adapter opens a WebRTC peer connection to every other
@@ -27,7 +39,25 @@
   var SERVER_URL = 'https://nikkiflixs-poker-server.onrender.com';
   var DEFAULT_TABLE = 'red-low-001';
   var BUY_IN = 1000; // red-low max is 200, effective max 1000 (clone standard)
+  var SMALL_BLIND = 1, BIG_BLIND = 2; // Red Table 1 blinds, painted as passed
+  var PROMISE_SEAT = 5, PROMISE_NAME = 'Promise';
   var HUMAN_TURN_SECONDS = 30; // live server pace humanTurnMs=30000 (health 2026-12-14)
+
+  // Invite arrival = seat intent. Signed-in alone is not: opening the
+  // table to look/check must not take a chair. (The invite page already
+  // forces sign-in before landing with invite=1, so invite+signed-in is
+  // covered.) A stored token is handled separately by resume.
+  function isInviteIntent(search) {
+    var v = null;
+    try {
+      if (search && typeof search.get === 'function') v = search.get('invite');
+      else if (typeof search === 'string') v = new URLSearchParams(search).get('invite');
+    } catch (e) { v = null; }
+    return v === '1' || v === 'true' || v === 'yes';
+  }
+  function shouldAutoJoin(intent) {
+    return !!(intent && intent.invite === true);
+  }
 
   /* ---------------- pure mapping (Node-testable) ---------------- */
 
@@ -54,23 +84,34 @@
     (seats || []).forEach(function (s) {
       if (s && !s.empty && s.name && seatByName[s.name] === undefined) seatByName[s.name] = s.seat;
     });
+    // Seat 5's server bot name resolves to chair 5 above; 'Promise' itself
+    // also resolves there (unless a real player named Promise sits elsewhere).
+    if (seatByName[PROMISE_NAME] === undefined) seatByName[PROMISE_NAME] = PROMISE_SEAT;
+    function resolveSeat(entry) {
+      if (entry.seat !== undefined && entry.seat !== null) return intOr(entry.seat, -1);
+      return seatByName[entry.name] !== undefined ? seatByName[entry.name] : -1;
+    }
+    function paintName(entry, seat) {
+      return seat === PROMISE_SEAT ? PROMISE_NAME : String(entry.name || '');
+    }
     return {
       hand: intOr(lr.hand, 0),
       wonByFold: lr.wonByFold === true,
       board: Array.isArray(lr.board) ? lr.board.slice() : [],
       winners: (Array.isArray(lr.winners) ? lr.winners : []).map(function (w) {
+        var seat = resolveSeat(w);
         return {
-          seat: intOr(w.seat, seatByName[w.name] !== undefined ? seatByName[w.name] : -1),
-          name: String(w.name || ''),
+          seat: seat,
+          name: paintName(w, seat),
           amount: Math.max(0, intOr(w.amount, 0)),
           hand: String(w.hand || '')
         };
       }),
       showdown: (Array.isArray(lr.showdown) ? lr.showdown : []).map(function (sd) {
+        var seat = resolveSeat(sd);
         return {
-          seat: sd.seat !== undefined ? intOr(sd.seat, -1)
-            : (seatByName[sd.name] !== undefined ? seatByName[sd.name] : -1),
-          name: String(sd.name || ''),
+          seat: seat,
+          name: paintName(sd, seat),
           hole: Array.isArray(sd.hole) ? sd.hole.slice() : [],
           handName: String(sd.handName || '')
         };
@@ -79,7 +120,9 @@
   }
 
   /* room = server 'room' payload (personalized getState + describe()).
-   * opts = { revision:int, turnStartedAt:ms epoch|null, now:ms epoch }
+   * opts = { revision:int, turnStartedAt:ms epoch|null, now:ms epoch,
+   *          tableId:string } — red-low (or no tableId: this adapter's
+   *          table) paints blinds 1/2 + buy-in 1000 as passed.
    * Returns the snapshot fresh-main.js restoreAuthoritativeSnapshot expects,
    * or null when the room cannot paint (fewer than 2 players). */
   function mapRoomToSnapshot(room, opts) {
@@ -100,15 +143,19 @@
     });
 
     var players = occupied.map(function (s) {
+      var isPromise = s.seat === PROMISE_SEAT;
       var p = {
         seat: s.seat,
-        displayName: String(s.name).slice(0, 24),
+        // Seat 5 always paints Promise (her face keys off this exact
+        // name); every other seat keeps its human/bot name as sent.
+        displayName: isPromise ? PROMISE_NAME : String(s.name).slice(0, 24),
         stack: Math.max(0, intOr(s.stack, 0)),
         folded: s.folded === true,
         allIn: s.allIn === true,
         sittingOut: s.sittingOut === true
       };
-      if (typeof s.avatarKey === 'string' && /^avatar-\d{1,2}$/.test(s.avatarKey)) p.avatarKey = s.avatarKey;
+      // No avatarKey on Promise's chair: it would override her photo.
+      if (!isPromise && typeof s.avatarKey === 'string' && /^avatar-\d{1,2}$/.test(s.avatarKey)) p.avatarKey = s.avatarKey;
       return p;
     });
 
@@ -133,8 +180,9 @@
       players.forEach(function (p) { if (p.seat === localSeat) p.sittingOut = true; });
     }
 
-    var smallBlind = Math.max(1, intOr(room.smallBlind, 1));
-    var bigBlind = Math.max(2, intOr(room.bigBlind, 2));
+    var isRedLow = !opts.tableId || /^red-low(-\d{3})?$/.test(String(opts.tableId));
+    var smallBlind = isRedLow ? SMALL_BLIND : Math.max(1, intOr(room.smallBlind, 1));
+    var bigBlind = isRedLow ? BIG_BLIND : Math.max(2, intOr(room.bigBlind, 2));
     var currentBet = Math.max(0, intOr(room.currentBet, 0));
 
     var activeTurn = null;
@@ -188,7 +236,8 @@
       dealerSeat: dealerSeat,
       smallBlind: smallBlind,
       bigBlind: bigBlind,
-      minimumBuyin: Math.max(0, intOr(room.minBuyIn, 1)),
+      buyIn: isRedLow ? BUY_IN : Math.max(0, intOr(room.buyIn, 0)),
+      minimumBuyin: isRedLow ? 1 : Math.max(0, intOr(room.minBuyIn, 1)),
       activeTurn: activeTurn,
       lastResult: mapLastResult(room.lastResult, room.seats)
     };
@@ -228,9 +277,15 @@
     mapRoomToSnapshot: mapRoomToSnapshot,
     mapChoiceToEmit: mapChoiceToEmit,
     mapLastResult: mapLastResult,
+    isInviteIntent: isInviteIntent,
+    shouldAutoJoin: shouldAutoJoin,
     SERVER_URL: SERVER_URL,
     DEFAULT_TABLE: DEFAULT_TABLE,
-    BUY_IN: BUY_IN
+    BUY_IN: BUY_IN,
+    SMALL_BLIND: SMALL_BLIND,
+    BIG_BLIND: BIG_BLIND,
+    PROMISE_SEAT: PROMISE_SEAT,
+    PROMISE_NAME: PROMISE_NAME
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -254,9 +309,9 @@
     return DEFAULT_TABLE;
   }
 
-  // Identity: signed-in account name first, then any stored session/name,
-  // then a prompt-free guest name that sticks on this phone.
-  function resolveName() {
+  // Signed-in account name, or null. Presence alone never seats anyone
+  // (see shouldAutoJoin); it only names the join when intent exists.
+  function signedInName() {
     var keys = ['nikkiflixs_account', 'nikkiflixs_session', 'nikkiflixs_user'];
     for (var i = 0; i < keys.length; i++) {
       var raw = lsGet(keys[i]);
@@ -267,6 +322,14 @@
         if (n && String(n).trim()) return String(n).trim().slice(0, 24);
       } catch (e) { /* plain string value */ if (raw.trim()) return raw.trim().slice(0, 24); }
     }
+    return null;
+  }
+
+  // Identity: signed-in account name first, then any stored name,
+  // then a prompt-free guest name that sticks on this phone.
+  function resolveName() {
+    var signed = signedInName();
+    if (signed) return signed;
     var plain = lsGet('nikkiflixs_name') || lsGet('nikkiflixs_display_name');
     if (plain && plain.trim()) return plain.trim().slice(0, 24);
     var guest = lsGet('nikkiflixs_guest_name');
@@ -290,11 +353,21 @@
   var pendingSeat = (Number.isInteger(seatParam) && seatParam >= 0 && seatParam < 8 && seatParam !== 5)
     ? seatParam : null; // invite link may preselect a chair (never Promise's 5)
 
+  var inviteIntent = isInviteIntent(window.location.search);
   var socket = null;
   var subscriber = null;
   var revision = 0;
-  var joinedSeat = -1;        // seat we actually hold, -1 = spectating
-  var wantJoin = false;       // SIT IN / chair tap intent (survives reconnect)
+  var joinedSeat = -1;        // seat we actually hold, -1 = not seated yet
+  // Invite arrival seats without a spectate paint; signed-in alone does
+  // not (shouldAutoJoin). SIT IN / chair tap set this later otherwise.
+  var wantJoin = shouldAutoJoin({ invite: inviteIntent, signedIn: !!signedInName(), hasToken: !!token });
+  var joinInFlight = false;   // one join/resume-for-seat on the wire at a time
+  // While a seat is being claimed (invite, token resume, SIT IN, chair
+  // tap) spectate snapshots are held back so the table never paints the
+  // spectate view first / flips hero perspective. Released on joined,
+  // on join error, or by the hold timer if the server never answers.
+  var holdSpectatePaint = wantJoin || !!token;
+  var holdTimer = null;
   var lastRoom = null;
   var lastSig = null;         // dedupe identical snapshots
   var turnKey = null, turnStartedAt = null;
@@ -306,15 +379,44 @@
 
   function emitToClient(msg) { if (subscriber) { try { subscriber(msg); } catch (e) {} } }
 
+  // fresh-main reads __NIKKIFLIXS_LIVE__.joined in nfIsJoined(): while a
+  // seat claim is pending it must read joined, or a spectate snapshot
+  // paints the spectate view over the claim. seat stays -1 until real.
+  function publishLiveState() {
+    try {
+      global.__NIKKIFLIXS_LIVE__ = global.__NIKKIFLIXS_LIVE__ || {};
+      global.__NIKKIFLIXS_LIVE__.joined = joinedSeat >= 0 || wantJoin || holdSpectatePaint;
+      global.__NIKKIFLIXS_LIVE__.seat = joinedSeat;
+      global.__NIKKIFLIXS_LIVE__.table = tableId;
+      global.__NIKKIFLIXS_LIVE__.invite = inviteIntent;
+      global.__NIKKIFLIXS_LIVE__.pendingJoin = joinedSeat < 0 && (wantJoin || holdSpectatePaint);
+    } catch (e) {}
+  }
   function setJoined(seat) {
     if (seat !== joinedSeat) closeAllVoicePeers();
     joinedSeat = seat;
-    try {
-      global.__NIKKIFLIXS_LIVE__ = global.__NIKKIFLIXS_LIVE__ || {};
-      global.__NIKKIFLIXS_LIVE__.joined = seat >= 0;
-      global.__NIKKIFLIXS_LIVE__.seat = seat;
-      global.__NIKKIFLIXS_LIVE__.table = tableId;
-    } catch (e) {}
+    if (seat >= 0) releaseSpectateHold();
+    publishLiveState();
+  }
+  function releaseSpectateHold() {
+    holdSpectatePaint = false;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  }
+  function armSpectateHold() {
+    holdSpectatePaint = true;
+    publishLiveState();
+    if (holdTimer) return;
+    holdTimer = setTimeout(function () {
+      holdTimer = null;
+      if (joinedSeat >= 0) return;
+      // Server never seated us: stop holding a blank table. Paint the
+      // spectate view (SIT IN / chair tap still work; wantJoin intent
+      // is kept so a reconnect still claims the seat).
+      releaseSpectateHold();
+      publishLiveState();
+      if (lastRoom) paintRoom(lastRoom);
+      else sendSpectate();
+    }, 12000);
   }
 
   function heroStack() {
@@ -328,15 +430,22 @@
     socket.emit('spectate', { v: 1, table: tableId, token: token || undefined });
   }
   function sendJoin() {
-    if (!socket || !socket.connected) return;
+    if (!socket || !socket.connected || joinInFlight) return;
+    joinInFlight = true;
+    armSpectateHold();
     var msg = { v: 1, table: tableId, name: resolveName(), buyIn: BUY_IN, token: token || undefined };
-    if (pendingSeat !== null) msg.seat = pendingSeat;
+    if (pendingSeat !== null) msg.seat = pendingSeat; // exact chair, never 5
     var av = resolveAvatarKey();
     if (av) msg.avatarKey = av;
     socket.emit('join', msg);
   }
   function sendResume() {
     if (!socket || !socket.connected) return;
+    if (joinedSeat < 0) { // claiming a held seat: no spectate paint first
+      if (joinInFlight) return;
+      joinInFlight = true;
+      armSpectateHold();
+    }
     socket.emit('resume', { v: 1, table: tableId, token: token });
   }
 
@@ -362,10 +471,21 @@
     var key = room.hand + ':' + (room.board || []).length + ':' + actingSeat + ':' + room.currentBet;
     if (key !== turnKey) { turnKey = key; turnStartedAt = Date.now(); }
 
-    if (intOr(room.yourSeat, -1) >= 0) setJoined(room.yourSeat);
-    else if (!wantJoin) setJoined(-1);
+    if (intOr(room.yourSeat, -1) >= 0) { joinInFlight = false; setJoined(room.yourSeat); }
+    else if (!wantJoin && !holdSpectatePaint) setJoined(-1);
+    else publishLiveState();
 
-    var snap = mapRoomToSnapshot(room, { revision: revision + 1, turnStartedAt: turnStartedAt });
+    // Seat claim pending and this room still has us unseated: hold the
+    // spectate paint. First paint must be the hero seated view.
+    if (holdSpectatePaint && joinedSeat < 0 && intOr(room.yourSeat, -1) < 0) {
+      armSpectateHold();
+      return;
+    }
+    paintRoom(room);
+  }
+
+  function paintRoom(room) {
+    var snap = mapRoomToSnapshot(room, { revision: revision + 1, turnStartedAt: turnStartedAt, tableId: tableId });
     if (!snap) return;
     var sigObj = JSON.parse(JSON.stringify(snap));
     delete sigObj.serverRevision;
@@ -583,6 +703,7 @@
     });
     socket.on('disconnect', function (reason) {
       lastSig = null;
+      joinInFlight = false; // reconnect re-establishes the seat claim
       closeAllVoicePeers(); // signaling gone; rebuilt on reconnect if mic live
       emitToClient({ type: 'disconnect', reason: String(reason || 'connection lost') });
     });
@@ -592,11 +713,15 @@
     socket.on('connect_error', function () {
       emitToClient({ type: 'disconnect', reason: 'cannot reach poker server' });
     });
-    socket.on('spectating', function () { if (!wantJoin) setJoined(-1); });
+    socket.on('spectating', function () {
+      if (wantJoin || holdSpectatePaint) return; // seat claim owns the paint
+      setJoined(-1);
+    });
     socket.on('joined', function (msg) {
       if (!msg) return;
       everJoinedThisLoad = true;
       wantJoin = false;
+      joinInFlight = false;
       if (msg.token) {
         token = msg.token;
         lsSet(tokenKey, token);
@@ -612,28 +737,41 @@
       // Stored seat is gone (swept). Drop the dead token; join if the player
       // asked to sit in, otherwise spectate.
       resumeTriedThisLoad = true;
+      joinInFlight = false;
       token = null;
       lsDel(tokenKey);
       setJoined(-1);
-      if (wantJoin) sendJoin(); else sendSpectate();
+      if (wantJoin) sendJoin(); // invite/SIT IN: fresh seat, still no spectate paint
+      else { releaseSpectateHold(); publishLiveState(); sendSpectate(); }
     });
     socket.on('room', onRoom);
     socket.on('error', function (err) {
       if (!err) return;
-      if (err.code === 'table-full') { wantJoin = false; setJoined(-1); }
       // Stale-action rejections are noise (guarded in sendAction); the rest
       // go to the table so the player sees what happened.
       if (err.code === 'not-your-turn' || err.code === 'no-hand' || err.code === 'not-active') return;
+      var joinFailed = joinedSeat < 0 && (wantJoin || joinInFlight);
+      if (joinFailed) { // e.g. table-full: fall back to spectate paint
+        wantJoin = false;
+        joinInFlight = false;
+        releaseSpectateHold();
+        setJoined(-1);
+      }
       emitToClient({ type: 'error', code: err.code || 'server-error', msg: err.msg || 'Server error' });
+      if (joinFailed) sendSpectate();
     });
   }
 
   var adapter = {
     authenticated: true,
     subscribe: function (cb) { subscriber = cb; },
-    isJoined: function () { return joinedSeat >= 0 || !!token; },
+    // fresh-main attach: isJoined true -> requestResume (seat claim),
+    // false -> requestSpectate. Invite/token/SIT IN intent must read
+    // joined here or attach spectates first.
+    isJoined: function () { return joinedSeat >= 0 || !!token || wantJoin || holdSpectatePaint; },
     requestSpectate: function () {
       if (joinedSeat >= 0) return; // already seated: snapshots keep flowing
+      if (wantJoin || holdSpectatePaint) { establish(); return; } // seat claim owns arrival
       if (token && !resumeTriedThisLoad) { establish(); return; } // reclaim seat first
       wantJoin = false;
       sendSpectate();
@@ -648,6 +786,7 @@
         return;
       }
       wantJoin = true;
+      armSpectateHold(); // exact chair tap: no spectate repaint while claiming
       establish();
     },
     requestResume: function (req) {
@@ -693,8 +832,10 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     var btn = t && t.closest ? t.closest('#sitIn') : null;
-    if (btn && joinedSeat < 0) wantJoin = true;
+    if (btn && joinedSeat < 0) { wantJoin = true; armSpectateHold(); }
   }, true);
+
+  publishLiveState(); // invite/token claim visible before fresh-main attaches
 
   function start() {
     if (typeof global.io !== 'function') return false;
