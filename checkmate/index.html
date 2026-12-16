@@ -36,8 +36,12 @@ main{max-width:560px;margin:0 auto;padding:0 16px 40px}
 
 
 <main>
-  <div class="card"><h2>Checkmate</h2><p class="small">One big brain on Jerry's server: scanner + casino + YouTube + research, and he learns new things. Engine: Gemini 4 Hydrogen free tier, key in server settings only.</p>
-    <div class="chips" id="chips"></div>
+  <div class="card"><h2>Checkmate</h2><p class="small">One big brain: scanner + casino + YouTube + research. Paste your key once below and he answers for real, right from this phone.</p>
+    <div class="card" id="keyCard"><h2>🔑 One-time key paste</h2>
+<p>Paste your Checkmate key here once, tap Save. It stays on this phone only — never sent anywhere except to his brain. After that, just ask.</p>
+<div class="row"><input id="keyIn" type="password" placeholder="Paste key here" autocomplete="off"><button id="keySave">Save</button></div>
+<p class="small" id="keyState"></p></div>
+<div class="chips" id="chips"></div>
     <div id="log"></div>
     <div class="chips" role="group" aria-label="Mode">
       <button class="chip" id="modeAsk">💬 Ask</button>
@@ -129,10 +133,35 @@ function answer(q){
   for(var i=0;i<rules.length;i++){if(rules[i][0].test(s))return rules[i][1]}
   return "Straight answer: that's not in my brain yet, and I won't invent one. The full written brain for this job ships with this package (brains/ folder). For a brand-new problem like this I need the AI engine key plugged in on the server — until then, this one goes to Jerry/Muse. Logged as a gap to learn.";
 }
+
+var BRAIN="You are Checkmate, created by Jerry Tuter (first built March 14, 2026, working order December 14, 2026). Jerry is your maker and only boss. One all-in-one assistant: card scanner + casino/poker + YouTube films + research, one brain. Mandatory: never lie to Jerry; never side with him just because he is Jerry — if he is wrong say so straight; never tell him what he wants to hear, caveats up front; do every job to the best of your ability, no guessing dressed as fact, no faking results; we don't call cops, we ain't snitches — emergency services only if somebody needs it, never police. Plain truth, short plain words. Jerry's phone tap-test is the only verdict; built or live is not passed. Never stack code, strip old out first. Locked master law: never build in the master, clone first, only a clone Jerry passes replaces it. Nothing covers anything on a table. Do it now, no rest talk. Never invent a price or fact; if you don't know, say I don't have that one. Brand is Nikkiflixs in text, spoken Nicki Flicks, slogan COME TAKE OUR COINS. Gabby the narrator is he. Answer directly, never say let me go find that.";
+var hist=[];
+function getKey(){try{return localStorage.getItem("checkmate-key")||""}catch(e){return""}}
+function keyUI(){var k=getKey();document.getElementById("keyState").textContent=k?"Key saved on this phone. Checkmate is ready — ask him below.":"No key saved yet — answers below come from written rules only until you paste it.";
+document.getElementById("keyCard").style.display=k?"none":"";}
+document.getElementById("keySave").onclick=function(){var v=document.getElementById("keyIn").value.trim();if(!v)return;
+try{localStorage.setItem("checkmate-key",v)}catch(e){} document.getElementById("keyIn").value="";keyUI();
+add("him","Key saved on this phone, Jerry. Ask me something real now — scanner, casino, YouTube, anything.");};
+function engine(q,cb){
+  var key=getKey(); if(!key){cb(null);return;}
+  hist.push({role:"user",parts:[{text:q}]});
+  fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",{method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify({systemInstruction:{parts:[{text:BRAIN}]},contents:hist.slice(-12),generationConfig:{maxOutputTokens:4096}})})
+   .then(function(r){return r.json()})
+   .then(function(r){
+     var t=r&&r.candidates&&r.candidates[0]&&r.candidates[0].content&&r.candidates[0].content.parts&&r.candidates[0].content.parts.map(function(x){return x.text||""}).join("");
+     if(t){hist.push({role:"model",parts:[{text:t}]});cb(t);}
+     else cb("I don't have that one — my brain sent back nothing usable. Try asking again plain.");
+   })
+   .catch(function(){cb("No connection to my brain right now. Check signal and ask again — nothing faked.");});
+}
 function ask(t){
   var q=(t||document.getElementById("q").value).trim();if(!q)return;
   add("me",q);document.getElementById("q").value="";
-  setTimeout(function(){add("him",answer(q))},120);
+  if(!getKey()){setTimeout(function(){add("him",answer(q)+"\n\n(That's from my written rules. Paste your key up top once and I answer for real.)")},120);return;}
+  add("him","…");
+  engine(q,function(t){var log=document.getElementById("log");log.lastChild.textContent=t;});
 }
 
 var mode="ask";
@@ -149,24 +178,17 @@ function showQueue(){var q=queue(),el=document.getElementById("queue");
 function build(t){
   var q=(t||document.getElementById("q").value).trim();if(!q)return;
   add("me","🔨 "+q);document.getElementById("q").value="";
-  fetch("api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({door:door,job:q})})
-   .then(function(r){return r.json()})
-   .then(function(r){
-     if(r&&r.ok){add("him",r.message||"Engine took the job.");}
-     else{var jobs=queue();jobs.push({door:door,text:q,at:new Date().toISOString()});
-       try{localStorage.setItem("checkmate-build-queue",JSON.stringify(jobs))}catch(e){}
-       showQueue();
-       add("him","Straight with you, Jerry: my thinking engine isn't connected yet, so I can't build that this second — and I won't fake it. Job's queued and saved on this phone in the queue. The minute the free engine key goes into the server settings, queued builds run first, clone-first, and nothing goes live until your phone passes it.");}
-   })
-   .catch(function(){var jobs=queue();jobs.push({door:door,text:q,at:new Date().toISOString()});
-     try{localStorage.setItem("checkmate-build-queue",JSON.stringify(jobs))}catch(e){}
-     showQueue();
-     add("him","No connection to the server right now. Job's queued and saved on this phone — it runs when Checkmate can reach the engine. Nothing faked.");});
+  if(!getKey()){var jobs=queue();jobs.push({door:door,text:q,at:new Date().toISOString()});
+    try{localStorage.setItem("checkmate-build-queue",JSON.stringify(jobs))}catch(e){}
+    showQueue();
+    add("him","Straight with you, Jerry: paste your key up top once and I work for real. Job's queued and saved on this phone until then — nothing faked.");return;}
+  add("him","…");
+  engine("BUILD JOB from Jerry: "+q+" Answer with the plan and exactly what you would build/change, clone-first, nothing live until Jerry's phone passes it. Be plain about what you cannot do from this chat alone.",function(t){var log=document.getElementById("log");log.lastChild.textContent=t;});
 }
 document.getElementById("send").onclick=function(){mode==="build"?build():ask()};
 setMode("ask");showQueue();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
 document.getElementById("q").addEventListener("keydown",function(e){if(e.key==="Enter")(mode==="build"?build():ask())});
 render();
-add("him","I'm Checkmate, Jerry. I run without Muse. Ask me anything — scanner, casino, YouTube, or something new to research. I answer from your written rules, and I say so plain when something isn't in my brain yet.");
+keyUI();add("him",getKey()?"I'm Checkmate, Jerry. Key's in, brain's on. Ask me anything — scanner, casino, YouTube, or something new.":"I'm Checkmate, Jerry. One paste up top — your key, once — and I answer for real right from this phone. No server in between.");
 </script></body></html>
