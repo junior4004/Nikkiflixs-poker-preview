@@ -33,7 +33,7 @@
   if (window.__NIKKIFLIXS_GATE_LOADED__) return;
   window.__NIKKIFLIXS_GATE_LOADED__ = true;
 
-  var API_BASE = 'https://nikkiflixs-poker-server.onrender.com';
+  var API_BASE = 'https://129-146-136-28.sslip.io';
   /* LOCATION SWITCH — OFF for gold-coins play; turn ON only for
      sweepstakes coins (SC). Do not delete the location step below. */
   var LOCATION_GATE_ENABLED = false;

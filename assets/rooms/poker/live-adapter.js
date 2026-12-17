@@ -16,7 +16,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
  * Bridges the locked Red Table 1 client contract
  *   window.NikkiflixsPoker.attachLiveServer(adapter)
  * to the Socket.IO poker server (protocol v1) at
- *   https://nikkiflixs-poker-server.onrender.com
+ *   https://129-146-136-28.sslip.io
  * All 8 colour pages x 5 lobby tables (table=<colour>-1..5):
  *   -1 low-001 (1/2, buy-in 1000)   -2 low-002 (1/2, buy-in 1000)
  *   -3 mid-001 (25/50, buy-in 5000) -4 mid-002 (25/50, buy-in 5000)
@@ -77,7 +77,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
 (function (global) {
   'use strict';
 
-  var SERVER_URL = 'https://nikkiflixs-poker-server.onrender.com';
+  var SERVER_URL = 'https://129-146-136-28.sslip.io';
   var DEFAULT_TABLE = 'red-low-001';
   var BUY_IN = 1000; // low-tier buy-in (effective max; design max 200)
   var SMALL_BLIND = 1, BIG_BLIND = 2; // low-tier blinds
