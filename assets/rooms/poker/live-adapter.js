@@ -1,5 +1,5 @@
 (function(){try{if(!('serviceWorker'in navigator))return;var had=!!navigator.serviceWorker.controller,reg=null,dismissed=false,ready=false,bar=null;
-function entryOK(){var b=document.getElementById('nfSitBackIn');if(b)return b.style.display!=='none';return !/table-/.test(location.pathname)}
+function entryOK(){var b=document.getElementById('sitIn');if(b)return b.style.display!=='none';return !/table-/.test(location.pathname)}
 function show(){if(dismissed||!ready)return;if(!bar){bar=document.createElement('div');bar.id='nfUpdateBar';bar.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#111;color:#ffd968;border:2px solid #ffd968;border-radius:12px;padding:8px 10px;font:700 14px sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 4px 18px #000c;max-width:94vw';
 bar.innerHTML='<span>UPDATE AVAILABLE</span><button id="nfUpdateGo" style="background:#ffd968;color:#111;border:0;border-radius:8px;padding:8px 14px;font-weight:900">UPDATE</button><button id="nfUpdateX" aria-label="Dismiss" style="background:none;color:#ffd968;border:0;font-size:18px;padding:4px 6px">×</button>';
 (document.body||document.documentElement).appendChild(bar);
@@ -178,7 +178,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   var ADAPTER_CSS = [
     'article.seat.folded .pocket{display:flex!important}',
     '.seat .portrait-wrap .seat-flag{top:-30px!important;right:auto!important;left:50%!important;transform:translateX(-50%);font-size:22px!important;line-height:1;z-index:40!important;pointer-events:none}',
-    '.camera{transform:translate(-50%,calc(-50% - 4px)) scale(min(calc((100vw - 8px)/572px),calc((100dvh - 112px)/904px)))!important}',
     'html,body{overscroll-behavior:none!important}',
     '.stage{touch-action:none!important}',
     'button{touch-action:manipulation!important}',
@@ -187,10 +186,8 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     '.seat[data-view-slot="2"] .pocket{top:-26px!important}',
     '.seat[data-view-slot="6"] .pocket{top:-20px!important}',
     '.seat[data-view-slot="3"] .pocket,.seat[data-view-slot="5"] .pocket{top:20px!important}',
-    '.seat[data-view-slot="0"] .seat-flag{top:140px!important;left:calc(50% + 78px)!important;right:auto!important;transform:translateX(-50%);z-index:8!important}',
+    '.seat[data-view-slot="0"] .seat-flag{top:140px!important;left:calc(50% - 78px)!important;right:auto!important;transform:translateX(-50%);z-index:8!important}',
     '.seat[data-view-slot="4"] .seat-flag{top:140px!important;left:calc(50% - 78px)!important;right:auto!important;transform:translateX(-50%);z-index:8!important}',
-    '#nfSitBackIn{bottom:calc(50dvh - 77.1vw + 45px)!important;width:min(150px,38vw)!important;height:26px!important;padding:0!important;font-size:12px!important;letter-spacing:.04em;white-space:nowrap;border-width:1px!important}',
-    '@media (max-width:400px) and (max-height:730px){#nfSitBackIn{bottom:calc(1.2dvh + 93.6px)!important}}',
     /* Jerry Dec14 21:52 geometry: nothing covers face/cards/buttons.
        Talk up ~2% (bottom 118->136), ADMIN aligned right:8 under it,
        clear of action bar top (93). Hero pocket lifted/left off face.
@@ -203,14 +200,23 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     '.seat .pocket{z-index:14!important}',
     '.seat .seat-chips{z-index:4!important}',
     '.seat[data-view-slot="0"]{--kx:69%!important;--ky:87.8%!important}',
-    '.ws20-seq-cards .nf-seq-face{display:none}',
-    '.ws20-seq-cards.nf-shown .hole.back{visibility:hidden!important}',
-    '.ws20-seq-cards.nf-shown .nf-seq-face{display:flex;gap:4px;position:absolute;inset:0;align-items:center;justify-content:center}',
-    '.nf-seq-face i{font-style:normal;background:#fff;color:#111;border-radius:5px;width:34px;height:48px;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 2px 8px #000a}',
-    '.nf-seq-face i.red{color:#c22440}',
     '.seat[data-view-slot="3"] .seat-chips{left:22.5%!important;top:29.5%!important}',
     '.seat[data-view-slot="5"] .seat-chips{left:77.5%!important;top:32%!important}',
-    '#nfMuckBtn{display:none!important}'
+    /* Dec16 Jerry faults: page must never pan/zoom/shift sideways or sit
+       high — body locked to the viewport, stage exactly screen width,
+       camera centred by the locked fitCamera scale only (adapter camera
+       transform override removed: its 572x904/dvh math fought fitCamera). */
+    'html,body{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important;touch-action:none!important}',
+    '.stage{left:0!important;right:0!important;width:100vw!important}',
+    '.camera{left:50%!important}',
+    /* ONE sit-in button ever: the locked #sitIn, lifted to body level by
+       the adapter, centred in the empty lane under the hero plate —
+       clear of FLAG/emojis (left), mic/ADMIN (right), action bar. */
+    '#sitIn{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(170px,44vw)!important;height:38px!important;z-index:9999!important;border:2px solid #111!important;border-radius:10px!important;background:#ffd968!important;color:#111!important;font-weight:900!important;font-size:15px!important;letter-spacing:.04em;white-space:nowrap;box-shadow:0 4px 18px #000c;cursor:pointer}',
+    /* Winning-five gold highlight holds until shown faces have flipped. */
+    'body.nf-hold-highlight .showdown-winner{box-shadow:0 4px 8px #000b!important;filter:none!important;transform:none!important}',
+    'body.nf-hold-highlight .showdown-dim{filter:none!important;opacity:1!important}',
+    'body.nf-hold-highlight .seat.showdown-loser .portrait,body.nf-hold-highlight .seat.showdown-loser .nameplate{filter:none!important}'
   ].join('\n');
 
   /* Creator ADMIN geometry (fixed, right side, under the talk area).
@@ -316,6 +322,24 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
    *          buy-in paints the tier buy-in (1000/5000/20000).
    * Returns the snapshot fresh-main.js restoreAuthoritativeSnapshot expects,
    * or null when the room cannot paint (fewer than 2 players). */
+  /* Stable avatar identity: bots arrive with no avatarKey, so the client
+   * hash-picked a face by name and emotion swaps could land on a
+   * different person (Jerry Dec16: top player switched woman->man
+   * mid-hand). Adapter now always sends one deterministic avatarKey per
+   * display name, same gender pools the locked client uses, so the face
+   * a seat shows never changes while that name sits there. */
+  var FEMALE_FIRST = ['Rosa','Pearl','Ivy','Lena','Tara','Opal','Nina','Cleo','Sadie','Dee','Dana','Priya','Sofia','Maya','Nadia','Grace','Elena','Aisha','Holly','June','Mira','Ava','Lily','Ruth','Sara','Amy','Marcia','Promise','Nikki'];
+  function avatarKeyForName(name) {
+    var first = String(name || '').split(/[ .]/)[0];
+    var pool = FEMALE_FIRST.indexOf(first) > -1
+      ? [16,17,18,19,20,21,22,23,24]
+      : [1,2,3,4,5,6,7,8,10,11,12,13,14,15];
+    var h = 0, n = String(name || '');
+    for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+    var pick = pool[h % pool.length];
+    return 'avatar-' + (pick < 10 ? '0' : '') + pick;
+  }
+
   function mapRoomToSnapshot(room, opts) {
     if (!room || !Array.isArray(room.seats)) return null;
     opts = opts || {};
@@ -347,6 +371,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       };
       // No avatarKey on Promise's chair: it would override her photo.
       if (!isPromise && typeof s.avatarKey === 'string' && /^avatar-\d{1,2}$/.test(s.avatarKey)) p.avatarKey = s.avatarKey;
+      else if (!isPromise) p.avatarKey = avatarKeyForName(p.displayName);
       if (typeof s.flagGlyph === 'string' && s.flagGlyph) p.flag = s.flagGlyph;
       return p;
     });
@@ -839,35 +864,52 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     publishLiveState();
   }
 
-  // SIT IN / SIT BACK IN overlay: locked table hides its #sitIn once
-  // seated, so a hero seated mid-hand (sitting out, waiting next hand)
-  // or spectating had no visible way in. Adapter owns this button;
-  // master untouched. Visible whenever spectating or hero sitting out.
-  var sitBtn=null, sitConfirmedHand=-1, joinRetries=0;
+  // ONE sit-in button ever (Jerry Dec16: two buttons, one sticking out
+  // left under FLAG/emojis, one big covering the table). The adapter's
+  // own #nfSitBackIn duplicate is deleted. The locked #sitIn is lifted
+  // to body level once (out of the scaled camera/nameplate, where its
+  // left:-126px rule stuck it out sideways) and is the only button:
+  // SIT IN while spectating, SIT BACK IN while seated-but-sitting-out,
+  // hidden while in the hand. Its locked click handler (mpMode ->
+  // requestResume) plus the capture listener below drive joining.
+  /* Final camera fit: locked fitCamera scales 560-wide camera to stage
+   * width, but edge nameplates (94px) then hang ~6px off both sides
+   * and the table sits high (Jerry Dec16). Adapter trims the same
+   * --scale fitCamera set (so card-flight point() math stays exact)
+   * to 93% and centres the camera a touch lower. Re-applied whenever
+   * fitCamera rewrites --scale (resize/snapshot). */
+  function fitCameraFix(){
+    try{
+      var cam=document.querySelector('.camera'); if(!cam) return;
+      var raw=parseFloat(cam.style.getPropertyValue('--scale'));
+      if(!raw||isNaN(raw)) return;
+      var applied=parseFloat(cam.dataset.nfAppliedScale||'');
+      if(isNaN(applied)||Math.abs(raw-applied)>0.0001){
+        var target=raw*0.93;
+        cam.style.setProperty('--scale',target);
+        cam.dataset.nfAppliedScale=String(target);
+      }
+      cam.style.top='52.5%';
+    }catch(e){}
+  }
+  setInterval(fitCameraFix,500);
+  try{ window.addEventListener('resize',function(){ setTimeout(fitCameraFix,60); }); }catch(e){}
+
+  var sitConfirmedHand=-1, joinRetries=0;
+  function sitButtonEl(){
+    var b=document.getElementById('sitIn');
+    if(b&&b.parentNode!==document.body&&document.body) document.body.appendChild(b);
+    return b;
+  }
   function updateSitButton(){
     try{
+      var b=sitButtonEl(); if(!b) return;
       var hero=null;
       if(lastRoom&&joinedSeat>=0) hero=(lastRoom.seats||[]).filter(function(x){return x&&x.seat===joinedSeat})[0];
       var sitting=!!(hero&&hero.sittingOut);
       var show=firstSnapshotPainted&&((joinedSeat<0)||(sitting&&lastRoom&&lastRoom.yourSeat>=0));
-      if(!show){ if(sitBtn) sitBtn.style.display='none'; return; }
-      if(!sitBtn){
-        sitBtn=document.createElement('button'); sitBtn.id='nfSitBackIn'; sitBtn.type='button';
-        sitBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+(myRole==='creator'?'214px':'132px')+';z-index:9999;width:150px;height:38px;background:#ffd968;color:#111;border:2px solid #111;border-radius:10px;padding:0;font-weight:900;font-size:15px;box-shadow:0 4px 18px #000c';
-        sitBtn.onclick=function(){
-          if(joinedSeat<0){ wantJoin=true; publishLiveState(); establish(); }
-          else {
-            sitConfirmedHand=lastRoom?lastRoom.hand:-1;
-            if(heroStack()===0&&socket&&socket.connected) socket.emit('rebuy');
-            else if(socket&&socket.connected) sendResume();
-          }
-          updateSitButton();
-        };
-        document.body.appendChild(sitBtn);
-      }
-      sitBtn.style.bottom=(myRole==='creator'?'214px':'132px');
-      sitBtn.style.display='block';
-      sitBtn.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'IN — NEXT HAND' : 'SIT BACK IN');
+      b.style.display=show?'block':'none';
+      if(show) b.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'IN \u2014 NEXT HAND' : 'SIT BACK IN');
     }catch(e){}
   }
 
@@ -979,43 +1021,30 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     voiceSyncTargets(); // a human may have just sat down while our mic is live
   }
 
-  /* ---------------- reveal: MUCK button + sequential shown paint -------
-   * Server reveal phase: first bettor/last raiser auto-shows, then each
-   * remaining hand in order may MUCK (socket 'muck') or auto-shows on the
-   * 5s timeout. Adapter owns the MUCK button (locked table has none in
-   * live mode) and paints each shown hand face-up at its seat as it is
-   * shown — sequential because the server reveals one hand at a time —
-   * and keeps shown/winner cards visible through payout until the next
-   * hand. Mucked hands paint face-down/gone; their holes never arrive. */
-  var muckBtn=null, muckSentKey=null;
-  var shownHand=-1, shownBySeat={}, muckedBySeat={};
-  function updateMuckButton(room){
+  /* ---------------- reveal: one paint, server truth ----------------
+   * Dec16 audit: THREE reveal systems were stacked — server sequential
+   * reveal, locked client seq flips, and an adapter face overlay
+   * (.nf-seq-face) plus dead paintShownCards/updateMuckButton code.
+   * The client seq auto-flips EVERY contender, including bots the
+   * server mucked (their holes never leave the server), so Jerry saw
+   * cards flip and land on their backs. Now: the locked seq overlay
+   * is the only card paint; the adapter (a) keeps the overlay hidden
+   * until the server actually shows that hand, (b) paints the shown
+   * faces into the overlay's own .hole nodes and re-asserts them
+   * against seq repaints, (c) mucked hands never appear — no flip, no
+   * backs, muck protection intact. Bettor/last raiser is first in
+   * server reveal order and auto-shows; hero caller MUCK stays the
+   * locked in-strip button. Winning-five gold highlight is held
+   * (body.nf-hold-highlight) until the shown faces have flipped. */
+  var shownHand=-1, shownBySeat={}, muckedBySeat={}, revealPaintTimer=null, highlightTimer=null;
+  function paintRevealOverlay(){
     try{
-      var cur=(room&&room.state==='reveal'&&room.reveal)?room.reveal.currentSeat:-1;
-      var show=cur>=0&&cur===joinedSeat&&muckSentKey!==(room.hand+':'+room.reveal.idx);
-      if(!show){ if(muckBtn) muckBtn.style.display='none'; return; }
-      if(!muckBtn){
-        muckBtn=document.createElement('button'); muckBtn.id='nfMuckBtn'; muckBtn.type='button'; muckBtn.textContent='MUCK';
-        muckBtn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:182px;width:150px;height:46px;z-index:9999;background:#681b23;color:#fff;border:2px solid #f3d999;border-radius:999px;font-weight:900;font-size:18px;box-shadow:0 4px 18px #000c;cursor:pointer;padding:0';
-        muckBtn.onclick=function(){
-          if(lastRoom&&lastRoom.reveal) muckSentKey=lastRoom.hand+':'+lastRoom.reveal.idx;
-          muckBtn.style.display='none';
-          if(socket&&socket.connected) socket.emit('muck');
-        };
-        document.body.appendChild(muckBtn);
-      }
-      muckBtn.style.display='block';
-    }catch(e){}
-  }
-  function paintShownCards(){
-    try{
-      Object.keys(shownBySeat).forEach(function(seatKey){
-        var sd=shownBySeat[seatKey];
-        var seatEl=document.querySelector('.seat[data-index="'+sd.seat+'"]');
-        if(!seatEl) return;
-        var pocket=seatEl.querySelector('.pocket');
-        if(pocket){ pocket.style.display='flex'; pocket.style.visibility='visible'; }
-        var holes=seatEl.querySelectorAll('.hole');
+      document.querySelectorAll('.ws20-seq-cards').forEach(function(ov){
+        var seat=Number(ov.getAttribute('data-seat'));
+        var sd=shownBySeat[seat];
+        if(!sd||muckedBySeat[seat]){ ov.style.visibility='hidden'; return; }
+        ov.style.visibility='visible';
+        var holes=ov.querySelectorAll('.hole');
         (sd.hole||[]).slice(0,2).forEach(function(card,i){
           var pair=cardToPair(card), node=holes[i];
           if(!pair||!node) return;
@@ -1026,22 +1055,17 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
           node.style.opacity='1'; node.style.visibility='visible';
         });
       });
-      Object.keys(muckedBySeat).forEach(function(seatKey){
-        if(shownBySeat[seatKey]) return;
-        var seatEl=document.querySelector('.seat[data-index="'+seatKey+'"]');
-        if(seatEl) seatEl.querySelectorAll('.hole').forEach(function(n){ n.style.opacity='0'; });
-      });
     }catch(e){}
   }
   function trackReveal(room){
     try{
-      if(joinedSeat<0){ // spectating: backs only — never paint shown faces
-        shownBySeat={}; muckedBySeat={};
-        if(muckBtn) muckBtn.style.display='none';
-        return;
-      }
+      if(joinedSeat<0){ shownBySeat={}; muckedBySeat={}; return; }
       var hand=intOr(room.hand,0);
-      if(hand!==shownHand){ shownHand=hand; shownBySeat={}; muckedBySeat={}; muckSentKey=null; }
+      if(hand!==shownHand){
+        shownHand=hand; shownBySeat={}; muckedBySeat={};
+        if(highlightTimer){ clearTimeout(highlightTimer); highlightTimer=null; }
+        document.body.classList.remove('nf-hold-highlight');
+      }
       var shown=[];
       if(room.state==='reveal'&&room.reveal) shown=room.reveal.shown||[];
       else if(room.lastResult&&intOr(room.lastResult.hand,0)===hand) shown=room.lastResult.showdown||[];
@@ -1051,40 +1075,29 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       if(room.state==='reveal'&&room.reveal){
         (room.reveal.muckedSeats||[]).forEach(function(seat){ muckedBySeat[seat]=true; });
       }
-      if(muckBtn) muckBtn.style.display='none'; /* locked in-strip MUCK */
-      // Seq overlay faces: seq.holes captured at seq start (bettor only
-      // in live reveal; later shown holes arrive progressively and seq
-      // paintSeq would rewrite overlay backs every 100ms). Adapter face
-      // nodes are not .hole, so paintSeq never touches them; CSS hides
-      // the backs once shown. Painted once per seat/hand: no blink.
-      Object.keys(shownBySeat).forEach(function(seatKey){
-        var sd=shownBySeat[seatKey];
-        if(sd.seat===joinedSeat) return;
-        var ov=document.getElementById('ws20SeqCards'+sd.seat);
-        if(!ov||ov.getAttribute('data-nf-hand')===String(shownHand)) return;
-        var face=ov.querySelector('.nf-seq-face');
-        if(!face){face=document.createElement('div');face.className='nf-seq-face';ov.appendChild(face);}
-        face.innerHTML=(sd.hole||[]).slice(0,2).map(function(card){
-          var pair=cardToPair(card); if(!pair) return '';
-          var red=(pair[1]==='\u2665'||pair[1]==='\u2666');
-          return '<i class="'+(red?'red':'')+'">'+pair[0]+pair[1]+'</i>';
-        }).join('');
-        ov.classList.add('nf-shown');
-        ov.setAttribute('data-nf-hand',String(shownHand));
-      });
-      // Overlay may be created by seq after this snapshot: retry twice.
-      if(Object.keys(shownBySeat).length&&!trackReveal._retry){
-        trackReveal._retry=true;
-        setTimeout(function(){trackReveal._retry=false;if(lastRoom)trackReveal(lastRoom);},350);
-        setTimeout(function(){if(lastRoom)trackReveal(lastRoom);},1000);
+      if(room.lastResult&&intOr(room.lastResult.hand,0)===hand){
+        (room.lastResult.showdown||[]).forEach(function(sd){
+          if(sd&&!(Array.isArray(sd.hole)&&sd.hole.length>=2)) muckedBySeat[sd.seat]=true;
+        });
       }
+      var active=room.state==='reveal'||(room.lastResult&&intOr(room.lastResult.hand,0)===hand&&room.state==='waiting');
+      if(active&&!revealPaintTimer){
+        revealPaintTimer=setInterval(paintRevealOverlay,100);
+      }
+      if(active) paintRevealOverlay();
+      // Gold winning-five highlight only after faces have flipped:
+      // seq flips one hand per ~2s after a 2s music phase.
+      if(room.state==='waiting'&&room.lastResult&&intOr(room.lastResult.hand,0)===hand&&!highlightTimer){
+        var flips=Math.max(1,Object.keys(shownBySeat).length);
+        document.body.classList.add('nf-hold-highlight');
+        highlightTimer=setTimeout(function(){
+          highlightTimer=null;
+          document.body.classList.remove('nf-hold-highlight');
+        }, 2000+flips*2000+400);
+      }
+      if(!active&&revealPaintTimer){ clearInterval(revealPaintTimer); revealPaintTimer=null; }
     }catch(e){}
   }
-  // fresh-main's queued paint can repaint backs over shown cards while its
-  // result sequence runs; re-assert shown/winner cards until next hand.
-  /* No re-assert interval: locked seq overlay owns shown paint (spin);
-     adapter repainting base pockets every 400ms vs fresh-main backs
-     was the front/back blink Jerry saw. */
 
   /* ---------------- voice: talk buttons between seated humans ----------------
    * fresh-main owns the mic: tap TALK -> getUserMedia -> window event
@@ -1288,6 +1301,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
    * relays over the socket, paints badges/faces via the locked
    * __pokerTest.playEmotion + .seat-flag badge the table already owns. */
   var lastPick = null; // {glyph,label,title,at} from locked gift/throw/flag picker
+  var flagRestoredForSeat=-2;
   function paintFlags(room) {
     try {
       (room.seats || []).forEach(function (s) {
@@ -1297,11 +1311,24 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         var wrap = seatEl.querySelector('.portrait-wrap');
         if (!wrap) return;
         var badge = wrap.querySelector('.seat-flag');
-        if (s.flagGlyph) {
+        var glyph = s.flagGlyph;
+        // Hero flag must always be visible (Jerry Dec16: sometimes not
+        // visible at all). His picked flag is kept on this phone and
+        // restored/re-sent if the server snapshot has none (rejoin).
+        if (!glyph && s.seat === joinedSeat && joinedSeat >= 0) {
+          glyph = lsGet('nikkiflixs_flag_glyph') || null;
+          if (glyph && flagRestoredForSeat !== joinedSeat && socket && socket.connected) {
+            flagRestoredForSeat = joinedSeat;
+            socket.emit('flag', { glyph: glyph });
+          }
+        }
+        if (glyph) {
           if (!badge) { badge = document.createElement('span'); badge.className = 'seat-flag'; wrap.appendChild(badge); }
-          if (badge.textContent !== s.flagGlyph) badge.textContent = s.flagGlyph;
+          if (badge.textContent !== glyph) badge.textContent = glyph;
           badge.style.display = 'block';
-        } else if (badge && s.seat !== 0) {
+          badge.style.opacity = '1';
+          badge.style.visibility = 'visible';
+        } else if (badge) {
           badge.textContent = ''; badge.style.display = 'none';
         }
       });
@@ -1340,7 +1367,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       lastSig = null;
       joinInFlight = false; // reconnect re-establishes the seat claim
       closeAllVoicePeers(); // signaling gone; rebuilt on reconnect if mic live
-      if(muckBtn) muckBtn.style.display='none';
       emitToClient({ type: 'disconnect', reason: String(reason || 'connection lost') });
     });
     socket.on('throwable', function (msg) { animateThrow(msg, false); });
@@ -1511,6 +1537,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
               var seat0 = document.querySelector('.seat[data-index="0"] .seat-flag');
               var took = seat0 && seat0.textContent === glyph;
               if (took && socket && socket.connected && joinedSeat >= 0)
+                lsSet('nikkiflixs_flag_glyph', glyph);
                 socket.emit('flag', { glyph: glyph });
             } catch (err2) {}
           }, 80);
@@ -1530,6 +1557,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     }catch(err){}
     var btn = t && t.closest ? t.closest('#sitIn') : null;
     if (btn && joinedSeat < 0) { wantJoin = true; publishLiveState(); }
+    if (btn && joinedSeat >= 0) { sitConfirmedHand = lastRoom ? lastRoom.hand : -1; if (heroStack()===0 && socket && socket.connected) socket.emit('rebuy'); }
   }, true);
 
   // Fold-origin + seat-flag CSS (see ADAPTER_CSS). Injected once; locked
