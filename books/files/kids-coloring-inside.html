@@ -1,9 +1,9 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>kids-coloring-inside.pdf</title><style>body{font-family:sans-serif;background:#141a33;color:#fff;text-align:center;padding:40px 16px}a{display:inline-block;background:#c9971c;color:#141a33;font-weight:800;font-size:22px;padding:18px 28px;border-radius:14px;text-decoration:none}</style></head><body><h1 id="s">Opening your book…</h1><p><a id="open" href="#" style="display:none">📖 OPEN THE BOOK</a></p><script>
-(async()=>{let b64='';for(let i=0;i<5;i++){b64+=await (await fetch('kids-coloring-inside-parts/'+i+'.txt')).text();}
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>silly-animals-coloring-book-kids-interior-8.5x11-IMPRINT.pdf</title><style>body{font-family:sans-serif;background:#141a33;color:#fff;text-align:center;padding:40px 16px}a{display:inline-block;background:#c9971c;color:#141a33;font-weight:800;font-size:22px;padding:18px 28px;border-radius:14px;text-decoration:none}</style></head><body><h1 id="s">Opening your book…</h1><p id="p"></p><p><a id="open" href="#" style="display:none">📖 OPEN THE BOOK</a></p><script>
+(async()=>{let b64='';for(let i=0;i<1;i++){document.getElementById('p').textContent='Loading part '+(i+1)+' of 1…';b64+=await (await fetch('kids-coloring-inside-parts/'+i+'.txt')).text();}
 const bin=atob(b64.replace(/\s/g,'')),bytes=new Uint8Array(bin.length);
 for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
 const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-const a=document.getElementById('open');a.href=url;a.download='kids-coloring-inside.pdf';a.style.display='inline-block';
-document.getElementById('s').textContent='Your book is ready';
+const a=document.getElementById('open');a.href=url;a.download='silly-animals-coloring-book-kids-interior-8.5x11-IMPRINT.pdf';a.style.display='inline-block';
+document.getElementById('s').textContent='Your book is ready';document.getElementById('p').textContent='';
 location.replace(url);})();
 </script></body></html>
