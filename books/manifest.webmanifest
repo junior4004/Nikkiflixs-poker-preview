@@ -1,0 +1,12 @@
+{
+  "name": "Nikkiflixs Books Ready",
+  "short_name": "Books Ready",
+  "start_url": "/books/",
+  "scope": "/books/",
+  "display": "standalone",
+  "background_color": "#141a33",
+  "theme_color": "#141a33",
+  "icons": [
+    { "src": "/books/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
