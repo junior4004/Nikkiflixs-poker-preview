@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Flip through the book — Nikkiflixs Books</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#141a33;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{padding:10px 14px 6px;text-align:center}
+header .brand{font-size:12px;letter-spacing:.22em;font-weight:800;color:#e3b341;text-transform:uppercase}
+h1{margin:2px 0 0;font-size:20px;line-height:1.15}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 10px;min-height:0;perspective:1200px}
+#pagewrap{position:relative;height:100%;max-width:100%;display:flex;align-items:center;justify-content:center}
+#page{max-height:100%;max-width:100%;background:#fff;border-radius:4px;box-shadow:0 8px 32px rgba(0,0,0,.55);object-fit:contain;user-select:none;-webkit-user-drag:none}
+#page.turn-next{animation:tn .38s ease}
+#page.turn-prev{animation:tp .38s ease}
+@keyframes tn{0%{transform:rotateY(0);opacity:1}45%{transform:rotateY(-72deg);opacity:.35}100%{transform:rotateY(0);opacity:1}}
+@keyframes tp{0%{transform:rotateY(0);opacity:1}45%{transform:rotateY(72deg);opacity:.35}100%{transform:rotateY(0);opacity:1}}
+#label{text-align:center;font-size:17px;font-weight:700;padding:4px 10px 0}
+#count{text-align:center;font-size:15px;color:#c9cdea;padding:0 10px 6px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+nav button,nav a{min-height:60px;border-radius:14px;border:2px solid #e3b341;background:#1e2750;color:#fff;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;padding:8px}
+nav button:active{background:#e3b341;color:#141a33}
+nav .wide{grid-column:1/-1;min-height:54px;font-size:17px}
+#msg{text-align:center;padding:20px;font-size:18px}
+</style></head><body>
+<header><div class="brand">Nikkiflixs Publishing House</div><h1 id="title">Flip through the book</h1></header>
+<div id="stage"><div id="pagewrap"><img id="page" alt="Book page"></div></div>
+<div id="label">Loading…</div><div id="count"></div>
+<nav>
+<button id="prev" type="button">◀ Back a page</button>
+<button id="next" type="button">Turn page ▶</button>
+<button id="backcover" class="wide" type="button">Jump to back cover</button>
+<a id="download" class="wide" href="#" target="_blank" rel="noopener">⬇ Download the inside file for KDP</a>
+<a class="wide" href="./">← Back to all my books</a>
+</nav>
+<script src="flip-data/manifest.js"></script>
+<script>
+(function(){
+var slug=new URLSearchParams(location.search).get('book')||'';
+var book=(window.__flipManifest||{})[slug];
+var label=document.getElementById('label'),count=document.getElementById('count'),img=document.getElementById('page');
+if(!book){label.textContent='Book not found. Go back and tap a book.';return;}
+document.getElementById('title').textContent=book.title;
+document.title=book.title+' — flip through';
+document.getElementById('download').href=book.download;
+var pages=new Array(book.total),loaded={},cur=0;
+window.__flipChunk=function(s,ci,items){
+  if(s!==slug)return;
+  items.forEach(function(it,i){pages[ci*16+i]=it;});
+  loaded[ci]=true;show(cur,false);
+};
+function need(idx){
+  var ci=Math.floor(idx/16);
+  if(loaded[ci]||need['c'+ci])return;
+  need['c'+ci]=true;
+  var sc=document.createElement('script');
+  sc.src='https://129-146-136-28.sslip.io/books-data/flip-data/'+book.chunks[ci];
+  document.body.appendChild(sc);
+}
+function show(idx,animate,dir){
+  cur=Math.max(0,Math.min(book.total-1,idx));
+  need(cur);need(Math.min(book.total-1,cur+16));
+  var p=pages[cur];
+  if(p){
+    img.src='data:image/webp;base64,'+p.img;
+    img.alt=book.title+' — '+p.label;
+    label.textContent=p.label;
+    if(animate){img.classList.remove('turn-next','turn-prev');void img.offsetWidth;img.classList.add(dir>0?'turn-next':'turn-prev');}
+  }else{
+    label.textContent='Loading page…';
+  }
+  count.textContent=(cur+1)+' of '+book.total+' · '+book.interiorPages+' inside pages · tap right side or swipe to turn';
+}
+function go(d){show(cur+d,true,d);}
+document.getElementById('next').onclick=function(){go(1);};
+document.getElementById('prev').onclick=function(){go(-1);};
+document.getElementById('backcover').onclick=function(){show(book.total-1,true,1);};
+var sx=null;
+document.getElementById('stage').addEventListener('touchstart',function(e){sx=e.changedTouches[0].clientX;},{passive:true});
+document.getElementById('stage').addEventListener('touchend',function(e){
+  if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
+  if(dx<-40)go(1);else if(dx>40)go(-1);
+},{passive:true});
+document.getElementById('stage').addEventListener('click',function(e){
+  if(e.clientX>window.innerWidth/2)go(1);else go(-1);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);
+});
+show(0,false);
+})();
+</script></body></html>
