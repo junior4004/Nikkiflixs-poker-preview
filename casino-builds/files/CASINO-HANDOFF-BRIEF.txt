@@ -1,0 +1,47 @@
+NIKKIFLIXS CASINO — MASTER HANDOFF BRIEF
+Rebuild-from-scratch summary. No keys, passwords, or credentials in this file — those stay private, never on a public page.
+
+WHAT IT IS
+Nikkiflixs Poker Club and Entertainment. Poker/casino, game room, theater. Slogan: COME TAKE OUR COINS. Gold coins in visible text, not chips.
+
+LIVE NOW (verified)
+- Site/lobby front door: https://nikkiflixs.com/
+- Poker room: https://nikkiflixs.com/assets/rooms/poker/index.html
+- Red Table 1 (live clone of locked master): https://nikkiflixs.com/assets/rooms/poker/table-red.html?table=red-1
+- Hosts page: https://nikkiflixs.com/hosts.html
+- Spades: https://nikkiflixs.com/assets/rooms/games/spades.html
+- Blackjack: https://nikkiflixs.com/assets/rooms/tables/blackjack.html
+- Hearts: https://nikkiflixs.com/assets/rooms/games/hearts.html
+- Pinochle: https://nikkiflixs.com/assets/rooms/games/pinochle.html
+- Slots: https://nikkiflixs.com/assets/rooms/casino/slots.html
+- Server (Oracle Always Free, $0): https://129-146-136-28.sslip.io/
+
+LOCKED MASTER — DO NOT TOUCH
+Red Table 1 locked master (Dec 14, 2026), read-only, checksum-verified. Changes go in a clone; only a Jerry-passed clone replaces it whole. Master code package is held private — not a public download.
+Mariah Spades/blackjack master locked Dec 17, 2026 — same rule, held private.
+
+40 TABLES
+40 live tables cloned from the locked master (8 colours x 5). Dec 17 fix live on all 40. Live tables await Jerry's phone tap-test verdict — not passed until he says so.
+
+REPOS / DEPLOY
+- Site: GitHub Pages, repo junior4004/Nikkiflixs-poker-preview, branch main. Push to main = live at nikkiflixs.com.
+- Server: Oracle Always Free box, poker/pricing/scanner/Checkmate services, HTTPS via sslip.io. Render is suspended/dead — do not build on it.
+- Casino pushes need Jerry's tap approval unless he orders live. Verify live page after every push.
+
+RULES / LAWS
+- Fairness is brand law: every game 100% random/fair, bots never cheat, no rigged tables. Bots unlabeled fill seats, humans replace them, never hint bots in lobby.
+- Nothing covers anything, ever. Every table fits one phone screen (~412x915, verify 390x844), no scrolling. Real depth/avatars/felt, no painted/CGI/emoji art.
+- Same front door: Jerry lands where any stranger lands, no Jerry-only shortcut.
+- No workarounds: current, supported, world-scale pieces only. Multi-user, per-account, server-side; nothing saved only on a phone.
+- Never stack code: remove old code first, one clean code per thing. Approved = canon, rejected = purged.
+- Back-out button every room. Drinks bought, never thrown (milk/soda only throwable).
+- Show/muck: bettor/last raiser auto-turns first, no button; non-bettors show or muck unseen.
+
+ECONOMY
+Start 25,000 coins. Daily top-up TO 10,000 if below. Bust deal 30,000 / $0.99 once. Ads +5,000 opt-in only. Referral 50,000 both, once. Membership bonus 100,000 once. Paid must beat free. No monthly costs, one-time only.
+
+HOSTS
+Nikki (poker/game room/theater), Promise (casino), Mariah (blackjack/Spades). One short line on entry, then quiet. Stylized likenesses only, never real photos of Nikki/Promise.
+
+HELD PRIVATE (not downloadable here)
+Locked master code packages, server config/credentials, admin codes, account data. Handed off in person/private only.
