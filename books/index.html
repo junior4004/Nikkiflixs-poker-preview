@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="robots" content="noindex,nofollow" />
 <link rel="icon" href="data:," />
 <title>Nikkiflixs Books Ready</title>
 <style>
@@ -94,6 +95,14 @@
 
 
   .b-done{background:var(--green-bg);color:var(--green)}
+  .read-btn{
+    grid-column:1/-1;display:block;width:100%;min-height:70px;padding:14px 18px;border-radius:14px;
+    background:var(--navy2);color:#fff;text-decoration:none;text-align:center;
+    font-size:22px;font-weight:800;line-height:1.25;border:2px solid var(--gold);
+  }
+  .read-btn small{display:block;font-size:16px;font-weight:600;color:#d7daf0;margin-top:3px}
+  .read-btn:active{transform:scale(.99)}
+  @media (prefers-color-scheme: dark){ .read-btn{background:var(--gold);color:#141a33;border-color:var(--gold)} .read-btn small{color:#3a2f10} }
   .upload-btn{
     grid-column:1/-1;width:100%;min-height:66px;padding:14px 18px;border-radius:14px;border:0;cursor:pointer;
     background:var(--green);color:#fff;font-size:21px;font-weight:800;line-height:1.25;
@@ -145,7 +154,7 @@
   <div class="head-in">
     <p class="brand">Nikkiflixs Books</p>
     <h1>Your books, ready to upload</h1>
-    <p class="sub">Every finished book in one folder, in the order it goes up on Amazon. When a book is up on Amazon, tap <b>I uploaded this</b> on it — it moves off this Ready list into Done at the bottom, so you never upload it twice.</p>
+    <p class="sub">Every finished book in one folder, in the order it goes up on Amazon. When a book is up on Amazon, tap <b>I uploaded this</b> on it — it moves off this Ready list into Done at the bottom, so you never upload it twice. <b>To read or review a book, tap the big READ / REVIEW button on it</b> — the book opens right here and you can look through every page.</p>
     <div class="counts">
       <div class="count"><b data-count="tonight">2</b><span>Upload tonight</span></div>
       <div class="count"><b data-count="next">2</b><span>Next Saturday</span></div>
@@ -158,7 +167,7 @@
 
 <div class="wrap">
 
-  <p class="limit"><b>Amazon limit:</b> 2 new paperbacks a week, and 2 new ebooks a week. The week resets <b>Saturday at 5:00 pm</b>. That is why the books go up in this order.</p>
+  <p class="limit"><b>Amazon limit:</b> 2 new paperbacks a week, 2 new hardcovers a week, and 2 new ebooks a week — each kind has its own two-a-week slot. The week resets <b>Saturday at 5:00 pm</b>. That is why the books go up in this order.</p>
 
   <nav class="filters" aria-label="Show books by when they go up">
     <button type="button" data-filter="all" aria-pressed="true">All books</button>
@@ -196,6 +205,7 @@
       </div>
       <p class="note">Folder: <b>Silly-Animals-Coloring-Book-for-Kids</b></p>
     
+      <a class="read-btn" href="files/kids-coloring-inside.pdf" target="_blank" rel="noopener" aria-label="Read or review Silly Animals Coloring Book for Kids">📖 READ / REVIEW THIS BOOK<small>Tap to open it and look through every page</small></a>
       <button type="button" class="upload-btn" data-upload="silly-animals" aria-label="I uploaded this book">✓ I uploaded this</button>
     </article>
 
@@ -221,6 +231,7 @@
       </div>
       <p class="note">Folder: <b>Intricate-Coloring-Book-for-Adults</b></p>
     
+      <a class="read-btn" href="files/adult-coloring-inside.pdf" target="_blank" rel="noopener" aria-label="Read or review Intricate Coloring Book for Adults">📖 READ / REVIEW THIS BOOK<small>Tap to open it and look through every page</small></a>
       <button type="button" class="upload-btn" data-upload="intricate" aria-label="I uploaded this book">✓ I uploaded this</button>
     </article>
   </section>
@@ -252,6 +263,7 @@
       </div>
       <p class="note">Folder: <b>Wild-Patterns-Coloring-Book-for-Older-Teens-and-Adults</b></p>
     
+      <a class="read-btn" href="files/wild-patterns-inside.pdf" target="_blank" rel="noopener" aria-label="Read or review Wild Patterns Coloring Book">📖 READ / REVIEW THIS BOOK<small>Tap to open it and look through every page</small></a>
       <button type="button" class="upload-btn" data-upload="wild-patterns" aria-label="I uploaded this book">✓ I uploaded this</button>
     </article>
 
@@ -277,6 +289,7 @@
       </div>
       <p class="note">On the Amazon form: low-content box <b>NO</b> · large print <b>YES</b>.<br>Folder: <b>Large-Print-Word-Search-for-Adults</b></p>
     
+      <a class="read-btn" href="files/word-search-inside.pdf" target="_blank" rel="noopener" aria-label="Read or review Large Print Word Search for Adults">📖 READ / REVIEW THIS BOOK<small>Tap to open it and look through every page</small></a>
       <button type="button" class="upload-btn" data-upload="word-search" aria-label="I uploaded this book">✓ I uploaded this</button>
     </article>
   </section>
@@ -291,8 +304,8 @@
       <div>
         <span class="badge b-later">Following week</span>
         <h3>Dark Roads: 12 Short Crime Stories</h3>
-        <p class="type">Paperback and ebook · 12 crime stories · 94 pages</p>
-        <p class="price">$9.99 <small>paperback</small> · $4.99 <small>ebook</small></p>
+        <p class="type">Paperback, hardcover and ebook · 12 crime stories · 94 pages</p>
+        <p class="price">$9.99 <small>paperback</small> · $19.99 <small>hardcover</small> · $4.99 <small>ebook</small></p>
       </div>
       <div class="files">
         <div class="file">
@@ -306,6 +319,16 @@
           <button type="button" class="copy" data-copy="cover-paperback-wrap-6x9.pdf">Copy name</button>
         </div>
         <div class="file">
+          <div><div class="lab">Hardcover inside file</div>
+          <div class="name">dark-roads-hardcover-interior-6x9.pdf</div></div>
+          <button type="button" class="copy" data-copy="dark-roads-hardcover-interior-6x9.pdf">Copy name</button>
+        </div>
+        <div class="file">
+          <div><div class="lab">Hardcover cover file</div>
+          <div class="name">cover-hardcover-wrap-6x9.pdf</div></div>
+          <button type="button" class="copy" data-copy="cover-hardcover-wrap-6x9.pdf">Copy name</button>
+        </div>
+        <div class="file">
           <div><div class="lab">Ebook file</div>
           <div class="name">dark-roads.epub</div></div>
           <button type="button" class="copy" data-copy="dark-roads.epub">Copy name</button>
@@ -316,8 +339,9 @@
           <button type="button" class="copy" data-copy="cover-ebook-1600x2560.jpg">Copy name</button>
         </div>
       </div>
-      <p class="note">The ebook can go up any week an ebook slot is free — it does not have to wait for the paperback.<br>Folder: <b>Dark-Roads-12-Short-Crime-Stories</b></p>
+      <p class="note">The hardcover has its own 2-a-week hardcover slot, separate from paperbacks — it does not use up a paperback slot. The ebook can go up any week an ebook slot is free — it does not have to wait for the paperback.<br>Folder: <b>Dark-Roads-12-Short-Crime-Stories</b></p>
     
+      <a class="read-btn" href="files/dark-roads-inside.pdf" target="_blank" rel="noopener" aria-label="Read or review Dark Roads: 12 Short Crime Stories">📖 READ / REVIEW THIS BOOK<small>Tap to open it and look through every page</small></a>
       <button type="button" class="upload-btn" data-upload="dark-roads" aria-label="I uploaded this book">✓ I uploaded this</button>
     </article>
   </section>
@@ -349,6 +373,7 @@
       </div>
       <p class="note">Nothing to do on this one until Amazon answers. Folder: <b>The-Heavyweight-Debt</b></p>
     
+      <a class="read-btn" href="files/heavyweight-debt-interior.pdf" target="_blank" rel="noopener" aria-label="Read or review The Heavyweight Debt">📖 READ / REVIEW THIS BOOK<small>Tap to open it and look through every page</small></a>
       <button type="button" class="upload-btn" data-upload="heavyweight-debt" aria-label="I uploaded this book">✓ I uploaded this</button>
     </article>
   </section>
@@ -521,6 +546,16 @@
         document.body.removeChild(ta);
       }
     });
+  });
+
+  // Read buttons link to files/ beside the page; where only assets/ is served,
+  // swap to the identical copy under assets/files/ so the book still opens.
+  document.querySelectorAll('.read-btn').forEach(function(a){
+    var href = a.getAttribute('href');
+    if (!href || href.indexOf('files/') !== 0 || !window.fetch) return;
+    fetch(href, {method:'HEAD'}).then(function(r){
+      if (!r.ok) a.setAttribute('href', 'assets/' + href);
+    }).catch(function(){ /* keep files/ link */ });
   });
 
   render();
