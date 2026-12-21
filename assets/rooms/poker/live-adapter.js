@@ -1568,8 +1568,15 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       }
     }catch(err){}
     var btn = t && t.closest ? t.closest('#sitIn') : null;
-    if (btn && joinedSeat < 0) { wantJoin = true; publishLiveState(); }
-    if (btn && joinedSeat >= 0) { sitConfirmedHand = lastRoom ? lastRoom.hand : -1; if (heroStack()===0 && socket && socket.connected) socket.emit('rebuy'); }
+    // SIT IN must seat NOW (Jerry Dec 21 phone tap-test: button dead on
+    // Red Table 1). The locked handler chains requestResume behind
+    // unlockAlerts().then(...) — an AudioContext.resume() promise that
+    // can hang suspended on a phone, so the join never emitted. Drive
+    // the seat claim directly here in capture phase; the locked
+    // handler running later is a harmless duplicate (joinInFlight /
+    // seated guards absorb it). Same adapter serves all 40 tables.
+    if (btn && joinedSeat < 0) { wantJoin = true; publishLiveState(); establish(); }
+    if (btn && joinedSeat >= 0) { sitConfirmedHand = lastRoom ? lastRoom.hand : -1; if (heroStack()===0 && socket && socket.connected) socket.emit('rebuy'); else if (socket && socket.connected) sendResume(); }
   }, true);
 
   // Fold-origin + seat-flag CSS (see ADAPTER_CSS). Injected once; locked
