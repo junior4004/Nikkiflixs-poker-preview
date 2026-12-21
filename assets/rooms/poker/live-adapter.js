@@ -607,9 +607,17 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   }
 
   function resolveAvatarKey() {
+    // Gate stores the full gallery path (/assets/avatars/gallery/avatar-07.png)
+    // in nikkiflixs_avatar — same shape the server account avatar uses.
+    // Extract the key from a path or accept a bare key; anything else stays
+    // undefined so the client paints hero avatar-03 / hash-by-name.
     var raw = lsGet('nikkiflixs_avatar') || lsGet('nikkiflixs_avatar_key') || lsGet('nf_avatar');
-    if (raw && /^avatar-\d{1,2}$/.test(raw.trim())) return raw.trim();
-    return undefined; // client paints hero avatar-03 / hash-by-name for others
+    if (!raw) return undefined;
+    var m = String(raw).trim().match(/(?:^|\/)avatar-(\d{1,2})(?:\.png)?$/);
+    if (!m) return undefined;
+    var n = parseInt(m[1], 10);
+    if (n < 1 || n > 24) return undefined; // gallery is avatar-01..avatar-24
+    return 'avatar-' + (n < 10 ? '0' + n : String(n));
   }
 
   var tableId = resolveTableId();
