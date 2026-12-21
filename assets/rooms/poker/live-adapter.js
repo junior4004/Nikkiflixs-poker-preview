@@ -1446,8 +1446,12 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         // corrupting the hand): queue the sit-in, retry until a seat
         // frees between hands / on a fold. Button stays IN — NEXT HAND.
         if (err && err.code === 'table-full' && wantJoin) {
+          // No retry cap (Dec 21 multiplayer fix): a bot hand can run
+          // minutes, and the old 20x2s cap stranded an invited friend
+          // spectating. Keep queueing while the player still wants in;
+          // joined / leaving the page ends it.
           joinRetries = (joinRetries || 0) + 1;
-          if (joinRetries <= 20) setTimeout(function(){ if (wantJoin && joinedSeat < 0) sendJoin(); }, 2000);
+          setTimeout(function(){ if (wantJoin && joinedSeat < 0) sendJoin(); }, 2000);
         }
       }
     });
