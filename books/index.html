@@ -176,6 +176,31 @@
   .b-checkmate{background:var(--navy2);color:#fff;border:2px solid var(--gold);font-size:16px;margin-left:8px}
   @media (prefers-color-scheme: dark){.b-checkmate{background:var(--gold);color:#141a33}}
 </style>
+<style id="scale-css">
+header{padding:14px 16px 10px!important}h1{font-size:26px!important}.sub{font-size:15px!important;margin-top:4px!important}.counts{margin-top:10px!important;gap:6px!important}.count{flex:1 1 30%!important;padding:7px 9px!important}.count b{font-size:20px!important}.count span{font-size:12px!important}.limit{font-size:14px!important;padding:9px 11px!important;margin-top:10px!important}
+.toolbar{position:sticky;top:0;z-index:50;background:var(--bg);padding:10px 0 8px;border-bottom:2px solid var(--gold)}
+.toolbar input[type=search]{width:100%;min-height:56px;font-size:20px;padding:12px 14px;border:2px solid var(--gold);border-radius:14px;background:var(--panel);color:var(--ink)}
+.trow{display:flex;gap:8px;margin-top:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.trow button{flex:0 0 auto;min-height:48px;padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer}
+.trow button[aria-pressed="true"]{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+#index-list{display:none;max-height:46vh;overflow:auto;background:var(--panel);border:2px solid var(--gold);border-radius:14px;margin-top:8px}
+#index-list.open{display:block}
+#index-list button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;min-height:52px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:17px;font-weight:600;cursor:pointer}
+#index-list small{color:var(--muted);font-weight:700;white-space:nowrap}
+#showing{font-size:15px;color:var(--muted);margin:6px 2px 0;font-weight:700}
+.card{padding:12px!important;margin:10px 0!important}
+.card>img{width:64px!important;height:auto!important;border-radius:8px}
+.card h3{font-size:21px!important;margin:4px 0!important}
+.card .price{font-size:20px!important;margin:2px 0!important}
+.card:not(.open) .type,.card:not(.open) .elig,.card:not(.open) .packet,.card:not(.open) .files,.card:not(.open) .note,.card:not(.open) .upload-btn,.card:not(.open) .read-btn{display:none!important}
+.open-btn{grid-column:1/-1;min-height:54px;width:100%;border:0;border-radius:12px;background:var(--gold);color:#141a33;font-size:18px;font-weight:800;cursor:pointer;margin-top:8px}
+.card.open .open-btn{background:var(--grey-bg);color:var(--ink)}
+section[data-group]{margin-top:18px}
+.card.hidden-card{display:none!important}
+</style>
+
+
+
 </head>
 <body>
 
@@ -199,7 +224,22 @@
 
   <p class="limit"><b>Amazon limit:</b> 2 new paperbacks a week, 2 new hardcovers a week, and 2 new ebooks a week — each kind has its own two-a-week slot. The week resets <b>Saturday at 5:00 pm</b>. That is why the books go up in this order.</p>
 
-  <nav class="filters" aria-label="Show books by when they go up">
+  <!--SCALE-START-->
+<div class="toolbar" id="toolbar">
+<input type="search" id="book-search" placeholder="🔍 Search books by title or type…" aria-label="Search books">
+<div class="trow" id="status-row" aria-label="Filter by status">
+<button type="button" data-status="all" aria-pressed="true">All</button>
+<button type="button" data-status="ready" aria-pressed="false">Ready to upload</button>
+<button type="button" data-status="submitted" aria-pressed="false">Submitted / In review</button>
+<button type="button" data-status="waiting" aria-pressed="false">Waiting</button>
+<button type="button" id="index-toggle" aria-expanded="false">☰ Jump to a book</button>
+</div>
+<div class="trow" id="type-row" aria-label="Filter by type"></div>
+<div id="index-list" role="listbox" aria-label="Book index"></div>
+<p id="showing"></p>
+</div>
+<!--SCALE-END-->
+<nav class="filters" aria-label="Show books by when they go up">
     <button type="button" data-filter="all" aria-pressed="true">All books</button>
     <button type="button" data-filter="tonight" aria-pressed="false">Tonight</button>
     <button type="button" data-filter="next" aria-pressed="false">Next Saturday</button>
@@ -1340,6 +1380,55 @@ window.__plainCopy=function(v){
   if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(v);}
   return Promise.reject(new Error('no clipboard'));
 };
+</script>
+<script id="scale-js">
+(function(){
+var cards=[].slice.call(document.querySelectorAll('.card[data-book]'));
+function txt(c,s){var e=c.querySelector(s);return e?e.textContent.trim():''}
+function typeOf(t){t=t.toLowerCase();
+ if(/coloring/.test(t))return'Coloring';
+ if(/sudoku|word search|puzzle|mystery|cases|fill in|choose|game/.test(t))return'Puzzle & Games';
+ if(/novel|crime|western|horror|stories|thriller|sci-fi/.test(t))return'Stories & Novels';
+ return'Other';}
+cards.forEach(function(c){
+ var title=txt(c,'h3'),type=txt(c,'.type'),badge=txt(c,'.badge');
+ var sec=c.closest('section[data-group]');var group=sec?sec.dataset.group:'';
+ c.dataset.title=title.toLowerCase();c.dataset.search=(title+' '+type+' '+badge).toLowerCase();
+ c.dataset.type=typeOf(title+' '+type);
+ c.dataset.status=(group==='review'||/submitted|in review/i.test(badge))?'submitted':(group==='waiting'||/waiting/i.test(badge))?'waiting':'ready';
+ var b=document.createElement('button');b.type='button';b.className='open-btn';b.textContent='Open this book ▾';
+ b.setAttribute('aria-expanded','false');
+ b.onclick=function(){var open=c.classList.toggle('open');b.textContent=open?'Close this book ▴':'Open this book ▾';b.setAttribute('aria-expanded',open);};
+ c.appendChild(b);
+});
+// type filter buttons from actual types
+var types=['All types'].concat([...new Set(cards.map(function(c){return c.dataset.type}))]);
+var typeRow=document.getElementById('type-row'),curType='All types',curStatus='all';
+types.forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed',t===curType);
+ b.onclick=function(){curType=t;[].forEach.call(typeRow.children,function(x){x.setAttribute('aria-pressed',x.textContent===t)});apply();};typeRow.appendChild(b);});
+[].forEach.call(document.querySelectorAll('#status-row [data-status]'),function(b){
+ b.onclick=function(){curStatus=b.dataset.status;[].forEach.call(document.querySelectorAll('#status-row [data-status]'),function(x){x.setAttribute('aria-pressed',x===b)});apply();};});
+// index
+var idx=document.getElementById('index-list');
+cards.slice().sort(function(a,b){return a.dataset.title.localeCompare(b.dataset.title)}).forEach(function(c){
+ var b=document.createElement('button');b.type='button';
+ b.innerHTML='<span></span><small></small>';b.firstChild.textContent=txt(c,'h3');
+ b.lastChild.textContent=txt(c,'.price').split(' ')[0]+' · '+c.dataset.status;
+ b.onclick=function(){idx.classList.remove('open');document.getElementById('book-search').value='';curStatus='all';curType='All types';apply();
+  c.classList.add('open');var ob=c.querySelector('.open-btn');if(ob){ob.textContent='Close this book ▴';ob.setAttribute('aria-expanded','true');}
+  c.scrollIntoView({behavior:'smooth',block:'start'});};
+ idx.appendChild(b);});
+document.getElementById('index-toggle').onclick=function(){var o=idx.classList.toggle('open');this.setAttribute('aria-expanded',o);};
+var search=document.getElementById('book-search');search.addEventListener('input',apply);
+function apply(){var q=search.value.trim().toLowerCase(),shown=0;
+ cards.forEach(function(c){var ok=(!q||c.dataset.search.indexOf(q)>-1)&&(curStatus==='all'||c.dataset.status===curStatus)&&(curType==='All types'||c.dataset.type===curType);
+  c.classList.toggle('hidden-card',!ok);if(ok)shown++;});
+ document.querySelectorAll('section[data-group]').forEach(function(s){
+  var any=[].some.call(s.querySelectorAll('.card'),function(c){return!c.classList.contains('hidden-card')});
+  s.style.display=any?'':'none';});
+ document.getElementById('showing').textContent='Showing '+shown+' of '+cards.length+' books';}
+apply();
+})();
 </script>
 </body>
 </html>
