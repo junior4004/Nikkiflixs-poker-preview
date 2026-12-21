@@ -975,7 +975,7 @@ window.NIKKIFLIXS_LOCATION_GATE_ENABLED = LOCATION_GATE_ENABLED;
 <script>
 /* Lobby failsafe: if intro audio stalls on a phone, the walkout overlay must
    never sit over the lobby killing every button. Normal duet ends ~20s. */
-setTimeout(function(){try{var w=document.getElementById('walkShow');if(w&&w.classList.contains('walk')&&typeof finishIntro==='function')finishIntro();}catch(e){}},25000);
+(function(){var lastT=-1,stalls=0;function check(){try{var w=document.getElementById('walkShow');if(!w||!w.classList.contains('walk'))return;var a=document.getElementById('openingVoice');/* Host line still playing and advancing: never cut it. Gate/login time before tap-to-enter must not eat the intro budget (Jerry 2026-12-21 first-entry cutoff). */if(a&&!a.paused&&!a.ended&&a.currentTime>lastT+0.5){lastT=a.currentTime;stalls=0;setTimeout(check,5000);return;}if(a&&!a.ended&&a.currentTime>0&&a.currentTime<19.68&&stalls<2){stalls++;lastT=a.currentTime;setTimeout(check,5000);return;}if(typeof finishIntro==='function')finishIntro();}catch(e){}}setTimeout(check,25000);})();
 </script>
 <link rel="stylesheet" href="/assets/index-gate.css">
 <script>(function(){try{if(!('serviceWorker'in navigator))return;var had=!!navigator.serviceWorker.controller,reg=null,dismissed=false,ready=false,bar=null;
