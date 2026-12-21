@@ -23,13 +23,13 @@ h1{margin:2px 0 0;font-size:20px;line-height:1.15}
 #book img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:#fff;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #under{position:absolute;inset:0;border-radius:3px 8px 8px 3px;overflow:hidden;box-shadow:0 10px 36px rgba(0,0,0,.6)}
 #under .spine{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,.06) 6%,rgba(0,0,0,0) 14%);pointer-events:none}
-#leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform;visibility:hidden}
+#leaf{position:absolute;inset:0;transform-style:preserve-3d;visibility:hidden}
+#leaf .strip{position:absolute;top:0;height:100%;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform}
 #leaf .face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff}
-#leaf .front{border-radius:3px 8px 8px 3px}
-#leaf .back{transform:rotateY(180deg);border-radius:8px 3px 3px 8px}
-#leaf .shade{position:absolute;inset:0;pointer-events:none;opacity:0}
-#leaf .front .shade{background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,0) 55%)}
-#leaf .back .shade{background:linear-gradient(270deg,rgba(0,0,0,.45),rgba(0,0,0,0) 55%)}
+#leaf .face img{position:absolute;top:0;height:100%;max-width:none}
+#leaf .back{transform:rotateY(180deg);background:linear-gradient(90deg,#efe8d8,#faf6ec)}
+#leaf .shade{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0}
+#book{transform-origin:50% 50%}
 #leafshadow{position:absolute;top:2%;bottom:2%;width:14%;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0));pointer-events:none;opacity:0}
 #label{text-align:center;font-size:17px;font-weight:700;padding:4px 10px 0}
 #count{text-align:center;font-size:15px;color:#c9cdea;padding:0 10px 6px}
@@ -41,7 +41,7 @@ nav .wide{grid-column:1/-1;min-height:54px;font-size:17px}
 </style></head><body>
 <header><div class="brand">Nikkiflixs Publishing House</div><h1 id="title">Flip through the book</h1></header>
 <div id="stage"><div id="pagewrap"><img id="page" alt="Book page"></div>
-<div id="book"><div id="under"><img id="underimg" alt="Book page"><div class="spine"></div></div><div id="leafshadow"></div><div id="leaf"><div class="face front"><img id="frontimg" alt=""><div class="shade" id="frontshade"></div></div><div class="face back"><img id="backimg" alt=""><div class="shade" id="backshade"></div></div></div></div></div>
+<div id="book"><div id="under"><img id="underimg" alt="Book page"><div class="spine"></div></div><div id="leafshadow"></div><div id="leaf"></div></div></div>
 <div id="label">Loading…</div><div id="count"></div>
 <nav>
 <button id="prev" type="button">◀ Back a page</button>
@@ -82,7 +82,7 @@ function src(p){return 'data:image/webp;base64,'+p.img;}
 function meta(){
   var p=pages[cur];
   label.textContent=p?p.label:'Loading page…';
-  count.textContent=(cur+1)+' of '+book.total+' · '+book.interiorPages+' inside pages · '+(REAL?'drag the page or tap a side to flip':'tap right side or swipe to turn');
+  count.textContent=(cur+1)+' of '+book.total+' · '+book.interiorPages+' inside pages · '+(REAL?'drag page to turn · pinch or double-tap to zoom':'tap right side or swipe to turn');
 }
 function show(idx,animate,dir){
   cur=Math.max(0,Math.min(book.total-1,idx));
@@ -94,16 +94,27 @@ function show(idx,animate,dir){
   }
   meta();
 }
-/* ---- real flip ---- */
+/* ---- real flip: segmented bending leaf (curl-zone model) + zoom ---- */
 var bookEl=document.getElementById('book'),underImg=document.getElementById('underimg'),
-    leaf=document.getElementById('leaf'),frontImg=document.getElementById('frontimg'),backImg=document.getElementById('backimg'),
-    frontShade=document.getElementById('frontshade'),backShade=document.getElementById('backshade'),
+    leaf=document.getElementById('leaf'),
     leafShadow=document.getElementById('leafshadow'),stage=document.getElementById('stage');
-var flipping=false,bookW=300;
+var flipping=false,bookW=300,bookH=450,NSTRIP=18,strips=[];
+for(var si=0;si<NSTRIP;si++){
+  var st=document.createElement('div');st.className='strip';
+  st.innerHTML='<div class="face front"><img alt=""><div class="shade"></div></div><div class="face back"><div class="shade"></div></div>';
+  leaf.appendChild(st);
+  strips.push({el:st,img:st.querySelector('.front img'),fsh:st.querySelector('.front .shade'),bsh:st.querySelector('.back .shade')});
+}
 function fit(){
   var r=stage.getBoundingClientRect(),a=book.aspect||0.6667;
   var w=Math.min(r.width-16,(r.height-10)*a),h=w/a;
-  bookW=w;bookEl.style.width=w+'px';bookEl.style.height=h+'px';
+  bookW=w;bookH=h;bookEl.style.width=w+'px';bookEl.style.height=h+'px';
+  var sw=w/NSTRIP;
+  strips.forEach(function(o,i){
+    o.el.style.width=(sw+1)+'px';o.el.style.left='0px';
+    o.img.style.width=w+'px';o.img.style.left=(-i*sw)+'px';
+  });
+  applyZoom();
 }
 function renderReal(){
   need(cur);need(cur+1);need(cur-1);
@@ -111,16 +122,42 @@ function renderReal(){
   if(p&&!flipping)underImg.src=src(p);
   meta();
 }
-function setLeaf(p,dir){
-  /* p: 0 = leaf flat showing front, 1 = leaf flipped showing back.
-     Hinge travels left->right so the leaf lands back over the page. */
-  var ang=-180*p,tx=bookW*(1-Math.cos(p*Math.PI))/2;
-  leaf.style.transform='translateX('+tx+'px) rotateY('+ang+'deg)';
-  var s=Math.sin(p*Math.PI);
-  frontShade.style.opacity=(s*0.85).toFixed(3);
-  backShade.style.opacity=(s*0.85).toFixed(3);
-  leafShadow.style.opacity=(s*0.9).toFixed(3);
-  leafShadow.style.left=(tx+bookW*Math.cos(p*Math.PI)*0+ (p<0.5? bookW*Math.cos(p*Math.PI)-bookW*0.14 : tx-bookW*0.14))+'px';
+function smooth(t){return t*t*t*(t*(t*6-15)+10);}
+function setLeaf(p){
+  /* p 0=flat covering under-page, 1=folded behind spine, under revealed.
+     Curl zone travels free-edge -> spine; tangent angle phi(s) rises
+     0 -> phiMax across zone; strip positions integrate cos/sin(phi),
+     so sheet bends like paper, free edge leading, spine lagging. */
+  var W=bookW,ds=W/NSTRIP,Wc=0.4*W,pe=Math.max(0,Math.min(1,p));
+  var sc=W*(1-pe*0.95),phiMax=Math.PI*Math.pow(pe,0.8),x=0,z=0;
+  for(var i=0;i<NSTRIP;i++){
+    var sm=(i+0.5)*ds,lo=sc-Wc/2,hi=sc+Wc/2,t;
+    if(sm<=lo)t=0;else if(sm>=hi)t=1;else t=smooth((sm-lo)/Wc);
+    var phi=phiMax*t;
+    strips[i].el.style.transform='translate3d('+x.toFixed(2)+'px,0,'+z.toFixed(2)+'px) rotateY('+(-phi*180/Math.PI).toFixed(2)+'deg)';
+    var sh=(Math.sin(phi)*0.38).toFixed(3);
+    strips[i].fsh.style.opacity=sh;strips[i].bsh.style.opacity=(Math.sin(phi)*0.22).toFixed(3);
+    x+=Math.cos(phi)*ds;z+=Math.sin(phi)*ds;
+  }
+  leafShadow.style.opacity=(Math.sin(Math.min(1,pe)*Math.PI)*0.55).toFixed(3);
+  leafShadow.style.left=Math.max(0,sc-Wc*0.7)+'px';
+}
+function startLeaf(frontIdx,underIdx){
+  var fsrc=src(pages[frontIdx]);
+  strips.forEach(function(o){o.img.src=fsrc;});
+  underImg.src=src(pages[underIdx]);
+  leaf.style.visibility='visible';
+}
+function endLeaf(){flipping=false;leaf.style.visibility='hidden';leafShadow.style.opacity=0;renderReal();}
+function animateLeaf(from,to,dur,done){
+  var t0=null;
+  function frame(t){
+    if(!t0)t0=t;
+    var k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+    setLeaf(from+(to-from)*e);
+    if(k<1)requestAnimationFrame(frame);else done();
+  }
+  requestAnimationFrame(frame);
 }
 function flipTo(target,dir,done){
   if(flipping||target===cur||target<0||target>=book.total){if(done)done();return;}
@@ -130,24 +167,33 @@ function flipTo(target,dir,done){
     pending=function(){flipTo(target,dir,done);};
     return;
   }
-  flipping=true;
-  if(dir>0){ /* front=current, back=target, under=target */
-    frontImg.src=src(pages[cur]);backImg.src=src(pages[target]);underImg.src=src(pages[target]);
-  }else{     /* front=target, back=current, under=target */
-    frontImg.src=src(pages[target]);backImg.src=src(pages[cur]);underImg.src=src(pages[target]);
+  resetZoom();flipping=true;
+  if(dir>0){startLeaf(cur,target);setLeaf(0);
+    animateLeaf(0,1,680,function(){cur=target;endLeaf();if(done)done();});
+  }else{startLeaf(target,cur);setLeaf(1);
+    animateLeaf(1,0,680,function(){cur=target;endLeaf();if(done)done();});
   }
-  leaf.style.visibility='visible';
-  var from=dir>0?0:1,to=dir>0?1:0,t0=null,DUR=560;
-  function frame(t){
-    if(!t0)t0=t;
-    var k=Math.min(1,(t-t0)/DUR),e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-    setLeaf(from+(to-from)*e,dir);
-    if(k<1)requestAnimationFrame(frame);
-    else{cur=target;flipping=false;leaf.style.visibility='hidden';leafShadow.style.opacity=0;renderReal();if(done)done();}
-  }
-  requestAnimationFrame(frame);
 }
 function goReal(d){flipTo(cur+d,d);}
+/* ---- zoom ---- */
+var zoom={s:1,tx:0,ty:0};
+function clampZoom(){
+  zoom.s=Math.max(1,Math.min(4,zoom.s));
+  var mx=(zoom.s-1)*bookW/2+30,my=(zoom.s-1)*bookH/2+30;
+  zoom.tx=Math.max(-mx,Math.min(mx,zoom.tx));
+  zoom.ty=Math.max(-my,Math.min(my,zoom.ty));
+  if(zoom.s<=1.01){zoom.s=1;zoom.tx=0;zoom.ty=0;}
+}
+function applyZoom(){clampZoom();
+  bookEl.style.transform='translate('+zoom.tx+'px,'+zoom.ty+'px) scale('+zoom.s+')';}
+function resetZoom(){zoom.s=1;zoom.tx=0;zoom.ty=0;applyZoom();}
+function zoomAt(cx,cy,newS){
+  var r=bookEl.getBoundingClientRect();
+  var dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
+  var ratio=newS/zoom.s;
+  zoom.tx=dx-(dx-zoom.tx)*ratio;zoom.ty=dy-(dy-zoom.ty)*ratio;
+  zoom.s=newS;applyZoom();
+}
 if(REAL){
   document.getElementById('pagewrap').style.display='none';
   document.getElementById('download').style.display='none';
@@ -165,56 +211,83 @@ document.addEventListener('keydown',function(e){
   if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);
 });
 if(REAL){
-  var drag=null;
+  var pointers=new Map(),drag=null,pinch=null,lastTap=null,tapTimer=null;
   stage.addEventListener('pointerdown',function(e){
+    stage.setPointerCapture&&stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      if(drag&&drag.active){ /* cancel flip, snap leaf back */
+        var d0=drag;drag=null;
+        animateLeaf(d0.p,d0.dir>0?0:1,220,function(){endLeaf();});
+      }else drag=null;
+      var pts=[...pointers.values()];
+      pinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),
+             mx:(pts[0].x+pts[1].x)/2,my:(pts[0].y+pts[1].y)/2,s:zoom.s};
+      return;
+    }
     if(flipping)return;
-    drag={x:e.clientX,y:e.clientY,dir:0,active:false};
+    drag={x:e.clientX,y:e.clientY,dir:0,active:false,pan:zoom.s>1,tx:zoom.tx,ty:zoom.ty};
   });
   stage.addEventListener('pointermove',function(e){
+    if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size===2){
+      var pts=[...pointers.values()];
+      var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      var mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
+      zoomAt(mx,my,Math.max(1,Math.min(4,pinch.s*d/Math.max(1,pinch.d))));
+      zoom.tx+=mx-pinch.mx;zoom.ty+=my-pinch.my;applyZoom();
+      pinch.mx=mx;pinch.my=my;
+      return;
+    }
     if(!drag||flipping)return;
-    var dx=e.clientX-drag.x;
-    if(!drag.active&&Math.abs(dx)>14){
+    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(drag.pan){zoom.tx=drag.tx+dx;zoom.ty=drag.ty+dy;applyZoom();return;}
+    if(!drag.active&&Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)){
       drag.dir=dx<0?1:-1;
       var target=cur+drag.dir;
       if(target<0||target>=book.total){drag=null;return;}
       need(target);
       if(!pages[target]||!pages[cur]){drag=null;label.textContent='Loading page…';pending=function(){renderReal();};return;}
       drag.active=true;drag.target=target;flipping=true;
-      if(drag.dir>0){frontImg.src=src(pages[cur]);backImg.src=src(pages[target]);}
-      else{frontImg.src=src(pages[target]);backImg.src=src(pages[cur]);}
-      underImg.src=src(pages[target]);
-      leaf.style.visibility='visible';
+      if(drag.dir>0){startLeaf(cur,target);drag.p=0;}
+      else{startLeaf(target,cur);drag.p=1;}
+      setLeaf(drag.p);
     }
     if(drag&&drag.active){
-      var p=drag.dir>0?Math.min(1,Math.max(0,-dx/(bookW*0.85)))
-                      :1-Math.min(1,Math.max(0,dx/(bookW*0.85)));
-      drag.p=p;setLeaf(p,drag.dir);
+      var p=drag.dir>0?Math.min(1,Math.max(0,-dx/(bookW*0.9)))
+                      :1-Math.min(1,Math.max(0,dx/(bookW*0.9)));
+      drag.p=p;setLeaf(p);
     }
   });
-  function endDrag(e){
+  function endPointer(e){
+    pointers.delete(e.pointerId);
+    if(pinch){if(pointers.size<2)pinch=null;drag=null;return;}
     if(!drag)return;
     var d=drag;drag=null;
+    if(d.pan)return;
     if(!d.active){
-      if(Math.abs(e.clientX-d.x)<10&&Math.abs(e.clientY-d.y)<10)
-        go(e.clientX>window.innerWidth/2?1:-1);
+      if(Math.abs(e.clientX-d.x)<10&&Math.abs(e.clientY-d.y)<10){
+        var now=Date.now();
+        if(lastTap&&now-lastTap.t<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40){
+          clearTimeout(tapTimer);lastTap=null;
+          if(zoom.s>1)resetZoom();else zoomAt(e.clientX,e.clientY,2.5);
+        }else{
+          lastTap={t:now,x:e.clientX,y:e.clientY};
+          var cx=e.clientX;
+          tapTimer=setTimeout(function(){lastTap=null;
+            if(zoom.s<=1)go(cx>window.innerWidth/2?1:-1);},330);
+        }
+      }
       return;
     }
     var complete=d.dir>0?d.p>0.32:d.p<0.68;
-    var from=d.p,to=complete?(d.dir>0?1:0):(d.dir>0?0:1),t0=null;
-    function frame(t){
-      if(!t0)t0=t;
-      var k=Math.min(1,(t-t0)/300),e2=1-Math.pow(1-k,3);
-      setLeaf(from+(to-from)*e2,d.dir);
-      if(k<1)requestAnimationFrame(frame);
-      else{
-        if(complete)cur=d.target;
-        flipping=false;leaf.style.visibility='hidden';leafShadow.style.opacity=0;renderReal();
-      }
-    }
-    requestAnimationFrame(frame);
+    animateLeaf(d.p,complete?(d.dir>0?1:0):(d.dir>0?0:1),320,function(){
+      if(complete)cur=d.target;
+      endLeaf();
+    });
   }
-  stage.addEventListener('pointerup',endDrag);
-  stage.addEventListener('pointercancel',endDrag);
+  stage.addEventListener('pointerup',endPointer);
+  stage.addEventListener('pointercancel',endPointer);
 }else{
   var sx=null;
   stage.addEventListener('touchstart',function(e){sx=e.changedTouches[0].clientX;},{passive:true});
