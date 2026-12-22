@@ -1,6 +1,6 @@
 (function(){try{if(!('serviceWorker'in navigator))return;var had=!!navigator.serviceWorker.controller,reg=null,dismissed=false,ready=false,bar=null;
 function entryOK(){var b=document.getElementById('sitIn');if(b)return b.style.display!=='none';return !/table-/.test(location.pathname)}
-function show(){if(dismissed||!ready)return;if(!bar){bar=document.createElement('div');bar.id='nfUpdateBar';bar.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#111;color:#ffd968;border:2px solid #ffd968;border-radius:12px;padding:8px 10px;font:700 14px sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 4px 18px #000c;max-width:94vw';
+function show(){if(dismissed||!ready)return;if(!bar){bar=document.createElement('div');bar.id='nfUpdateBar';bar.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:15000;background:#111;color:#ffd968;border:2px solid #ffd968;border-radius:12px;padding:8px 10px;font:700 14px sans-serif;display:flex;gap:8px;align-items:center;box-shadow:0 4px 18px #000c;max-width:94vw';
 bar.innerHTML='<span>UPDATE AVAILABLE</span><button id="nfUpdateGo" style="background:#ffd968;color:#111;border:0;border-radius:8px;padding:8px 14px;font-weight:900">UPDATE</button><button id="nfUpdateX" aria-label="Dismiss" style="background:none;color:#ffd968;border:0;font-size:18px;padding:4px 6px">×</button>';
 (document.body||document.documentElement).appendChild(bar);
 bar.querySelector('#nfUpdateGo').onclick=function(){try{sessionStorage.removeItem('nk_sw_reloaded')}catch(e){}if(reg)reg.update().finally(function(){location.reload()});else location.reload()};
@@ -212,11 +212,34 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     /* ONE sit-in button ever: the locked #sitIn, lifted to body level by
        the adapter, centred in the empty lane under the hero plate —
        clear of FLAG/emojis (left), mic/ADMIN (right), action bar. */
-    '#sitIn{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(170px,44vw)!important;height:38px!important;z-index:9999!important;border:2px solid #111!important;border-radius:10px!important;background:#ffd968!important;color:#111!important;font-weight:900!important;font-size:15px!important;letter-spacing:.04em;white-space:nowrap;box-shadow:0 4px 18px #000c;cursor:pointer}',
-    /* Winning-five gold highlight holds until shown faces have flipped. */
-    'body.nf-hold-highlight .showdown-winner{box-shadow:0 4px 8px #000b!important;filter:none!important;transform:none!important}',
-    'body.nf-hold-highlight .showdown-dim{filter:none!important;opacity:1!important}',
-    'body.nf-hold-highlight .seat.showdown-loser .portrait,body.nf-hold-highlight .seat.showdown-loser .nameplate{filter:none!important}'
+    '#sitIn{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(112px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(170px,44vw)!important;height:38px!important;z-index:9000!important;border:2px solid #111!important;border-radius:10px!important;background:#ffd968!important;color:#111!important;font-weight:900!important;font-size:15px!important;letter-spacing:.04em;white-space:nowrap;box-shadow:0 4px 18px #000c;cursor:pointer}',
+    /* OVERLAY LAYER LAW (Jerry Dec 21, rebuilt clean): one scale.
+       Table chrome (ADMIN/SIT IN/gate/talk) sits at 9000. Every menu
+       overlay sits ABOVE chrome: gift/throw/drinks + modal 20000,
+       lobby + rules 21000, admin panel 22000. While any overlay is
+       open, adapter chrome is hidden outright (body.nf-overlay-open)
+       so nothing shows through, ever, on any menu. */
+    '.gift-modal{z-index:20000!important}',
+    '.modal{z-index:20000!important}',
+    '.lobby-modal,.craps-rules-panel{z-index:21000!important}',
+    'body.nf-overlay-open #nfAdminBtn,body.nf-overlay-open #sitIn,body.nf-overlay-open .talk,body.nf-overlay-open #nfGatePill,body.nf-overlay-open #nfUpdateBar{visibility:hidden!important;pointer-events:none!important}',
+    /* REVEAL PAINT (rebuilt clean, server truth only): the locked
+       client seq overlay is retired from paint — it auto-flipped
+       every contender with a 3-turn spin and invented the order.
+       Adapter paints shown hands itself (.nf-reveal), face up and
+       readable, one clean lift when a hand is shown, SHOWN label
+       under it so hero knows his cards are up to the table.
+       Mucked hands paint nothing: no flip, no wiggle, protected. */
+    '.ws20-seq-cards{display:none!important}',
+    '.nf-reveal{position:fixed;z-index:8000;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-50%)}',
+    '.nf-reveal .nf-reveal-cards{display:flex;gap:3px}',
+    '.nf-reveal .nf-card{width:30px;height:42px;background:#fff;border:2px solid #222;border-radius:5px;color:#111;font:900 17px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 10px #000c}',
+    '.nf-reveal .nf-card.red{color:#c8102e}',
+    '.nf-reveal.nf-hero .nf-card{width:38px;height:54px;font-size:21px}',
+    '.nf-reveal.nf-winner .nf-card{border-color:#ffd968;box-shadow:0 0 14px #ffd968cc}',
+    '.nf-reveal .nf-shown{font:900 10px/1 sans-serif;letter-spacing:.12em;color:#0d2818;background:#7ee2a0;border-radius:4px;padding:2px 6px}',
+    '.nf-reveal.nf-in{animation:nfRevealIn .45s ease-out}',
+    '@keyframes nfRevealIn{0%{transform:translate(-50%,-38%) scale(.92);opacity:.4}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}'
   ].join('\n');
 
   /* Creator ADMIN geometry (fixed, right side, under the talk area).
@@ -679,7 +702,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     }
     if(existing) return;
     var b=document.createElement('button'); b.id='nfAdminBtn'; b.type='button'; b.textContent='ADMIN';
-    b.style.cssText='position:fixed;right:8px;bottom:112px;z-index:9999;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
+    b.style.cssText='position:fixed;right:8px;bottom:112px;z-index:9000;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
     b.onclick=openAdminPanel;
     document.body.appendChild(b);
     updateSitButton(); // keep SIT IN clear of the ADMIN button
@@ -709,7 +732,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     var out='margin-top:10px;font-size:14px;line-height:1.45;word-break:break-word;min-height:20px';
     var sec='border-top:1px solid #d7a44d55;padding-top:14px;margin-top:14px';
     var panel=document.createElement('div'); panel.id='nfAdminPanel';
-    panel.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:sans-serif';
+    panel.style.cssText='position:fixed;inset:0;z-index:22000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:sans-serif';
     panel.innerHTML='<div id="nfAdminCard" style="position:relative;width:min(340px,100%);box-sizing:border-box;background:#17120d;color:#ffe9a8;border:2px solid #d7a44d;border-radius:16px;box-shadow:0 10px 34px #000d;text-align:center">'
       +'<button id="nfAdminClose" type="button" aria-label="Back to table" style="position:absolute;top:8px;right:8px;z-index:2;width:38px;height:38px;background:#17120d;color:#ffe9a8;border:1px solid #d7a44d;border-radius:999px;font-weight:900;font-size:17px;cursor:pointer;padding:0">X</button>'
       +'<div style="max-height:92dvh;overflow-y:auto;box-sizing:border-box;padding:18px 16px 16px;border-radius:16px">'
@@ -810,7 +833,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         gatePill.textContent = invalidTable
           ? 'That table link is wrong \u2014 go back to the lobby and tap the table again.'
           : 'Connecting to the table\u2026';
-        gatePill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top));z-index:9998;background:#241a12;color:#ffe9a8;border:1px solid #d7a44d;border-radius:999px;padding:8px 16px;font:800 13px/1 sans-serif;pointer-events:none;box-shadow:0 4px 14px #000a';
+        gatePill.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top));z-index:9000;background:#241a12;color:#ffe9a8;border:1px solid #d7a44d;border-radius:999px;padding:8px 16px;font:800 13px/1 sans-serif;pointer-events:none;box-shadow:0 4px 14px #000a';
         document.body.appendChild(gatePill);
         gateSlowTimer = setTimeout(function () {
           if (!firstSnapshotPainted && gatePill && !invalidTable)
@@ -821,6 +844,28 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       if (++tries < 200) gatePillTimer = setTimeout(pill, 50);
     })();
   }
+  /* Overlay layer manager (rebuilt clean): while ANY menu overlay
+   * is open, body.nf-overlay-open hides adapter chrome (ADMIN /
+   * SIT IN / talk / gate / update bar) so nothing shows through any
+   * picker or panel. One poll, every overlay class the table uses. */
+  function anyOverlayOpen() {
+    return !!document.querySelector(
+      '.gift-modal.open,.modal.open,.lobby-modal.open,.craps-rules-panel.open,#nfAdminPanel');
+  }
+  setInterval(function () {
+    try {
+      if (document.body) document.body.classList.toggle('nf-overlay-open', anyOverlayOpen());
+    } catch (e) {}
+  }, 200);
+  // Folded hero SHOW tap (locked strip button): mark this hand so
+  // the reveal painter shows his cards with the SHOWN label.
+  document.addEventListener('click', function (e) {
+    try {
+      if (e.target && e.target.closest && e.target.closest('.ws20-show'))
+        heroFoldShownHand = revealHand;
+    } catch (err) {}
+  }, true);
+
   function liftGate() {
     if (firstSnapshotPainted) return;
     firstSnapshotPainted = true;
@@ -1040,82 +1085,103 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     voiceSyncTargets(); // a human may have just sat down while our mic is live
   }
 
-  /* ---------------- reveal: one paint, server truth ----------------
-   * Dec16 audit: THREE reveal systems were stacked — server sequential
-   * reveal, locked client seq flips, and an adapter face overlay
-   * (.nf-seq-face) plus dead paintShownCards/updateMuckButton code.
-   * The client seq auto-flips EVERY contender, including bots the
-   * server mucked (their holes never leave the server), so Jerry saw
-   * cards flip and land on their backs. Now: the locked seq overlay
-   * is the only card paint; the adapter (a) keeps the overlay hidden
-   * until the server actually shows that hand, (b) paints the shown
-   * faces into the overlay's own .hole nodes and re-asserts them
-   * against seq repaints, (c) mucked hands never appear — no flip, no
-   * backs, muck protection intact. Bettor/last raiser is first in
-   * server reveal order and auto-shows; hero caller MUCK stays the
-   * locked in-strip button. Winning-five gold highlight is held
-   * (body.nf-hold-highlight) until the shown faces have flipped. */
-  var shownHand=-1, shownBySeat={}, muckedBySeat={}, revealPaintTimer=null, highlightTimer=null;
-  function paintRevealOverlay(){
-    try{
-      document.querySelectorAll('.ws20-seq-cards').forEach(function(ov){
-        var seat=Number(ov.getAttribute('data-seat'));
-        var sd=shownBySeat[seat];
-        if(!sd||muckedBySeat[seat]){ ov.style.visibility='hidden'; return; }
-        ov.style.visibility='visible';
-        var holes=ov.querySelectorAll('.hole');
-        (sd.hole||[]).slice(0,2).forEach(function(card,i){
-          var pair=cardToPair(card), node=holes[i];
-          if(!pair||!node) return;
-          var cls='hole'+((pair[1]==='\u2665'||pair[1]==='\u2666')?' red':'');
-          if(node.className!==cls) node.className=cls;
-          if(node.textContent!==pair[0]) node.textContent=pair[0];
-          if(node.getAttribute('data-suit')!==pair[1]) node.setAttribute('data-suit',pair[1]);
-          node.style.opacity='1'; node.style.visibility='visible';
-        });
-      });
-    }catch(e){}
+  /* ---------------- reveal paint: server truth only ----------------
+   * REBUILT FROM ZERO (Jerry, Dec 21). Old piece stripped whole: it
+   * fought the locked client seq overlay (which auto-flipped every
+   * contender with a 3-turn spin, inventing order) by hiding/showing
+   * that overlay every 100ms — hero could not tell if his hand was
+   * showing, and a mucked opponent's backs wiggled and never turned.
+   * Now: locked seq overlay never paints (CSS). This painter owns
+   * reveal presentation end to end, from server truth only:
+   *   - bettor/last raiser auto-shows first (server order), face up,
+   *     readable, SHOWN label under the cards;
+   *   - each caller who shows (or times out) comes up the same way,
+   *     in server decision order, one clean lift, no spin;
+   *   - mucked hands paint NOTHING — no flip, no wiggle, bluffs
+   *     protected, hole cards never leave the server;
+   *   - hero's own shown hand is bigger with a SHOWN label, so he
+   *     knows his cards are up to the table;
+   *   - winner's shown cards get the gold border.
+   * Folded hero SHOW (locked strip button) paints the same way from
+   * his own hole cards, which the server already sent him. */
+  var revealHand = -1, revealShown = {}, revealMucked = {}, revealWinners = {},
+      revealPainted = {}, revealTimer = null, heroFoldShownHand = -1;
+  function revealNode(seat) {
+    var id = 'nfReveal' + seat, el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = id; el.className = 'nf-reveal';
+      el.setAttribute('data-seat', String(seat));
+      document.body.appendChild(el);
+    }
+    return el;
   }
-  function trackReveal(room){
-    try{
-      if(joinedSeat<0){ shownBySeat={}; muckedBySeat={}; return; }
-      var hand=intOr(room.hand,0);
-      if(hand!==shownHand){
-        shownHand=hand; shownBySeat={}; muckedBySeat={};
-        if(highlightTimer){ clearTimeout(highlightTimer); highlightTimer=null; }
-        document.body.classList.remove('nf-hold-highlight');
-      }
-      var shown=[];
-      if(room.state==='reveal'&&room.reveal) shown=room.reveal.shown||[];
-      else if(room.lastResult&&intOr(room.lastResult.hand,0)===hand) shown=room.lastResult.showdown||[];
-      shown.forEach(function(sd){
-        if(sd&&sd.seat!==undefined&&Array.isArray(sd.hole)&&sd.hole.length>=2) shownBySeat[sd.seat]=sd;
+  function paintReveal() {
+    try {
+      document.querySelectorAll('.nf-reveal').forEach(function (el) {
+        var seat = Number(el.getAttribute('data-seat'));
+        if (!revealShown[seat]) el.remove();
       });
-      if(room.state==='reveal'&&room.reveal){
-        (room.reveal.muckedSeats||[]).forEach(function(seat){ muckedBySeat[seat]=true; });
-      }
-      if(room.lastResult&&intOr(room.lastResult.hand,0)===hand){
-        (room.lastResult.showdown||[]).forEach(function(sd){
-          if(sd&&!(Array.isArray(sd.hole)&&sd.hole.length>=2)) muckedBySeat[sd.seat]=true;
+      Object.keys(revealShown).forEach(function (k) {
+        var seat = Number(k), hole = revealShown[seat];
+        var seatEl = document.querySelector('.seat[data-index="' + seat + '"]');
+        var pocket = seatEl && seatEl.querySelector('.pocket');
+        var anchor = pocket || seatEl;
+        if (!anchor) return;
+        var r = anchor.getBoundingClientRect();
+        if (!r.width && !r.height) return;
+        var el = revealNode(seat);
+        el.className = 'nf-reveal' + (seat === joinedSeat ? ' nf-hero' : '')
+          + (revealWinners[seat] ? ' nf-winner' : '')
+          + (revealPainted[seat] ? '' : ' nf-in');
+        var html = '<div class="nf-reveal-cards">';
+        hole.slice(0, 2).forEach(function (card) {
+          var pair = cardToPair(card);
+          if (!pair) return;
+          html += '<div class="nf-card' + ((pair[1] === '\u2665' || pair[1] === '\u2666') ? ' red' : '')
+            + '"><span>' + pair[0] + '</span><span>' + pair[1] + '</span></div>';
         });
+        html += '</div><div class="nf-shown">SHOWN</div>';
+        if (el.innerHTML !== html) el.innerHTML = html;
+        el.style.left = (r.left + r.width / 2) + 'px';
+        el.style.top = (r.top + r.height / 2) + 'px';
+        revealPainted[seat] = true;
+      });
+    } catch (e) {}
+  }
+  function trackReveal(room) {
+    try {
+      if (joinedSeat < 0) { revealShown = {}; revealMucked = {}; return; }
+      var hand = intOr(room.hand, 0);
+      if (hand !== revealHand) {
+        revealHand = hand; revealShown = {}; revealMucked = {};
+        revealWinners = {}; revealPainted = {};
+        document.querySelectorAll('.nf-reveal').forEach(function (el) { el.remove(); });
       }
-      var active=room.state==='reveal'||(room.lastResult&&intOr(room.lastResult.hand,0)===hand&&room.state==='waiting');
-      if(active&&!revealPaintTimer){
-        revealPaintTimer=setInterval(paintRevealOverlay,100);
+      var shown = [];
+      if (room.state === 'reveal' && room.reveal) {
+        shown = room.reveal.shown || [];
+        (room.reveal.muckedSeats || []).forEach(function (seat) { revealMucked[seat] = true; });
+      } else if (room.lastResult && intOr(room.lastResult.hand, 0) === hand) {
+        shown = room.lastResult.showdown || [];
+        (room.lastResult.winners || []).forEach(function (w) { revealWinners[w.seat] = true; });
       }
-      if(active) paintRevealOverlay();
-      // Gold winning-five highlight only after faces have flipped:
-      // seq flips one hand per ~2s after a 2s music phase.
-      if(room.state==='waiting'&&room.lastResult&&intOr(room.lastResult.hand,0)===hand&&!highlightTimer){
-        var flips=Math.max(1,Object.keys(shownBySeat).length);
-        document.body.classList.add('nf-hold-highlight');
-        highlightTimer=setTimeout(function(){
-          highlightTimer=null;
-          document.body.classList.remove('nf-hold-highlight');
-        }, 2000+flips*2000+400);
+      shown.forEach(function (sd) {
+        if (sd && sd.seat !== undefined && Array.isArray(sd.hole) && sd.hole.length >= 2
+            && !revealMucked[sd.seat]) revealShown[sd.seat] = sd.hole;
+        else if (sd && sd.seat !== undefined) revealMucked[sd.seat] = true;
+      });
+      Object.keys(revealMucked).forEach(function (seat) { delete revealShown[seat]; });
+      // Folded hero tapped SHOW: paint his own cards the same way.
+      if (heroFoldShownHand === hand && !revealShown[joinedSeat]) {
+        var me = (room.seats || []).filter(function (x) { return x && x.seat === joinedSeat; })[0];
+        if (me && Array.isArray(me.hole) && me.hole.length >= 2) revealShown[joinedSeat] = me.hole;
       }
-      if(!active&&revealPaintTimer){ clearInterval(revealPaintTimer); revealPaintTimer=null; }
-    }catch(e){}
+      var active = Object.keys(revealShown).length > 0;
+      if (active && !revealTimer) revealTimer = setInterval(paintReveal, 150);
+      if (!active && revealTimer) { clearInterval(revealTimer); revealTimer = null; }
+      if (active) paintReveal();
+    } catch (e) {}
   }
 
   /* ---------------- voice: talk buttons between seated humans ----------------
