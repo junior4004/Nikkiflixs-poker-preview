@@ -223,7 +223,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
    * TALK: right:12 bottom:120 56x56.
    * ADMIN: right:8 bottom:86 104x32 — directly under TALK (2px gap),
    *   35px above the action bar top (bottom:51), clear of MUCK
-   *   (centered, bottom:182), FLAG (left), and SIT BACK IN (centered,
+   *   (centered, bottom:182), FLAG (left), and SIT IN (centered,
    *   bottom:182 for creator). One button only; players never see it. */
   function creatorButtonRects(w, h) {
     return {
@@ -682,7 +682,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     b.style.cssText='position:fixed;right:8px;bottom:112px;z-index:9999;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
     b.onclick=openAdminPanel;
     document.body.appendChild(b);
-    updateSitButton(); // keep SIT BACK IN clear of the ADMIN button
+    updateSitButton(); // keep SIT IN clear of the ADMIN button
   }
   function adminFetch(path, payload){
     var tok=accountToken();
@@ -872,14 +872,13 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     publishLiveState();
   }
 
-  // ONE sit-in button ever (Jerry Dec16: two buttons, one sticking out
-  // left under FLAG/emojis, one big covering the table). The adapter's
-  // own #nfSitBackIn duplicate is deleted. The locked #sitIn is lifted
-  // to body level once (out of the scaled camera/nameplate, where its
-  // left:-126px rule stuck it out sideways) and is the only button:
-  // SIT IN while spectating, SIT BACK IN while seated-but-sitting-out,
-  // hidden while in the hand. Its locked click handler (mpMode ->
-  // requestResume) plus the capture listener below drive joining.
+  // SIT IN button rebuilt from scratch Dec 21, 2026 (Jerry no-patching law:
+  // old multi-state button stripped out entirely). ONE button, ONE
+  // label, ONE tap: tap SIT IN, character seats, next hand deals him
+  // in automatically. No second tap, no other label, no explanation.
+  // Button exists only before seating (or seated broke, tap = rebuy);
+  // once seated with chips it is gone. Seated-but-sitting-out queues
+  // for the next hand by itself in onRoom — never asks again.
   /* Final camera fit: locked fitCamera scales 560-wide camera to stage
    * width, but edge nameplates (94px) then hang ~6px off both sides
    * and the table sits high (Jerry Dec16). Adapter trims the same
@@ -903,7 +902,8 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   setInterval(fitCameraFix,500);
   try{ window.addEventListener('resize',function(){ setTimeout(fitCameraFix,60); }); }catch(e){}
 
-  var sitConfirmedHand=-1, joinRetries=0;
+  var joinRetries=0;
+  var autoSitKey='';
   function sitButtonEl(){
     var b=document.getElementById('sitIn');
     if(b&&b.parentNode!==document.body&&document.body) document.body.appendChild(b);
@@ -912,12 +912,22 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   function updateSitButton(){
     try{
       var b=sitButtonEl(); if(!b) return;
-      var hero=null;
-      if(lastRoom&&joinedSeat>=0) hero=(lastRoom.seats||[]).filter(function(x){return x&&x.seat===joinedSeat})[0];
-      var sitting=!!(hero&&hero.sittingOut);
-      var show=firstSnapshotPainted&&((joinedSeat<0)||(sitting&&lastRoom&&lastRoom.yourSeat>=0));
+      var show=firstSnapshotPainted&&(joinedSeat<0||heroStack()===0);
       b.style.display=show?'block':'none';
-      if(show) b.textContent = joinedSeat<0 ? 'SIT IN' : (sitConfirmedHand===(lastRoom?lastRoom.hand:-2) ? 'IN \u2014 NEXT HAND' : 'SIT BACK IN');
+      if(show) b.textContent='SIT IN';
+    }catch(e){}
+  }
+  // Seated and sitting out with chips: queue for the next hand by
+  // itself, once per seat+hand. The one SIT IN tap already said yes.
+  function autoSitIn(room){
+    try{
+      if(joinedSeat<0||!room||!socket||!socket.connected) return;
+      var hero=(room.seats||[]).filter(function(x){return x&&x.seat===joinedSeat})[0];
+      if(!hero||!hero.sittingOut||intOr(hero.stack,0)<=0) return;
+      var key=joinedSeat+':'+room.hand;
+      if(autoSitKey===key) return;
+      autoSitKey=key;
+      sendResume();
     }catch(e){}
   }
 
@@ -1007,6 +1017,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     // the hand on screen is always the one continuous server hand.
     paintRoom(room);
     paintFlags(room);
+    autoSitIn(room);
     updateSitButton();
     trackReveal(room);
   }
@@ -1444,7 +1455,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       if (joinFailed) { sendSpectate();
         // Table momentarily full mid-hand (no bot can yield without
         // corrupting the hand): queue the sit-in, retry until a seat
-        // frees between hands / on a fold. Button stays IN — NEXT HAND.
+        // frees between hands / on a fold. Queue holds until seated.
         if (err && err.code === 'table-full' && wantJoin) {
           // No retry cap (Dec 21 multiplayer fix): a bot hand can run
           // minutes, and the old 20x2s cap stranded an invited friend
@@ -1522,9 +1533,8 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     };
   };
 
-  // SIT IN button: fresh-main's mpMode handler calls requestResume(), which
-  // is indistinguishable from a watchdog resume. Flag the intent in the
-  // capture phase, before the table's own handler runs.
+  // Table tap relay (emotions/gifts/throws) + the one SIT IN tap,
+  // handled in capture phase before the locked table handler runs.
   document.addEventListener('click', function (e) {
     var t = e.target;
     try{
@@ -1568,15 +1578,11 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       }
     }catch(err){}
     var btn = t && t.closest ? t.closest('#sitIn') : null;
-    // SIT IN must seat NOW (Jerry Dec 21 phone tap-test: button dead on
-    // Red Table 1). The locked handler chains requestResume behind
-    // unlockAlerts().then(...) — an AudioContext.resume() promise that
-    // can hang suspended on a phone, so the join never emitted. Drive
-    // the seat claim directly here in capture phase; the locked
-    // handler running later is a harmless duplicate (joinInFlight /
-    // seated guards absorb it). Same adapter serves all 40 tables.
+    // One tap, done. Not seated: claim the seat now, directly (never
+    // chained behind any audio unlock). Seated broke: rebuy. Seated
+    // with chips: button is hidden; autoSitIn already queued him.
     if (btn && joinedSeat < 0) { wantJoin = true; publishLiveState(); establish(); }
-    if (btn && joinedSeat >= 0) { sitConfirmedHand = lastRoom ? lastRoom.hand : -1; if (heroStack()===0 && socket && socket.connected) socket.emit('rebuy'); else if (socket && socket.connected) sendResume(); }
+    else if (btn && heroStack()===0 && socket && socket.connected) socket.emit('rebuy');
   }, true);
 
   // Fold-origin + seat-flag CSS (see ADAPTER_CSS). Injected once; locked
