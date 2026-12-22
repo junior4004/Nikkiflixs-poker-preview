@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -11,7 +11,10 @@ body{background:#141a33;color:#fff;font-family:-apple-system,BlinkMacSystemFont,
 header{padding:10px 14px 6px;text-align:center}
 header .brand{font-size:12px;letter-spacing:.22em;font-weight:800;color:#e3b341;text-transform:uppercase}
 h1{margin:2px 0 0;font-size:20px;line-height:1.15}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 10px;min-height:0;perspective:1400px;touch-action:none}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 10px;min-height:0;perspective:1400px;touch-action:none;overflow:hidden;position:relative}
+#zoomwrap{display:flex;align-items:center;justify-content:center;height:100%;max-width:100%;transform-origin:50% 50%;will-change:transform}
+#zoomrow{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px;padding:2px 12px 0}
+#zoomrow button{min-height:52px;border-radius:14px;border:2px solid #e3b341;background:#1e2750;color:#fff;font-size:20px;font-weight:800}
 #pagewrap{position:relative;height:100%;max-width:100%;display:flex;align-items:center;justify-content:center}
 #page{max-height:100%;max-width:100%;background:#fff;border-radius:4px;box-shadow:0 8px 32px rgba(0,0,0,.55);object-fit:contain;user-select:none;-webkit-user-drag:none}
 #page.turn-next{animation:tn .38s ease}
@@ -40,8 +43,9 @@ nav .wide{grid-column:1/-1;min-height:54px;font-size:17px}
 #msg{text-align:center;padding:20px;font-size:18px}
 </style></head><body>
 <header><div class="brand">Nikkiflixs Publishing House</div><h1 id="title">Flip through the book</h1></header>
-<div id="stage"><div id="pagewrap"><img id="page" alt="Book page"></div>
-<div id="book"><div id="under"><img id="underimg" alt="Book page"><div class="spine"></div></div><div id="leafshadow"></div><div id="leaf"></div></div></div>
+<div id="stage"><div id="zoomwrap"><div id="pagewrap"><img id="page" alt="Book page"></div>
+<div id="book"><div id="under"><img id="underimg" alt="Book page"><div class="spine"></div></div><div id="leafshadow"></div><div id="leaf"></div></div></div></div>
+<div id="zoomrow"><button id="zout" type="button">− Smaller</button><button id="zreset" type="button">Fit page</button><button id="zin" type="button">+ Bigger</button></div>
 <div id="label">Loading…</div><div id="count"></div>
 <nav>
 <button id="prev" type="button">◀ Back a page</button>
@@ -82,7 +86,7 @@ function src(p){return 'data:image/webp;base64,'+p.img;}
 function meta(){
   var p=pages[cur];
   label.textContent=p?p.label:'Loading page…';
-  count.textContent=(cur+1)+' of '+book.total+' · '+book.interiorPages+' inside pages · '+(REAL?'drag page to turn · pinch or double-tap to zoom':'tap right side or swipe to turn');
+  count.textContent=(cur+1)+' of '+book.total+' · '+book.interiorPages+' inside pages · '+(REAL?'drag page to turn · pinch or double-tap to zoom':'drag to turn · pinch or double-tap page to zoom');
 }
 function show(idx,animate,dir){
   cur=Math.max(0,Math.min(book.total-1,idx));
@@ -107,6 +111,7 @@ for(var si=0;si<NSTRIP;si++){
 }
 function fit(){
   var r=stage.getBoundingClientRect(),a=book.aspect||0.6667;
+  if(!REAL){bookW=r.width-20;bookH=r.height-12;applyZoom();return;}
   var w=Math.min(r.width-16,(r.height-10)*a),h=w/a;
   bookW=w;bookH=h;bookEl.style.width=w+'px';bookEl.style.height=h+'px';
   var sw=w/NSTRIP;
@@ -185,10 +190,11 @@ function clampZoom(){
   if(zoom.s<=1.01){zoom.s=1;zoom.tx=0;zoom.ty=0;}
 }
 function applyZoom(){clampZoom();
-  bookEl.style.transform='translate('+zoom.tx+'px,'+zoom.ty+'px) scale('+zoom.s+')';}
+  document.getElementById('zoomwrap').style.transform='translate('+zoom.tx+'px,'+zoom.ty+'px) scale('+zoom.s+')';
+  document.getElementById('zreset').textContent=zoom.s>1?('Fit page · '+Math.round(zoom.s*100)+'%'):'Fit page';}
 function resetZoom(){zoom.s=1;zoom.tx=0;zoom.ty=0;applyZoom();}
 function zoomAt(cx,cy,newS){
-  var r=bookEl.getBoundingClientRect();
+  var r=document.getElementById('zoomwrap').getBoundingClientRect();
   var dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);
   var ratio=newS/zoom.s;
   zoom.tx=dx-(dx-zoom.tx)*ratio;zoom.ty=dy-(dy-zoom.ty)*ratio;
@@ -198,31 +204,31 @@ if(REAL){
   document.getElementById('pagewrap').style.display='none';
   document.getElementById('download').style.display='none';
   bookEl.style.display='block';
-  fit();window.addEventListener('resize',fit);
   renderReal();
 }
-function go(d){if(REAL)goReal(d);else show(cur+d,true,d);}
+fit();window.addEventListener('resize',fit);
+function go(d){resetZoom();if(REAL)goReal(d);else show(cur+d,true,d);}
 document.getElementById('next').onclick=function(){go(1);};
 document.getElementById('prev').onclick=function(){go(-1);};
 document.getElementById('backcover').onclick=function(){
-  if(REAL)flipTo(book.total-1,1);else show(book.total-1,true,1);
+  resetZoom();if(REAL)flipTo(book.total-1,1);else show(book.total-1,true,1);
 };
+document.getElementById('zin').onclick=function(){var r=stage.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,Math.min(4,zoom.s*1.4));};
+document.getElementById('zout').onclick=function(){var r=stage.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,Math.max(1,zoom.s/1.4));};
+document.getElementById('zreset').onclick=resetZoom;
 document.addEventListener('keydown',function(e){
   if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);
 });
-if(REAL){
+{
   var pointers=new Map(),drag=null,pinch=null,lastTap=null,tapTimer=null;
   stage.addEventListener('pointerdown',function(e){
-    stage.setPointerCapture&&stage.setPointerCapture(e.pointerId);
+    try{stage.setPointerCapture(e.pointerId);}catch(_){}
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pointers.size===2){
-      if(drag&&drag.active){ /* cancel flip, snap leaf back */
-        var d0=drag;drag=null;
-        animateLeaf(d0.p,d0.dir>0?0:1,220,function(){endLeaf();});
-      }else drag=null;
+      if(drag&&drag.active){var d0=drag;drag=null;animateLeaf(d0.p,d0.dir>0?0:1,220,function(){endLeaf();});}
+      else drag=null;
       var pts=[...pointers.values()];
-      pinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),
-             mx:(pts[0].x+pts[1].x)/2,my:(pts[0].y+pts[1].y)/2,s:zoom.s};
+      pinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),mx:(pts[0].x+pts[1].x)/2,my:(pts[0].y+pts[1].y)/2,s:zoom.s};
       return;
     }
     if(flipping)return;
@@ -236,27 +242,24 @@ if(REAL){
       var mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
       zoomAt(mx,my,Math.max(1,Math.min(4,pinch.s*d/Math.max(1,pinch.d))));
       zoom.tx+=mx-pinch.mx;zoom.ty+=my-pinch.my;applyZoom();
-      pinch.mx=mx;pinch.my=my;
-      return;
+      pinch.mx=mx;pinch.my=my;return;
     }
     if(!drag||flipping)return;
     var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(drag.pan){zoom.tx=drag.tx+dx;zoom.ty=drag.ty+dy;applyZoom();return;}
+    if(!REAL)return;
     if(!drag.active&&Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)){
-      drag.dir=dx<0?1:-1;
-      var target=cur+drag.dir;
+      drag.dir=dx<0?1:-1;var target=cur+drag.dir;
       if(target<0||target>=book.total){drag=null;return;}
       need(target);
       if(!pages[target]||!pages[cur]){drag=null;label.textContent='Loading page…';pending=function(){renderReal();};return;}
       drag.active=true;drag.target=target;flipping=true;
-      if(drag.dir>0){startLeaf(cur,target);drag.p=0;}
-      else{startLeaf(target,cur);drag.p=1;}
+      if(drag.dir>0){startLeaf(cur,target);drag.p=0;}else{startLeaf(target,cur);drag.p=1;}
       setLeaf(drag.p);
     }
     if(drag&&drag.active){
-      var p=drag.dir>0?Math.min(1,Math.max(0,-dx/(bookW*0.9)))
-                      :1-Math.min(1,Math.max(0,dx/(bookW*0.9)));
-      drag.p=p;setLeaf(p);
+      var pp=drag.dir>0?Math.min(1,Math.max(0,-dx/(bookW*0.9))):1-Math.min(1,Math.max(0,dx/(bookW*0.9)));
+      drag.p=pp;setLeaf(pp);
     }
   });
   function endPointer(e){
@@ -266,39 +269,26 @@ if(REAL){
     var d=drag;drag=null;
     if(d.pan)return;
     if(!d.active){
-      if(Math.abs(e.clientX-d.x)<10&&Math.abs(e.clientY-d.y)<10){
+      var dx=e.clientX-d.x,dy=e.clientY-d.y;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){if(zoom.s<=1)go(dx<0?1:-1);return;}
+      if(Math.abs(dx)<10&&Math.abs(dy)<10){
         var now=Date.now();
         if(lastTap&&now-lastTap.t<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40){
           clearTimeout(tapTimer);lastTap=null;
           if(zoom.s>1)resetZoom();else zoomAt(e.clientX,e.clientY,2.5);
         }else{
-          lastTap={t:now,x:e.clientX,y:e.clientY};
-          var cx=e.clientX;
-          tapTimer=setTimeout(function(){lastTap=null;
-            if(zoom.s<=1)go(cx>window.innerWidth/2?1:-1);},330);
+          lastTap={t:now,x:e.clientX,y:e.clientY};var cx=e.clientX;
+          tapTimer=setTimeout(function(){lastTap=null;if(zoom.s<=1)go(cx>window.innerWidth/2?1:-1);},330);
         }
       }
       return;
     }
     var complete=d.dir>0?d.p>0.32:d.p<0.68;
-    animateLeaf(d.p,complete?(d.dir>0?1:0):(d.dir>0?0:1),320,function(){
-      if(complete)cur=d.target;
-      endLeaf();
-    });
+    animateLeaf(d.p,complete?(d.dir>0?1:0):(d.dir>0?0:1),320,function(){if(complete)cur=d.target;endLeaf();});
   }
   stage.addEventListener('pointerup',endPointer);
   stage.addEventListener('pointercancel',endPointer);
-}else{
-  var sx=null;
-  stage.addEventListener('touchstart',function(e){sx=e.changedTouches[0].clientX;},{passive:true});
-  stage.addEventListener('touchend',function(e){
-    if(sx===null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
-    if(dx<-40)go(1);else if(dx>40)go(-1);
-  },{passive:true});
-  stage.addEventListener('click',function(e){
-    if(e.clientX>window.innerWidth/2)go(1);else go(-1);
-  });
-  show(0,false);
+  if(!REAL)show(0,false);
 }
 })();
 </script></body></html>
