@@ -34,6 +34,7 @@ h1{margin:2px 0 0;font-size:20px;line-height:1.15}
 #leaf .shade{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0}
 #book{transform-origin:50% 50%}
 #leafshadow{position:absolute;top:2%;bottom:2%;width:14%;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0));pointer-events:none;opacity:0}
+#howto{text-align:center;font-size:14px;color:#c9cdea;padding:2px 12px 0;line-height:1.35}
 #label{text-align:center;font-size:17px;font-weight:700;padding:4px 10px 0}
 #count{text-align:center;font-size:15px;color:#c9cdea;padding:0 10px 6px}
 nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
@@ -46,6 +47,7 @@ nav .wide{grid-column:1/-1;min-height:54px;font-size:17px}
 <div id="stage"><div id="zoomwrap"><div id="pagewrap"><img id="page" alt="Book page"></div>
 <div id="book"><div id="under"><img id="underimg" alt="Book page"><div class="spine"></div></div><div id="leafshadow"></div><div id="leaf"></div></div></div></div>
 <div id="zoomrow"><button id="zout" type="button">− Smaller</button><button id="zreset" type="button">Fit page</button><button id="zin" type="button">+ Bigger</button></div>
+<div id="howto">Pinch page to zoom · drag to move · double-tap zoom in/out · swipe or tap edge to flip</div>
 <div id="label">Loading…</div><div id="count"></div>
 <nav>
 <button id="prev" type="button">◀ Back a page</button>
