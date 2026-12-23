@@ -177,67 +177,39 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
 
   var ADAPTER_CSS = [
     'article.seat.folded .pocket{display:flex!important}',
-    '.seat .portrait-wrap .seat-flag{top:-30px!important;right:auto!important;left:50%!important;transform:translateX(-50%);font-size:22px!important;line-height:1;z-index:40!important;pointer-events:none}',
     'html,body{overscroll-behavior:none!important}',
     '.stage{touch-action:none!important}',
     'button{touch-action:manipulation!important}',
     '.seat .pod{z-index:5!important}',
-    '.seat[data-view-slot="1"] .pocket,.seat[data-view-slot="7"] .pocket{top:-24px!important}',
-    '.seat[data-view-slot="2"] .pocket{top:-26px!important}',
-    '.seat[data-view-slot="6"] .pocket{top:-20px!important}',
-    '.seat[data-view-slot="3"] .pocket,.seat[data-view-slot="5"] .pocket{top:20px!important}',
-    '.seat[data-view-slot="0"] .seat-flag{top:140px!important;left:calc(50% - 78px)!important;right:auto!important;transform:translateX(-50%);z-index:8!important}',
-    '.seat[data-view-slot="4"] .seat-flag{top:140px!important;left:calc(50% - 78px)!important;right:auto!important;transform:translateX(-50%);z-index:8!important}',
     /* Jerry Dec14 21:52 geometry: nothing covers face/cards/buttons.
        Talk up ~2% (bottom 118->136), ADMIN aligned right:8 under it,
        clear of action bar top (93). Hero pocket lifted/left off face.
        Cards above chip stacks everywhere; top-left slot3 chips shifted
        left/down out of the pocket lane. */
-    '.talk{bottom:152px!important;right:8px!important}',
     '.seat[data-view-slot="0"] .pocket{top:-96px!important;z-index:5!important}',
     '.seat.showdown-flash[data-view-slot="0"] .pocket{top:-96px!important}',
     '.seat[data-view-slot="0"] .portrait-wrap{z-index:6}',
     '.seat .pocket{z-index:14!important}',
     '.seat .seat-chips{z-index:4!important}',
-    '.seat[data-view-slot="0"]{--kx:69%!important;--ky:87.8%!important}',
-    '.seat[data-view-slot="3"] .seat-chips{left:22.5%!important;top:29.5%!important}',
     /* Jerry Dec23: middle players back ~2% off table, cards back with them */
-    '.seat[data-view-slot="2"]{--x:5%!important}',
-    '.seat[data-view-slot="6"]{--x:96%!important}',
-    '.seat[data-view-slot="2"] .pocket{left:97px!important}',
-    '.seat[data-view-slot="6"] .pocket{left:-49px!important}',
     /* FLAG back down where it was (Jerry final word Dec23 05:08) */
-    '#flagBtn{top:auto!important;bottom:150px!important;left:8px!important;z-index:9000!important}',
     /* stray saying/toast bar under hero: never paint (text stays for targeting) */
-    '#toast{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}',
     /* other players face-down: left card slides under right, small fan,
        barely see two cards; right card stays put (pocket shifts right by
        the overlap). Face-up: spread with small gap, both readable. */
-    '.seat:not([data-view-slot="0"]) .pocket{gap:3px!important}',
-    '.seat:not([data-view-slot="0"]) .pocket:has(.hole.back){margin-left:17px!important}',
-    '.seat:not([data-view-slot="0"]) .pocket .hole.back+.hole.back{margin-left:-20px!important;position:relative!important;z-index:2!important}',
-    '.seat:not([data-view-slot="0"]) .pocket .hole.back:first-child{position:relative!important;z-index:1!important}',
     /* bet chips never cover cards: cards above, bets slide in front of
        player toward table centre, clear of pocket lane */
-    '.seat .round-bet{z-index:3!important}',
-    '.seat[data-view-slot="3"] .round-bet,.seat[data-view-slot="4"] .round-bet,.seat[data-view-slot="5"] .round-bet{margin-top:34px!important}',
-    '.seat[data-view-slot="2"] .round-bet{margin-left:26px!important}',
-    '.seat[data-view-slot="6"] .round-bet{margin-left:-26px!important}',
-    '.seat[data-view-slot="1"] .round-bet{margin-left:18px!important;margin-top:-14px!important}',
-    '.seat[data-view-slot="7"] .round-bet{margin-left:-18px!important;margin-top:-14px!important}',
     /* thrown item always visible flying thrower -> target */
     '.nf-thrown{position:fixed!important;z-index:99990!important;font-size:44px!important;line-height:1!important;pointer-events:none!important;opacity:1!important;visibility:visible!important;display:block!important;filter:drop-shadow(0 3px 4px #000a)}',
     /* old show/muck buttons never paint, no stray show-cards word */
     '.ws20-show,.ws20-muck{display:none!important;visibility:hidden!important;pointer-events:none!important}',
     '.ws20-strip[data-status="SHOWN"],.ws20-strip[data-status="MUCKED"]{display:none!important}',
-    '.seat[data-view-slot="0"] .pocket{padding:16px 20px!important;margin:-16px -20px!important}',
     /* hero folded: own cards grayed out, locked during hand; light up after */
     '.seat[data-view-slot="0"].folded .pocket{display:flex!important;opacity:1!important;visibility:visible!important}',
     '.seat[data-view-slot="0"].folded .pocket .hole{opacity:.5!important;filter:grayscale(1)!important;visibility:visible!important}',
     '.seat[data-view-slot="0"].folded .pocket.nf-unlocked .hole{opacity:1!important;filter:none!important}',
     '.seat[data-view-slot="0"][data-ws20-seqhide="1"] .pocket{visibility:visible!important;opacity:1!important;pointer-events:auto!important}',
     '.seat[data-view-slot="0"] .pocket{pointer-events:auto!important}',
-    '.seat[data-view-slot="5"] .seat-chips{left:77.5%!important;top:32%!important}',
     /* Dec16 Jerry faults: page must never pan/zoom/shift sideways or sit
        high — body locked to the viewport, stage exactly screen width,
        camera centred by the locked fitCamera scale only (adapter camera
@@ -740,7 +712,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     }
     if(existing) return;
     var b=document.createElement('button'); b.id='nfAdminBtn'; b.type='button'; b.textContent='ADMIN';
-    b.style.cssText='position:fixed;right:8px;bottom:98px;z-index:9000;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
+    b.style.cssText='position:fixed;right:8px;bottom:122px;z-index:9000;width:88px;height:28px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
     b.onclick=openAdminPanel;
     document.body.appendChild(b);
     updateSitButton(); // keep SIT IN clear of the ADMIN button
@@ -932,11 +904,15 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
    * No travel (tap) = nothing. */
   function decide(g) {
     if (!g) return null;
-    /* Direction decides, no timing/speed trap (Jerry Dec23: muck
-       would not work at all). Pull down = SHOW, slide/flick up =
-       MUCK, any speed. */
+    /* Checkmate rebuild Dec23: pull down = SHOW any speed.
+       MUCK only on a QUICK flick up: travel >=40px AND fast
+       (<=600ms and >=0.18px/ms). Slow slide up = nothing, ever —
+       it can be taken back, it never folds him by accident. */
     if (g.dy >= SLIDE_PX) return 'show';
-    if (g.dy <= -SLIDE_PX) return 'muck';
+    if (g.dy <= -SLIDE_PX) {
+      var dur = Math.max(1, g.durationMs || 9999);
+      if (dur <= 600 && Math.abs(g.dy) / dur >= 0.18) return 'muck';
+    }
     return null;
   }
 
@@ -1018,6 +994,8 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     }
 
     el.addEventListener('pointerdown', function (e) {
+      var can0 = opts.canAct();
+      if (!can0.show && !can0.muck) return;
       e.preventDefault();
       start = { x: e.clientX, y: e.clientY,
                 startT: performance.now(), dy: 0 };
@@ -1226,29 +1204,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   // Button exists only before seating (or seated broke, tap = rebuy);
   // once seated with chips it is gone. Seated-but-sitting-out queues
   // for the next hand by itself in onRoom — never asks again.
-  /* Final camera fit: locked fitCamera scales 560-wide camera to stage
-   * width, but edge nameplates (94px) then hang ~6px off both sides
-   * and the table sits high (Jerry Dec16). Adapter trims the same
-   * --scale fitCamera set (so card-flight point() math stays exact)
-   * to 93% and centres the camera a touch lower. Re-applied whenever
-   * fitCamera rewrites --scale (resize/snapshot). */
-  function fitCameraFix(){
-    try{
-      var cam=document.querySelector('.camera'); if(!cam) return;
-      var raw=parseFloat(cam.style.getPropertyValue('--scale'));
-      if(!raw||isNaN(raw)) return;
-      var applied=parseFloat(cam.dataset.nfAppliedScale||'');
-      if(isNaN(applied)||Math.abs(raw-applied)>0.0001){
-        var target=raw*0.93;
-        cam.style.setProperty('--scale',target);
-        cam.dataset.nfAppliedScale=String(target);
-      }
-      cam.style.top='52.5%';
-    }catch(e){}
-  }
-  setInterval(fitCameraFix,500);
-  try{ window.addEventListener('resize',function(){ setTimeout(fitCameraFix,60); }); }catch(e){}
-
   var autoSitKey='';
   function sitButtonEl(){
     var all=document.querySelectorAll('#sitIn');
@@ -1750,10 +1705,10 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       });
     } catch (e) {}
   }
-  function animateThrow(msg, isGift) {
+  function animateThrow(msg, isGift, local) {
     try {
       if (!msg) return;
-      if (msg.fromSeat === joinedSeat && Date.now() - (window.__nfOwnThrowAt||0) < 1500) return;
+      if (!local && msg.fromSeat === joinedSeat && Date.now() - (window.__nfOwnThrowAt||0) < 1500) return;
       var fromEl = document.querySelector('.seat[data-index="' + msg.fromSeat + '"] .portrait-wrap');
       var toEl = document.querySelector('.seat[data-index="' + msg.toSeat + '"] .portrait-wrap');
       if (!fromEl || !toEl) return;
@@ -1776,6 +1731,18 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     } catch (e) {}
   }
 
+  /* One throwable system: master doThrow (live) and targeting tap
+     both land here — local paint + server relay + disarm. */
+  global.__nfSendThrow = function (toSeat, item) {
+    try {
+      var glyph = item && item[1] ? String(item[1]) : undefined;
+      if (glyph && glyph.length > 8) glyph = undefined;
+      window.__nfOwnThrowAt = Date.now();
+      animateThrow({fromSeat: joinedSeat, toSeat: toSeat, itemGlyph: glyph}, false, true);
+      if (socket && socket.connected) socket.emit('throwable', {toSeat: toSeat, itemGlyph: glyph});
+      document.body.classList.remove('targeting');
+    } catch (e) {}
+  };
   function wireSocket() {
     socket.on('connect', function () {
       var reconnect = everConnected;
@@ -1976,9 +1943,10 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
             var toastText=toastEl?toastEl.textContent:'';
             var itemGlyph=(lastPick&&Date.now()-lastPick.at<30000&&lastPick.glyph)?lastPick.glyph:undefined;
             var isGift=/^Tap a player to send/.test(toastText);
-            animateThrow({fromSeat:joinedSeat,toSeat:toSeat,itemGlyph:itemGlyph},isGift);
+            animateThrow({fromSeat:joinedSeat,toSeat:toSeat,itemGlyph:itemGlyph},isGift,true);
             if(isGift) socket.emit('gift',{toSeat:toSeat,itemGlyph:itemGlyph});
             else socket.emit('throwable',{toSeat:toSeat,itemGlyph:itemGlyph});
+            document.body.classList.remove('targeting');
           }}
       }
     }catch(err){}

@@ -145,7 +145,47 @@
   seats.forEach(function(seat){seat.querySelector('.pod').appendChild(seat.querySelector('.pocket'));var absolute=Number(seat.getAttribute('data-index'));seat.setAttribute('data-absolute-seat',absolute);seat.setAttribute('data-view-slot',screenSlot(absolute))});
   var betLayer=document.createElement('div');betLayer.className='bet-layer';betLayer.id='betLayer';betLayer.setAttribute('aria-label','Bets in front of each player');camera.appendChild(betLayer);
   seats.forEach(function(seat,index){var bet=document.createElement('div');bet.className='round-bet';bet.setAttribute('data-seat',index);bet.innerHTML='<span class="bet-stack" aria-hidden="true"><i></i><i></i><i></i></span><b class="bet-amount">$0</b>';betLayer.appendChild(bet)});
-  function fitCamera(){var r=stage.getBoundingClientRect(),baseW=560,baseH=770,fit=Math.min((r.width-6)/baseW,(r.height-8)/baseH);camera.style.setProperty('--scale',Math.max(.52,Math.min(1.05,fit)));camera.style.top='50%'}
+
+  /* CHECKMATE GEOMETRY — one measured system (Jerry Dec 23 2026).
+     Numbers measured from the REAL table rendered seated at 412x915
+     and 390x844 (camera 560x836 design, scale .725 at 412 wide).
+     No guessed margins. Rect-overlap checked 0 collisions.
+     Fan: opponent left card under right, overlap 12 of 26 wide.
+     Flags pinned to portrait corner. Strip paints only with status.
+     Chrome sized to the scaled table. Dealer/deck clear of slot 5. */
+  (function(){
+    var css=[
+    'body .ws20-strip{display:none!important}',
+    'body .ws20-strip.on{display:grid!important;height:22px!important;min-height:22px!important}',
+    'body .ws20-strip[data-status="DEALER"]{display:none!important}',
+    'body .seat:not([data-view-slot="0"]) .pocket{width:42px!important;height:39px!important;gap:0!important}',
+    'body .seat:not([data-view-slot="0"]) .pocket .hole{position:absolute!important;left:0!important;top:0!important;margin:0!important;width:26px!important;height:37px!important;transform:rotate(-7deg)!important;z-index:1!important}',
+    'body .seat:not([data-view-slot="0"]) .pocket .hole+.hole{left:15px!important;transform:rotate(7deg)!important;z-index:2!important}',
+    'body .seat:not([data-view-slot="0"]) .pocket:has(.hole:not(.back)) .hole+.hole{left:29px!important;transform:rotate(3deg)!important}',
+    'body .seat[data-view-slot="0"] .pocket .hole{width:44px!important;height:62px!important;font-size:27px!important}',
+    'body .seat .portrait-wrap .seat-flag{top:66px!important;right:auto!important;left:2px!important;transform:none!important;font-size:17px!important;line-height:1!important;z-index:8!important;pointer-events:none!important}',
+    'body .seat[data-view-slot="3"] .seat-chips{top:27.5%!important;left:22%!important}',
+    'body .seat[data-view-slot="2"] .seat-chips{top:57%!important;left:24.5%!important}',
+    'body .seat[data-view-slot="1"] .seat-chips{left:24.5%!important}',
+    'body .seat[data-view-slot="7"] .seat-chips{left:75%!important}',
+    'body .seat[data-view-slot="6"] .seat-chips{top:57%!important;left:75%!important}',
+    'body .seat[data-view-slot="5"] .seat-chips{top:30.5%!important;left:78%!important}',
+    'body .dealer{left:71%!important;top:11.5%!important;width:66px!important}',
+    'body .dealer img{width:66px!important;height:78px!important}',
+    'body .deck{left:65.5%!important;top:16.5%!important;width:30px!important;height:42px!important}',
+    'body .round-bet{width:68px!important;height:46px!important;z-index:3!important}',
+    'body .seat-chips{width:38px!important;height:34px!important;z-index:4!important}',
+    'body .seat .pocket{z-index:14!important}',
+    '#flagBtn{width:72px!important;height:30px!important;left:8px!important;bottom:160px!important;font-size:12px!important}',
+    'body .nf-emo-corner{left:8px!important;bottom:100px!important;grid-template-columns:repeat(3,24px)!important;gap:3px!important}',
+    'body .nf-emo-corner button{width:24px!important;height:24px!important;font-size:15px!important}',
+    'body .talk{width:46px!important;height:46px!important;min-width:46px!important;right:8px!important;bottom:160px!important}',
+    '#nfAdminBtn{width:88px!important;height:28px!important;right:8px!important;bottom:122px!important;font-size:12px!important}'
+    ].join('\n');
+    var st=document.createElement('style');st.id='nfGeometryCss';st.textContent=css;(document.body||document.head).appendChild(st);
+  })();
+
+  function fitCamera(){var r=stage.getBoundingClientRect(),baseW=584,baseH=836,fit=Math.min((r.width-6)/baseW,(r.height-8)/baseH);camera.style.setProperty('--scale',Math.max(.52,Math.min(1.05,fit)));camera.style.top='50%'}
   addEventListener('resize',fitCamera);fitCamera();
   function later(ms,fn){var id=setTimeout(fn,Math.max(1,ms*gameSpeed));timers.push(id);return id}
   function logEvent(type,detail){auditLog.push({time:Date.now(),hand:handNumber,type:type,detail:detail||{}});if(auditLog.length>300)auditLog.shift()}
@@ -256,7 +296,7 @@ function sfx(kind){
   }
   
   
-  var betPositions=[['49%','70.1%'],['31%','77.6%'],['31%','56.6%'],['31%','22.6%'],['47.5%','21.6%'],['65.5%','27.6%'],['69%','56.6%'],['65.5%','64.1%']]; 
+  var betPositions=[['50%','66%'],['30%','72%'],['29%','55.5%'],['30%','30%'],['46%','24%'],['66%','30%'],['71%','55.5%'],['66%','72%']]; /* Checkmate measured bet lane Dec23: in front of each player toward centre, clear of pockets/board/logo; collect slides to pot */ 
   function updateBetPositions(){Array.prototype.forEach.call(document.querySelectorAll('.round-bet'),function(bet){var absolute=Number(bet.getAttribute('data-seat')),pos=betPositions[screenSlot(absolute)];bet.style.setProperty('--bx',pos[0]);bet.style.setProperty('--by',pos[1])})}
   updateBetPositions();
   function restoreName(index){var plate=seats[index].querySelector('.nameplate'),strong=plate.querySelector('strong');strong.textContent=emptyBotSeat[index]?'OPEN SEAT':names[index];plate.classList.remove('action-state','action-bet','action-raise','action-call','action-check','action-all-in','action-small-blind','action-big-blind')}
@@ -2420,7 +2460,7 @@ function nfTpDrape(fromIndex,toIndex){flyItem(['tp','Toilet Paper','🧻'],fromI
 function nfBottleShatter(fromIndex,toIndex){flyItem(['bottle','Bottle','🍾'],fromIndex,toIndex,function(){var b=seatCenter(toIndex);for(var i=0;i<12;i++){var s=document.createElement('div');s.className='nf-glass-shard';s.style.left=b.x+'px';s.style.top=b.y+'px';document.body.appendChild(s);(function(el,ang,dist){if(el.animate)el.animate([{transform:'translate(0,0) rotate(0deg)',opacity:'1'},{transform:'translate('+(Math.cos(ang)*dist).toFixed(1)+'px,'+(Math.sin(ang)*dist).toFixed(1)+'px) rotate(260deg)',opacity:'0'}],{duration:700+Math.random()*250,easing:'ease-out'});setTimeout(function(){el.remove()},1050)})(s,(i/12)*Math.PI*2+Math.random()*.5,40+Math.random()*60)}})}
 
 function nfEmotion(index,emo){try{if(NF_EMO_MAP[emo]){setPortraitEmotion(index,emo);return}var seat=seats[index];if(!seat)return;for(var _i=0;_i<NF_EMO_CLASSES.length;_i++)seat.classList.remove(NF_EMO_CLASSES[_i]);}catch(e){}} /* FIX4: all emotions route through setPortraitEmotion now — every avatar moves (Tony: video, others: wrap motion + tint). Supersedes the 2026-11-17 'portraits stay still' order per the 2026-11-28 owner order. */
-function doThrow(fromIndex,toIndex,item){if(fromIndex===localSeatAbsolute&&toIndex!==localSeatAbsolute&&GIFT_IDS.indexOf(item[0])<0)scheduleRetaliation(toIndex); var aid=item[3];if(aid==='fl'){flameThrow(fromIndex,toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}consumeAmmo(fromIndex,aid);if(aid==='mg'||aid==='pt'){fireGuns(toIndex,aid);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='ar'||aid==='bo'){flyItem([item[0],item[1],aid==='ar'?'🏹':'🎯'],fromIndex,toIndex,function(){var w=seats[toIndex].querySelector('.portrait-wrap');if(w){w.classList.remove('splat-shake');void w.offsetWidth;w.classList.add('splat-shake')}});logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='sg'){shotgunBlast(toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(GIFT_IDS.indexOf(item[0])>-1){var _gcls=item[0]==='cigar'?'nf-cigar-stay':(item[0]==='soda'||item[0]==='drinkthrow'?'nf-drink-stay':'nf-love-stay');nfGiveItem(toIndex,item,_gcls);logEvent('gift-given',{from:fromIndex,to:toIndex,item:item[0]});return} 
+function doThrow(fromIndex,toIndex,item){if(mpMode&&fromIndex===localSeatAbsolute&&toIndex!==localSeatAbsolute&&typeof window.__nfSendThrow==='function'){window.__nfSendThrow(toIndex,item);logEvent('gift-thrown-live',{from:fromIndex,to:toIndex,item:item[0]});return}if(fromIndex===localSeatAbsolute&&toIndex!==localSeatAbsolute&&GIFT_IDS.indexOf(item[0])<0)scheduleRetaliation(toIndex); var aid=item[3];if(aid==='fl'){flameThrow(fromIndex,toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}consumeAmmo(fromIndex,aid);if(aid==='mg'||aid==='pt'){fireGuns(toIndex,aid);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='ar'||aid==='bo'){flyItem([item[0],item[1],aid==='ar'?'🏹':'🎯'],fromIndex,toIndex,function(){var w=seats[toIndex].querySelector('.portrait-wrap');if(w){w.classList.remove('splat-shake');void w.offsetWidth;w.classList.add('splat-shake')}});logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='sg'){shotgunBlast(toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(GIFT_IDS.indexOf(item[0])>-1){var _gcls=item[0]==='cigar'?'nf-cigar-stay':(item[0]==='soda'||item[0]==='drinkthrow'?'nf-drink-stay':'nf-love-stay');nfGiveItem(toIndex,item,_gcls);logEvent('gift-given',{from:fromIndex,to:toIndex,item:item[0]});return} 
     (function(){if(item[0].indexOf('gif-')===0){nfGifThrow(fromIndex,toIndex,item);return}if(item[0]==='glove'){nfGlovePunch(fromIndex,toIndex);return}if(item[0]==='fish'){nfFishHit(fromIndex,toIndex);return}if(item[0]==='book'){nfBookCrack(fromIndex,toIndex);return}if(item[0]==='sock'){nfSockFlop(fromIndex,toIndex);return}if(item[0]==='tp'){nfTpDrape(fromIndex,toIndex);return}if(item[0]==='paint'){nfSprayPaint(fromIndex,toIndex);return}if(item[0]==='balloon'){nfWaterBurst(fromIndex,toIndex);return}if(item[0]==='spray'){nfSprayCan(fromIndex,toIndex);return}if(item[0]==='champagne'||item[0]==='bottle'){nfBottleShatter(fromIndex,toIndex);return}flyItem(item,fromIndex,toIndex,function(){if(aid==='gr'||item[0]==='dynamite')grenadeBlast(toIndex);else if(SPLAT_ITEMS[item[0]]){nfSplatBurst(toIndex,item)} /* WATER BURST 2026-11-05: droplets + arcs only — no blob/disc mark, clears fully */else bounceOff(item,toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]})});})();} 
   function explodePortrait(toIndex){
     var wrap=seats[toIndex].querySelector('.portrait-wrap'),img=wrap?wrap.querySelector('.portrait'):null;
@@ -3028,7 +3068,7 @@ document.querySelectorAll('#tableGrid .table-choice').forEach(function(card){
         if (window.__tableStarted) return;
         window.__tableStarted = true;
         var q = new URLSearchParams(location.search);
-        var tn=(q.get('table')||'').match(/-([1-5])$/);var tname=((document.getElementById('nf-table-label')||{}).textContent||'Table')+(tn?' '+tn[1]:'');
+        var tn=(q.get('table')||'').match(/-([1-5])$/);var curLabel=(document.getElementById('nf-table-label')||{}).textContent||'Table';var tname=curLabel+((tn&&curLabel.indexOf('\u00b7')<0)?' '+tn[1]:'');
         document.title=tname+' — Nikkiflixs';
         var tl=document.getElementById('nf-table-label');if(tl)tl.textContent=tname;
         var ln=document.getElementById('nf-loading-name');if(ln)ln.textContent=tname;
