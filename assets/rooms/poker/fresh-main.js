@@ -7,7 +7,7 @@
   var emptyBotSeat={},pendingBotSeat={},botSeatIn={},BOT_POOL=['Big Sal','Dee R.','Hank P.','Rosa M.','Chad W.','Pearl J.','Omar S.','Gus T.','Ivy L.','Frank D.','Lena K.','Moe B.','Tara S.','Vince R.','Opal G.','Duke H.','Nina P.','Cleo B.','Rudy F.','Sadie W.'];
   /* ONE WALLET — the coin store, this table and the casino games share ONE balance: localStorage 'nikkiflixs_bankroll'. Coins bought in the store land here; every page reads and writes the same key. */
   var WALLET_KEY='nikkiflixs_bankroll';
-  function walletLoad(){try{var v=parseInt(localStorage.getItem(WALLET_KEY)||'',10);if(isNaN(v)){var legacy=parseInt(localStorage.getItem('nikkiflixs_gold_coins')||'',10);v=isNaN(legacy)?5000:legacy}v=Math.max(5000,v);localStorage.setItem(WALLET_KEY,String(v));try{localStorage.removeItem('nikkiflixs_gold_coins')}catch(e){}return v}catch(e){return 5000}} /* wsfix29: 5,000 floor on every load (Jerry reload order) */
+  function walletLoad(){try{var v=parseInt(localStorage.getItem(WALLET_KEY)||'',10);if(isNaN(v)){var legacy=parseInt(localStorage.getItem('nikkiflixs_gold_coins')||'',10);v=isNaN(legacy)?5000:legacy}v=Math.max(0,v);try{localStorage.removeItem('nikkiflixs_gold_coins')}catch(e){}return v}catch(e){return 5000}} /* wsfix29: 5,000 floor on every load (Jerry reload order) */
   function walletSave(){try{localStorage.setItem(WALLET_KEY,String(Math.max(0,Math.floor(bank))))}catch(e){}}
   bank=walletLoad();
   window.addEventListener('pagehide',walletSave);
@@ -19,6 +19,7 @@
   window.__pokerTest.readShowdownEvents=function(){return auditLog.filter(function(x){return x.type==='showdown'||x.type==='side-pots'||x.type==='hand-log'||x.type==='hand-log-sent'||x.type==='pot-slid-to-winner'})};
   window.__pokerTest.getPortraitSrc=function(i){var im=portraitImg(i);return im?im.getAttribute('src'):''};
   window.__pokerTest.getThrowArm=function(){return throwArm?throwArm[0]:null};window.__pokerTest.getPopArm=function(){return popArm};window.__pokerTest.getPopArmSay=function(){return popArmSay};window.__pokerTest.getEmoArm=function(){return emoArm};window.__pokerTest.isTargeting=function(){return document.body.classList.contains('targeting')};window.__pokerTest.getAvatarKey=function(i){return nfAvatarKeyFor(i)};window.__pokerTest.getEmotionFaces=function(){var o={};Object.keys(window.NF_EMO_FACES||{}).forEach(function(k){o[k]=Object.keys(window.NF_EMO_FACES[k])});return o};window.__pokerTest.openPlayerCard=function(i){openPlayerCard(i)};
+  window.__nfInviteLink=function(){var u=new URL(location.href);u.searchParams.set('invite','1');u.searchParams.delete('reserve');return u.toString()};
   window.__pokerTest.playEmotion=function(i,e){nfPlayEmotion(i,e,2600)};window.__pokerTest.getEmotionState=function(i){var s=seats[i];if(!s)return null;var w=s.querySelector('.portrait-wrap');var cs=w?getComputedStyle(w):null;var v=w?w.querySelector('.emotion-video'):null;var im=s.querySelector('.portrait');var src=im?im.getAttribute('src'):'';var neu=(im?im.getAttribute('data-neutral-src'):'')||nfNeutralSrc[i]||'';return {seat:i,classes:Array.prototype.slice.call(s.classList),anim:cs?cs.animationName:'',videoOn:!!(v&&v.style.display==='block'),videoTime:v?v.currentTime:0,srcChanged:!!(src&&neu&&src!==neu),srcIsEmotionFace:!!(src&&NF_EMO_FACE_SET[src]),avatarKey:nfAvatarKeyFor(i),neutral:neu}};
   window.__pokerTest.getVibrateLog=function(){return (window.__nfVibrateLog||[]).slice()};
   window.__pokerTest.setStack=function(index,value){setStack(index,value);return stacks[index]};
@@ -409,7 +410,85 @@ function sfx(kind){
   function nfCardPair(card){if(Array.isArray(card)&&card.length>=2)return[String(card[0]),String(card[1])];if(typeof card==='string'&&card.length===2){var r=card.charAt(0).toUpperCase();if(r==='T')r='10';var g={'s':'\u2660','h':'\u2665','d':'\u2666','c':'\u2663'}[card.charAt(1).toLowerCase()];if(g)return[r,g]}return null}
   function nfPaintHole(node,card,opts){opts=opts||{};var cls,txt='',suit=null;if(card){cls='hole'+((card[1]==='\u2665'||card[1]==='\u2666')?' red':'')+(opts.shown?' nf-shown':'')+(opts.winner?' nf-winner':'');txt=card[0];suit=card[1]}else cls='hole back';if(opts.noTrans)cls+=' nf-no-trans';if(node.className!==cls)node.className=cls;if(node.textContent!==txt)node.textContent=txt;if(suit){if(node.getAttribute('data-suit')!==suit)node.setAttribute('data-suit',suit)}else if(node.hasAttribute('data-suit'))node.removeAttribute('data-suit');var op=opts.opacity!==undefined?String(opts.opacity):'1';if(node.style.opacity!==op)node.style.opacity=op;var fl=opts.filter||'';if(node.style.filter!==fl)node.style.filter=fl}
   function setHoleBack(card){nfPaintHole(card,null,{opacity:card.style.opacity||'0'})}
-  function nfPaintAllHoles(state){nfLastHoleState=state;var shown={};Object.keys(state.shown||{}).forEach(function(k){shown[k]=state.shown[k]});var local=window.__nfLocalShown;if(local&&Number(local.hand)===Number(state.hand)&&state.heroCards&&state.heroCards.length>=2&&!shown[localSeatAbsolute])shown[localSeatAbsolute]=state.heroCards;seats.forEach(function(seat,index){var nodes=seat.querySelectorAll('.hole');var pend=!!nfDealPending[index];var win=!!(state.winners&&state.winners[index]);if(shown[index]&&shown[index].length>=2){nodes.forEach(function(node,i){nfPaintHole(node,shown[index][i],{shown:true,winner:win,opacity:pend?'0':'1',noTrans:pend})});return}if(index===localSeatAbsolute){var _lm=window.__nfLocalMucked;if((_lm&&Number(_lm.hand)===Number(state.hand))||sittingOut[index]||!state.heroCards||state.heroCards.length<2){nodes.forEach(function(node,i){nfPaintHole(node,state.heroCards&&state.heroCards[i]?state.heroCards[i]:null,{opacity:'0',noTrans:pend})})}else{var gray=handFolded[index]&&!state.heroUnlocked;nodes.forEach(function(node,i){nfPaintHole(node,state.heroCards[i],{opacity:pend?'0':(gray?'.55':'1'),filter:gray?'grayscale(1) brightness(.75)':'',noTrans:pend})})}return}var hide=handFolded[index]||sittingOut[index]||!state.handRunning||(state.mucked&&state.mucked[index]);nodes.forEach(function(node){nfPaintHole(node,null,{opacity:(hide||pend)?'0':'1',noTrans:pend})})})}
+  /* REVEAL SEQUENCER (Dec23 stream B): shown hands paint ONE at a
+     time, clockwise from the bettor (server reveal order), each with
+     a little circle/turn then down, 2.4s viewing before the next —
+     even if the server sends every shown hand in one snapshot.
+     Server already paces bots 2.5s inside a 3s window; if hands
+     arrive spaced, each paints on arrival (no extra delay added).
+     Mucked seats never paint. Hero's own cards paint at once. */
+  var nfSeq={hand:-1,released:{},queue:[],timer:null,lastReleaseAt:0,pending:{}};
+  function nfSeqCss(){if(document.getElementById('nfSeqCss'))return;var st=document.createElement('style');st.id='nfSeqCss';st.textContent='.pocket.nf-reveal-spin .hole{animation:nfRevealSpin .95s cubic-bezier(.2,.7,.3,1) both}@keyframes nfRevealSpin{0%{transform:translateY(0) rotate(0deg) rotateY(0deg) scale(1)}45%{transform:translateY(-24px) rotate(-8deg) rotateY(200deg) scale(1.2)}75%{transform:translateY(-9px) rotate(4deg) rotateY(330deg) scale(1.1)}100%{transform:translateY(0) rotate(0deg) rotateY(360deg) scale(1)}}';(document.head||document.documentElement).appendChild(st)}
+  function nfSeqRelease(seatIdx){
+    nfSeq.released[seatIdx]=Date.now();nfSeq.lastReleaseAt=Date.now();
+    delete nfSeq.pending[seatIdx];
+    nfSeqCss();
+    var pk=seats[seatIdx]?seats[seatIdx].querySelector('.pocket'):null;
+    if(pk){pk.classList.remove('nf-reveal-spin');void pk.offsetWidth;pk.classList.add('nf-reveal-spin');
+      setTimeout(function(){pk.classList.remove('nf-reveal-spin')},1100);}
+    window.__nfRevealLog=window.__nfRevealLog||[];
+    window.__nfRevealLog.push({seat:Number(seatIdx),hand:nfSeq.hand,at:Date.now()});
+    if(nfLastHoleState)nfPaintAllHoles(nfLastHoleState);
+  }
+  function nfSeqPump(){
+    if(nfSeq.timer||!nfSeq.queue.length)return;
+    var wait=Math.max(0,2400-(Date.now()-nfSeq.lastReleaseAt));
+    if(!nfSeq.lastReleaseAt)wait=0;
+    nfSeq.timer=setTimeout(function(){
+      nfSeq.timer=null;
+      var next=nfSeq.queue.shift();
+      if(next!==undefined&&nfSeq.pending[next])nfSeqRelease(next);
+      nfSeqPump();
+    },wait);
+  }
+  window.__nfRevealPending=function(hand){
+    return Number(hand)===nfSeq.hand&&(nfSeq.queue.length>0||Object.keys(nfSeq.pending).length>0);
+  };
+  window.__nfRevealShownSeats=function(hand){
+    if(Number(hand)!==nfSeq.hand)return null;
+    var out={};Object.keys(nfSeq.released).forEach(function(k){out[k]=true});return out;
+  };
+  function nfPaintAllHoles(state){
+    nfLastHoleState=state;
+    if(Number(state.hand)!==nfSeq.hand){
+      nfSeq={hand:Number(state.hand),released:{},queue:[],timer:null,lastReleaseAt:0,pending:{}};
+    }
+    var shownAll={};Object.keys(state.shown||{}).forEach(function(k){shownAll[k]=state.shown[k]});
+    var local=window.__nfLocalShown;
+    if(local&&Number(local.hand)===Number(state.hand)&&state.heroCards&&state.heroCards.length>=2&&!shownAll[localSeatAbsolute])shownAll[localSeatAbsolute]=state.heroCards;
+    /* queue newly shown opponents clockwise from the bettor */
+    var order=Array.isArray(state.order)&&state.order.length?state.order.map(Number):null;
+    var fresh=Object.keys(shownAll).map(Number).filter(function(idx){
+      return idx!==localSeatAbsolute&&!nfSeq.released[idx]&&!nfSeq.pending[idx]&&!(state.mucked&&state.mucked[idx]);
+    });
+    if(fresh.length){
+      var startSeat=order?order[0]:fresh[0];
+      fresh.sort(function(x,y){
+        var ox=order?order.indexOf(x):-1,oy=order?order.indexOf(y):-1;
+        if(ox<0)ox=100+((x-startSeat+8)%8);
+        if(oy<0)oy=100+((y-startSeat+8)%8);
+        return ox-oy;
+      });
+      fresh.forEach(function(idx){nfSeq.pending[idx]=true;nfSeq.queue.push(idx)});
+      /* keep the whole queue clockwise */
+      nfSeq.queue.sort(function(x,y){
+        var ox=order?order.indexOf(x):-1,oy=order?order.indexOf(y):-1;
+        if(ox<0)ox=100+((x-startSeat+8)%8);
+        if(oy<0)oy=100+((y-startSeat+8)%8);
+        return ox-oy;
+      });
+      nfSeqPump();
+    }
+    /* mucked while queued: never paint */
+    if(state.mucked)Object.keys(state.mucked).forEach(function(k){
+      if(nfSeq.pending[k]){delete nfSeq.pending[k];nfSeq.queue=nfSeq.queue.filter(function(q){return q!==Number(k)})}
+    });
+    var shown={};
+    Object.keys(shownAll).forEach(function(k){
+      if(Number(k)===localSeatAbsolute||nfSeq.released[k])shown[k]=shownAll[k];
+    });
+    seats.forEach(function(seat,index){var nodes=seat.querySelectorAll('.hole');var pend=!!nfDealPending[index];var win=!!(state.winners&&state.winners[index]);if(shown[index]&&shown[index].length>=2){nodes.forEach(function(node,i){nfPaintHole(node,shown[index][i],{shown:true,winner:win,opacity:pend?'0':'1',noTrans:pend})});return}if(index===localSeatAbsolute){var _lm=window.__nfLocalMucked;if((_lm&&Number(_lm.hand)===Number(state.hand))||sittingOut[index]||!state.heroCards||state.heroCards.length<2){nodes.forEach(function(node,i){nfPaintHole(node,state.heroCards&&state.heroCards[i]?state.heroCards[i]:null,{opacity:'0',noTrans:pend})})}else{var gray=handFolded[index]&&!state.heroUnlocked;nodes.forEach(function(node,i){nfPaintHole(node,state.heroCards[i],{opacity:pend?'0':(gray?'.55':'1'),filter:gray?'grayscale(1) brightness(.75)':'',noTrans:pend})})}return}var hide=handFolded[index]||sittingOut[index]||!state.handRunning||(state.mucked&&state.mucked[index]);nodes.forEach(function(node){nfPaintHole(node,null,{opacity:(hide||pend)?'0':'1',noTrans:pend})})});
+  }
   window.__nfRepaintHoles=function(){if(nfLastHoleState)nfPaintAllHoles(nfLastHoleState)};
   window.__nfPaintAllHoles=nfPaintAllHoles; /* proof hook: same single painter */
   function nfPaintPot(){var txt=money(pot);if(potValueNode.textContent!==txt)potValueNode.textContent=txt;potValueNode.hidden=pot<=0;var op=pot>0?'1':'0';if(potChips.style.opacity!==op)potChips.style.opacity=op}
@@ -812,7 +891,7 @@ window.NF_EMO_FACES={'avatar-01':{angry:window.__NF_M["f16e79532a2b"],awe:window
     lines.push('WINNERS: '+(h.winners||[]).map(function(w){return w.name+' '+money(w.amount)}).join(' · '));
     if(h.winningHand)lines.push('WINNING HAND: '+h.winningHand+((h.chosenFive||[]).length?' · '+h.chosenFive.map(function(c){return c[0]+c[1]}).join(' '):''));
     if(h.slices&&h.slices.length)lines.push('POTS: '+h.slices.map(function(sl){return money(sl.amount)+' → seats '+sl.winners.join(',')}).join(' | '));
-    lines.push('NOTE: preview table record, kept on this table only.');
+    lines.push('NOTE: hand record kept on this table.');
     return lines.join('\n');
   }
   function openHandLog(){
@@ -1687,7 +1766,7 @@ window.__pokerTest.showShowdownProof=function(){
   var buyModal=document.getElementById('buyModal');document.getElementById('closeBuy').addEventListener('click',function(){buyModal.classList.remove('open')});buyModal.addEventListener('click',function(event){if(event.target===buyModal)buyModal.classList.remove('open')});
   var modal=document.getElementById('chipModal'),range=document.getElementById('chipRange'),amount=document.getElementById('chipAmount'),bankBalance=document.getElementById('bankBalance'),cashierNote=document.getElementById('cashierNote');
   function openModal(isBroke){if(handRunning&&!isBroke&&!sittingOut[localSeatAbsolute]&&!handFolded[localSeatAbsolute]){return}document.getElementById('modalTitle').textContent=isBroke?'You’re out of table chips':'Add chips before the next hand';document.getElementById('modalReason').textContent=isBroke?'Choose how to stay in: add Gold Coins from your account, buy more, or leave the table.':(minimumBuyin===0?'This Starter Table has no minimum buy-in. Move any positive Gold Coin amount from your account to your stack.':'Move Gold Coins from your account to your table stack. Minimum buy-in is '+money(minimumBuyin)+'.');bankBalance.textContent=accountConnected?bank.toLocaleString():bank.toLocaleString()+' preview';modal.classList.add('open')}
-  document.getElementById('closeModal').addEventListener('click',function(){modal.classList.remove('open')});modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('open')});range.addEventListener('input',function(){amount.textContent=money(Number(range.value))});document.getElementById('confirmAdd').addEventListener('click',function(){var value=Number(range.value);if((value>bank&&!creatorOn())||value<1)return;if(minimumBuyin>0&&stacks[localSeatAbsolute]===0&&value<minimumBuyin){return}if(accountConnected){if(liveTransport&&typeof liveTransport.moveCoinsToTable==='function'){liveTransport.moveCoinsToTable({amount:value,table:{game:activeConfig.game,maxSeats:activeConfig.maxSeats,smallBlind:activeConfig.sb,bigBlind:activeConfig.bb,freeTable:activeConfig.freeTable}});modal.classList.remove('open');logEvent('server-stack-transfer-requested',{amount:value,freeTable:activeConfig.freeTable})}return}var wasOut=stacks[localSeatAbsolute]<=0||seats[localSeatAbsolute].classList.contains('out-of-chips');if(!creatorOn())bank-=value;setStack(localSeatAbsolute,stacks[localSeatAbsolute]+value);modal.classList.remove('open');if(wasOut){pendingJoinNextHand=true;sittingOut[localSeatAbsolute]=true;handFolded[localSeatAbsolute]=true;sitInHandNumber=handNumber;seats[localSeatAbsolute].classList.remove('showdown-flash');seats[localSeatAbsolute].querySelectorAll('.hole').forEach(function(c){setHoleBack(c);c.style.opacity='0'}); clearTimeout(seatHoldTimer);seatHoldTimer=null;seatHoldUntil=0;seats[localSeatAbsolute].classList.remove('empty-seat','out-of-chips');seats[localSeatAbsolute].classList.add('folded');seats[localSeatAbsolute].setAttribute('aria-label','You, reloaded and waiting for the next hand');logEvent('reload-queued',{seat:localSeatAbsolute,amount:value,stack:stacks[localSeatAbsolute],hand:handNumber,freeTable:activeConfig.freeTable})}});document.getElementById('buyMore').addEventListener('click',function(){window.nfPreviewOnly()});document.getElementById('leaveTable').addEventListener('click',function(){modal.classList.remove('open');pendingJoinNextHand=false;heroStaySeated=false;clearTimeout(seatHoldTimer);seatHoldTimer=null;seatHoldUntil=0;sittingOut[localSeatAbsolute]=true;handFolded[localSeatAbsolute]=true;seats[localSeatAbsolute].classList.remove('out-of-chips');seats[localSeatAbsolute].classList.add('empty-seat','folded');seats[localSeatAbsolute].setAttribute('aria-label','Your empty seat, bottom-center');});
+  document.getElementById('closeModal').addEventListener('click',function(){modal.classList.remove('open')});modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('open')});range.addEventListener('input',function(){amount.textContent=money(Number(range.value))});document.getElementById('confirmAdd').addEventListener('click',function(){var value=Number(range.value);if((value>bank&&!creatorOn())||value<1)return;if(minimumBuyin>0&&stacks[localSeatAbsolute]===0&&value<minimumBuyin){return}if(accountConnected){if(liveTransport&&typeof liveTransport.moveCoinsToTable==='function'){liveTransport.moveCoinsToTable({amount:value,table:{game:activeConfig.game,maxSeats:activeConfig.maxSeats,smallBlind:activeConfig.sb,bigBlind:activeConfig.bb,freeTable:activeConfig.freeTable}});modal.classList.remove('open');logEvent('server-stack-transfer-requested',{amount:value,freeTable:activeConfig.freeTable})}return}var wasOut=stacks[localSeatAbsolute]<=0||seats[localSeatAbsolute].classList.contains('out-of-chips');if(!creatorOn())bank-=value;setStack(localSeatAbsolute,stacks[localSeatAbsolute]+value);modal.classList.remove('open');if(wasOut){pendingJoinNextHand=true;sittingOut[localSeatAbsolute]=true;handFolded[localSeatAbsolute]=true;sitInHandNumber=handNumber;seats[localSeatAbsolute].classList.remove('showdown-flash');seats[localSeatAbsolute].querySelectorAll('.hole').forEach(function(c){setHoleBack(c);c.style.opacity='0'}); clearTimeout(seatHoldTimer);seatHoldTimer=null;seatHoldUntil=0;seats[localSeatAbsolute].classList.remove('empty-seat','out-of-chips');seats[localSeatAbsolute].classList.add('folded');seats[localSeatAbsolute].setAttribute('aria-label','You, reloaded and waiting for the next hand');logEvent('reload-queued',{seat:localSeatAbsolute,amount:value,stack:stacks[localSeatAbsolute],hand:handNumber,freeTable:activeConfig.freeTable})}});document.getElementById('buyMore').style.display='none';document.getElementById('leaveTable').addEventListener('click',function(){modal.classList.remove('open');if(window.__nfLeaveTable)window.__nfLeaveTable();location.href='room.html'});
   var talk=document.getElementById('talk'),talkHeld=false,talkOn=false,micRequestPending=false,micRequestCount=0;
   function setTalkState(state){var labels={'idle':'Tap to talk','talking':'Talking \u2014 tap to stop','allow-mic':'Allow microphone'};talk.setAttribute('data-talk-state',state);talk.setAttribute('aria-label',labels[state]||'Tap to talk')}
   function microphoneHelp(error){
@@ -1746,11 +1825,11 @@ window.__pokerTest.showShowdownProof=function(){
   window.__pokerTest.showLeaderboardProof=function(){openLeaderboard();return renderLeaderboard({authoritative:true,revision:leaderboardRevision+1,periodLabel:'October 2026',champion:{displayName:'Verified Champion',wonChips:482500,rank:1,monthLabel:'September 2026',avatarKey:'avatar-4'},rankings:[{playerId:'proof-1',rank:1,displayName:'Table Leader',wonChips:126750,avatarKey:'avatar-5'},{playerId:'proof-2',rank:2,displayName:'Second Place',wonChips:98100,avatarKey:'avatar-2'},{playerId:'proof-3',rank:3,displayName:'Third Place',wonChips:87400,avatarKey:'avatar-1'}]})};
   if(navigator.webdriver)document.addEventListener('keydown',function(event){if(event.key==='l')window.__pokerTest.showLeaderboardProof()});
   var accountBalanceNode=document.getElementById('accountBalance'),dailyBonus=document.getElementById('dailyBonus'),dailyBonusStatus=document.getElementById('dailyBonusStatus'),claimDailyBonus=document.getElementById('claimDailyBonus');
-  if(claimDailyBonus)claimDailyBonus.addEventListener('click',function(){if(accountConnected)return;try{if(localStorage.getItem('nikkiflixs_bonus_day')===new Date().toDateString())return;localStorage.setItem('nikkiflixs_bonus_day',new Date().toDateString())}catch(e){}bank+=500;walletSave();paintAccountState();logEvent('daily-bonus-claimed',{amount:500,balance:bank})});
-  function paintAccountState(){if(!accountBalanceNode||!dailyBonus||!dailyBonusStatus||!claimDailyBonus)return;accountBalanceNode.textContent=money(bank);dailyBonus.classList.toggle('available',accountConnected&&dailyBonusAvailable&&!dailyBonusPending);dailyBonus.classList.toggle('claimed',accountConnected&&!dailyBonusAvailable);if(!accountConnected){var claimedToday=false;try{claimedToday=localStorage.getItem('nikkiflixs_bonus_day')===new Date().toDateString()}catch(e){}dailyBonus.classList.toggle('available',!claimedToday);dailyBonus.classList.toggle('claimed',claimedToday);claimDailyBonus.disabled=claimedToday;claimDailyBonus.textContent=claimedToday?'CLAIMED TODAY':'CLAIM GC 500';dailyBonusStatus.textContent=claimedToday?'Today’s GC 500 bonus is already in your balance.':'Available now — GC 500, once a day, added straight to your balance.';return}if(dailyBonusPending){claimDailyBonus.disabled=true;claimDailyBonus.textContent='CLAIMING…';dailyBonusStatus.textContent='Waiting for the server to confirm your GC 500 bonus.';return}if(dailyBonusAvailable){claimDailyBonus.disabled=!(liveTransport&&typeof liveTransport.claimDailyBonus==='function');claimDailyBonus.textContent=claimDailyBonus.disabled?'SERVER UPDATE NEEDED':'CLAIM GC 500';dailyBonusStatus.textContent='Available now. Claim once; the server prevents a second claim today.'}else{claimDailyBonus.disabled=true;claimDailyBonus.textContent='CLAIMED TODAY';dailyBonusStatus.textContent='Today’s GC 500 bonus is already in your server balance.'}}
+  if(claimDailyBonus)claimDailyBonus.addEventListener('click',function(){if(accountConnected)return;try{if(localStorage.getItem('nikkiflixs_bonus_day')===new Date().toDateString())return;localStorage.setItem('nikkiflixs_bonus_day',new Date().toDateString())}catch(e){}if(bank<10000)bank=10000;walletSave();paintAccountState();logEvent('daily-bonus-claimed',{amount:10000,balance:bank})});
+  function paintAccountState(){if(!accountBalanceNode||!dailyBonus||!dailyBonusStatus||!claimDailyBonus)return;accountBalanceNode.textContent=money(bank);dailyBonus.classList.toggle('available',accountConnected&&dailyBonusAvailable&&!dailyBonusPending);dailyBonus.classList.toggle('claimed',accountConnected&&!dailyBonusAvailable);if(!accountConnected){var claimedToday=false;try{claimedToday=localStorage.getItem('nikkiflixs_bonus_day')===new Date().toDateString()}catch(e){}dailyBonus.classList.toggle('available',!claimedToday);dailyBonus.classList.toggle('claimed',claimedToday);claimDailyBonus.disabled=claimedToday;claimDailyBonus.textContent=claimedToday?'CLAIMED TODAY':'CLAIM GC 10,000';dailyBonusStatus.textContent=claimedToday?'Today’s GC 10,000 bonus is already in your balance.':'Available now — GC 10,000, once a day, added straight to your balance.';return}if(dailyBonusPending){claimDailyBonus.disabled=true;claimDailyBonus.textContent='CLAIMING…';dailyBonusStatus.textContent='Waiting for the server to confirm your GC 10,000 bonus.';return}if(dailyBonusAvailable){claimDailyBonus.disabled=!(liveTransport&&typeof liveTransport.claimDailyBonus==='function');claimDailyBonus.textContent=claimDailyBonus.disabled?'SERVER UPDATE NEEDED':'CLAIM GC 10,000';dailyBonusStatus.textContent='Available now. Claim once; the server prevents a second claim today.'}else{claimDailyBonus.disabled=true;claimDailyBonus.textContent='CLAIMED TODAY';dailyBonusStatus.textContent='Today’s GC 10,000 bonus is already in your server balance.'}}
   function restoreAccountSnapshot(snapshot){if(!snapshot||snapshot.authoritative!==true||!Number.isInteger(snapshot.revision)||snapshot.revision<=accountRevision||!Number.isFinite(Number(snapshot.balance))||Number(snapshot.balance)<0){logEvent('account-snapshot-rejected',{revision:snapshot&&snapshot.revision,authoritative:!!(snapshot&&snapshot.authoritative)});return false}accountRevision=snapshot.revision;bank=Math.floor(Number(snapshot.balance));accountConnected=true;dailyBonusAvailable=snapshot.dailyBonusAvailable===true;dailyBonusPending=false;paintAccountState();bankBalance.textContent=bank.toLocaleString();logEvent('account-snapshot-restored',{revision:accountRevision,balance:bank,dailyBonusAvailable:dailyBonusAvailable});return true}
   function requestAccountState(){if(!liveTransport||typeof liveTransport.requestAccount!=='function')return false;liveTransport.requestAccount({lastRevision:accountRevision,includeDailyBonus:true});return true}
-  if(claimDailyBonus)claimDailyBonus.addEventListener('click',function(){if(!accountConnected||!dailyBonusAvailable||dailyBonusPending)return;if(!liveTransport||typeof liveTransport.claimDailyBonus!=='function'){paintAccountState();return}dailyBonusPending=true;paintAccountState();liveTransport.claimDailyBonus({amount:500,lastRevision:accountRevision});logEvent('daily-bonus-requested',{amount:500,accountRevision:accountRevision})});
+  if(claimDailyBonus)claimDailyBonus.addEventListener('click',function(){if(!accountConnected||!dailyBonusAvailable||dailyBonusPending)return;if(!liveTransport||typeof liveTransport.claimDailyBonus!=='function'){paintAccountState();return}dailyBonusPending=true;paintAccountState();liveTransport.claimDailyBonus({amount:10000,lastRevision:accountRevision});logEvent('daily-bonus-requested',{amount:10000,accountRevision:accountRevision})});
   window.__pokerTest.showDailyBonusProof=function(){liveTransport={authenticated:true,claimDailyBonus:function(payload){this.lastDailyBonusClaim=payload},requestAccount:function(){}};restoreAccountSnapshot({authoritative:true,revision:accountRevision+1,balance:500,dailyBonusAvailable:true});return{balance:bank,available:dailyBonusAvailable,button:claimDailyBonus?claimDailyBonus.textContent:'',minimumBuyin:0}};
   function configureHoleCards(count){seats.forEach(function(seat){var pocket=seat.querySelector('.pocket');while(pocket.children.length<count){var card=document.createElement('span');card.className='hole back';pocket.appendChild(card)}while(pocket.children.length>count)pocket.removeChild(pocket.lastElementChild)})}
   function mpSyncHook(){try{document.body.classList.toggle('mp-spectating',!!(mpMode&&mpSpectating&&!mpJoined))}catch(e){}}
@@ -1765,6 +1844,7 @@ window.__pokerTest.showShowdownProof=function(){
       if(Math.floor(Number(lr.hand)||0)!==Math.floor(Number(snapshot.handNumber)||0)) return false;
       var sdList=Array.isArray(lr.showdown)?lr.showdown:[];
       if(!sdList.length) return false;
+      if(window.__nfRevealPending&&window.__nfRevealPending(snapshot.handNumber)){setTimeout(function(){mpRevealServerShowdown(snapshot)},600);return false;}
       var boardArr=(Array.isArray(snapshot.board)&&snapshot.board.length>=5)?snapshot.board.slice():boardCards.slice(0,5);
       if(boardArr.length<5) return false;
       function mpConv(cs){ if(!cs||cs.length<2) return null; var r=cs.charAt(0); if(r==='T') r='10'; var g={s:'\u2660',h:'\u2665',d:'\u2666',c:'\u2663'}[cs.charAt(cs.length-1).toLowerCase()]; if(!g) return null; return [r,g]; }
@@ -1910,7 +1990,7 @@ function mpTriggerServerEmotions(snapshot){
     Object.keys(_mucked).forEach(function(s){delete _shown[s]});
     if(snapshot.lastResult&&Array.isArray(snapshot.lastResult.winners))snapshot.lastResult.winners.forEach(function(w){if(w&&w.seat!==undefined)_winners[Number(w.seat)]=true});
     var _heroUnlocked=!snapshot.handRunning&&!!snapshot.lastResult&&Math.floor(Number(snapshot.lastResult.hand)||0)===Math.floor(Number(snapshot.handNumber)||0);
-    nfPaintAllHoles({hand:snapshot.handNumber,shown:_shown,winners:_winners,mucked:_mucked,heroCards:demoHands[localSeatAbsolute],handRunning:snapshot.handRunning===true,heroUnlocked:_heroUnlocked});
+    nfPaintAllHoles({hand:snapshot.handNumber,shown:_shown,winners:_winners,mucked:_mucked,heroCards:demoHands[localSeatAbsolute],handRunning:snapshot.handRunning===true,heroUnlocked:_heroUnlocked,order:(snapshot.reveal&&snapshot.reveal.order)||snapshot.revealOrder||null});
     seats[localSeatAbsolute].setAttribute('aria-label',names[localSeatAbsolute]+(demoHands[localSeatAbsolute].length?' holds '+demoHands[localSeatAbsolute].map(function(card){return card.join('')}).join(' and '):''));
     document.querySelectorAll('.board-card').forEach(function(node,index){if(board[index]){boardCards[index]=[String(board[index][0]),String(board[index][1])];if(node.textContent!==boardCards[index][0])node.textContent=boardCards[index][0];if(node.getAttribute('data-suit')!==boardCards[index][1])node.setAttribute('data-suit',boardCards[index][1]);node.className='board-card'+(['♥','♦'].indexOf(boardCards[index][1])>-1?' red':'');if(node.style.opacity!=='1')node.style.opacity='1'}else{if(node.style.opacity!=='0')node.style.opacity='0';node.className='board-card';if(node.textContent!=='')node.textContent='';if(node.hasAttribute('data-suit'))node.removeAttribute('data-suit')}});
     nfPaintPot();Array.prototype.forEach.call(document.querySelectorAll('.round-bet'),function(node){node.classList.remove('show','collecting')});bets.forEach(function(value,index){var amount=Math.max(0,Math.floor(Number(value)||0)),node=document.querySelector('.round-bet[data-seat="'+index+'"]');roundBetTotals[index]=amount;if(node&&amount){node.querySelector('.bet-amount').textContent=money(amount);node.classList.add('show')}});setBlinds();
@@ -2194,7 +2274,7 @@ function hideLiveWaitingState(){var n=document.getElementById('nfLiveNotice');if
     var chipRange=document.getElementById('chipRange'),rangeMinimum=freeTable?1:minimumBuyin,rangeMaximum=Math.max(rangeMinimum,bank);chipRange.min=String(rangeMinimum);chipRange.max=String(rangeMaximum);chipRange.step=String(Math.max(1,sb));chipRange.value=chipRange.min;document.getElementById('chipAmount').textContent=money(Number(chipRange.value));
     (function(){var _lb=document.getElementById('roomLobby');if(_lb)_lb.classList.add('hidden')})();tableRoom.classList.remove('is-hidden');fitCamera();resetVisuals();setBlinds();GF_seedDisplayHands();sittingOut[0]=true;handFolded[0]=true;seats[0].classList.add('folded');logEvent('table-opened',{game:game,maxSeats:maxSeats,smallBlind:sb,bigBlind:bb,buyIn:freeTable?[0,null]:[minimumBuyin,null],freeTable:freeTable,userStartingStack:userStart,botsMidHand:false,omahaExactRule:game==='omaha'?'exactly 2 hole + 3 board':null});if(creatorOn()&&bank<minimumBuyin){bank=minimumBuyin*5;walletSave();}else GF_startLocalBots(); } window.__startTableDirectly=selectTable; var tableRoom=document.getElementById('tableRoom');Array.prototype.forEach.call(document.querySelectorAll('#tableGrid .join-table'),function(button){button.addEventListener('click',function(){selectTable(button)})}); 
   (function(){var c=document.getElementById('handLogClose');if(c)c.addEventListener('click',function(){document.getElementById('handLogPanel').classList.remove('open')});var r=document.getElementById('handLogRefresh');if(r)r.addEventListener('click',openHandLog);var cp=document.getElementById('handLogCopy');if(cp)cp.addEventListener('click',function(){var bd=document.getElementById('handLogBody');if(!bd)return;try{navigator.clipboard.writeText(bd.textContent).then(function(){}).catch(function(){})}catch(e){}})})();
-  var lobbyBuyModal=document.getElementById('lobbyBuyModal');if(document.getElementById('lobbyBuy'))document.getElementById('lobbyBuy').addEventListener('click',function(){window.nfPreviewOnly()});if(document.getElementById('storeOpen'))document.getElementById('storeOpen').addEventListener('click',function(){openStoreChooser()});document.getElementById('closeLobbyBuy').addEventListener('click',function(){lobbyBuyModal.classList.remove('open')});lobbyBuyModal.addEventListener('click',function(event){if(event.target===lobbyBuyModal)lobbyBuyModal.classList.remove('open')});Array.prototype.forEach.call(lobbyBuyModal.querySelectorAll('.package'),function(button){button.addEventListener('click',function(){button.blur();var old=button.querySelector('small');if(old)old.remove();var note=document.createElement('small');note.style.cssText='display:block;margin-top:6px;color:#fff0b5';note.textContent='Secure cashier required';button.appendChild(note)})});
+  var lobbyBuyModal=document.getElementById('lobbyBuyModal');if(document.getElementById('lobbyBuy'))document.getElementById('lobbyBuy').style.display='none';if(document.getElementById('storeOpen'))document.getElementById('storeOpen').addEventListener('click',function(){openStoreChooser()});document.getElementById('closeLobbyBuy').addEventListener('click',function(){lobbyBuyModal.classList.remove('open')});lobbyBuyModal.addEventListener('click',function(event){if(event.target===lobbyBuyModal)lobbyBuyModal.classList.remove('open')});Array.prototype.forEach.call(lobbyBuyModal.querySelectorAll('.package'),function(button){button.addEventListener('click',function(){button.blur();var old=button.querySelector('small');if(old)old.remove();var note=document.createElement('small');note.style.cssText='display:block;margin-top:6px;color:#fff0b5';note.textContent='Secure cashier required';button.appendChild(note)})});
   function reconnectProofSnapshot(){var proofNames=['Ross V.','Tony C.','Mason R.','You','Andre K.','Promise','Marcia J.','Luis G.'];return{authoritative:true,serverRevision:41,game:'holdem',maxSeats:8,smallBlind:25,bigBlind:50,localSeat:3,handNumber:18,dealerSeat:1,pot:1375,handRunning:true,localCards:[['A','♠'],['K','♠']],board:[['10','♥'],['J','♣'],['4','♦']],bets:[0,50,100,250,0,500,0,475],players:seats.map(function(seat,index){return{seat:index,displayName:proofNames[index],stack:index===3?7777:1200+index*125,folded:index===6,allIn:false,sittingOut:false}}),activeTurn:{seat:5,toCall:0,secondsRemaining:14,currentBet:500,contribution:500,lastFullRaise:250}}}
   window.__pokerTest.startReconnectProof=function(){selectTable(document.querySelector('.join-table'));clearTimers();lastServerRevision=0;window.__pokerTest.pendingReconnectSnapshot=reconnectProofSnapshot();var adapter={authenticated:true,resumeRequests:[],subscribe:function(handler){this.receive=handler},requestResume:function(payload){this.resumeRequests.push(payload)},sendAction:function(action){this.lastAction=action}};window.__pokerTest.reconnectAdapter=adapter;var attached=attachLiveServer(adapter);adapter.receive({type:'disconnect',reason:'audit cable drop'});return{adapterAttached:attached,reconnecting:reconnecting,resumeRequests:adapter.resumeRequests.length}};
   window.__pokerTest.finishReconnectProof=function(){var snapshot=window.__pokerTest.pendingReconnectSnapshot||reconnectProofSnapshot(),adapter=window.__pokerTest.reconnectAdapter;if(adapter&&adapter.receive)adapter.receive({type:'snapshot',snapshot:snapshot});else restoreAuthoritativeSnapshot(snapshot);var localNodes=seats[3].querySelectorAll('.hole'),proof={adapterAttached:!!adapter,restoreArrivedThroughSubscription:!reconnecting&&lastServerRevision===41,reconnecting:reconnecting,serverRevision:lastServerRevision,sameSeat:localSeatAbsolute===3&&Number(seats[3].getAttribute('data-view-slot'))===0,sameHand:handNumber===18&&handRunning,sameCards:localNodes[0].textContent==='A'&&localNodes[0].getAttribute('data-suit')==='♠'&&localNodes[1].textContent==='K'&&localNodes[1].getAttribute('data-suit')==='♠',sameChips:stacks[3]===7777,sameBets:roundBetTotals.join(',')==='0,50,100,250,0,500,0,475',samePot:pot===1375,resumeRequested:!!(adapter&&adapter.resumeRequests.length>=2),staleSnapshotRejected:restoreAuthoritativeSnapshot(snapshot)===false};clearTimeout(reconnectBannerTimer);var state=document.getElementById('connectionState');state.textContent='RECONNECTED · SAME SEAT · HAND 18 · A♠ K♠ · STACK GC 7,777 · BET GC 250 · POT GC 1,375';state.classList.add('show','restored');logEvent('reconnect-proof',proof);return proof};
@@ -2246,17 +2326,18 @@ function hideLiveWaitingState(){var n=document.getElementById('nfLiveNotice');if
   var prof={hands:0,wins:0,biggest:0,losses:0,actions:0,folds:0,fs:{PREFLOP:0,FLOP:0,TURN:0,RIVER:0},bestRank:null,bestName:''};try{var savedProf=JSON.parse(localStorage.getItem('nikkiflixs_profile')||'null');if(savedProf&&typeof savedProf==='object'){prof.hands=Number(savedProf.hands)||0;prof.wins=Number(savedProf.wins)||0;prof.biggest=Number(savedProf.biggest)||0;prof.losses=Number(savedProf.losses)||0;prof.actions=Number(savedProf.actions)||0;prof.folds=Number(savedProf.folds)||0;if(savedProf.fs&&typeof savedProf.fs==='object'){prof.fs.PREFLOP=Number(savedProf.fs.PREFLOP)||0;prof.fs.FLOP=Number(savedProf.fs.FLOP)||0;prof.fs.TURN=Number(savedProf.fs.TURN)||0;prof.fs.RIVER=Number(savedProf.fs.RIVER)||0}if(Array.isArray(savedProf.bestRank))prof.bestRank=savedProf.bestRank;prof.bestName=typeof savedProf.bestName==='string'?savedProf.bestName:''}}catch(e){}
   function profSave(){try{localStorage.setItem('nikkiflixs_profile',JSON.stringify(prof))}catch(e){}}
   function openProfile(){var img=seats[localSeatAbsolute].querySelector('.portrait');if(img)document.getElementById('profileAvatar').src=img.getAttribute('src');document.getElementById('profileBalance').textContent=money(bank);document.getElementById('profileStack').textContent=money(stacks[0]);document.getElementById('profileHands').textContent=prof.hands;document.getElementById('profileWins').textContent=prof.wins;document.getElementById('profileBiggest').textContent=money(prof.biggest);document.getElementById('profileModal').classList.add('open')}
-  if(document.getElementById('profileOpen'))document.getElementById('profileOpen').addEventListener('click',openProfile);
+  if(!document.getElementById('profileOpen')){var _pb=document.createElement('button');_pb.id='profileOpen';_pb.type='button';_pb.textContent='PROFILE';_pb.style.cssText='position:fixed;right:10px;top:calc(54px + env(safe-area-inset-top));z-index:210;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #d7a44d;background:#241a12;color:#ffe9a8;font:800 11px sans-serif';document.body.appendChild(_pb)}
+  document.getElementById('profileOpen').addEventListener('click',openProfile);
   /* ROUND 7 (FIX 1): hero portrait opens ONLY the player card. The openProfile listener lived here and opened 'Your Profile' on top of the card, so a second modal stayed open after every throwable/pop and swallowed the next tap. The PROFILE button (profileOpen) still opens Your Profile. */
   document.getElementById('closeProfile').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open')});
   document.getElementById('profileModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')});
-  document.getElementById('profileStore').addEventListener('click',function(){window.nfPreviewOnly()});
-  document.getElementById('profileLobby').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');window.nfPreviewOnly()});
+  document.getElementById('profileStore').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openGiftShop()});
+  document.getElementById('profileLobby').addEventListener('click',function(){if(window.__nfLeaveTable)window.__nfLeaveTable();location.href='room.html'});
   document.getElementById('profileAddChips').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openModal(false)});
   document.getElementById('profileFlag').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openFlagPicker()});
   document.getElementById('profileLeaderboard').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openLeaderboard()});
   document.getElementById('profileHandLog').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openHandLog()});
-  document.getElementById('profileGiftShop').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');window.nfPreviewOnly()});
+  document.getElementById('profileGiftShop').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openGiftShop()});
   document.getElementById('profileEmotions').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openEmotionPicker()});
   /* ===== GIFTS, FLAGS & POPS — Jerry's specs 2026-10-20: throws FREE; flags GC 5 per sitting (gone when you leave); pops sold 15/$1, two flavors. ===== */
   var seatWins={},seatBest={},seatFlags={},throwArm=null,popArm=null,popArmSay='',emoArm=null;
@@ -2268,9 +2349,66 @@ var THROWABLES=[['pie','Cream Pie','🥧'],['tomato','Tomato','🍅'],['shoe','S
   var FLAME_URI=window.__NF_M["51d1ddfa3a6b"]; 
   window.NF_ITEM_ART_DATA={'arrow':window.__NF_M["8d6c1d08d990"],'balloon':window.__NF_M["2ebbb4bf46e7"],'banana':window.__NF_M["37dce89f6f03"],'boot':window.__NF_M["03ff52a939f9"],'burger':window.__NF_M["4b04cb6846bc"],'cake':window.__NF_M["b6d30531cd59"],'champagne':window.__NF_M["a39fda33d050"],'coconut':window.__NF_M["8f2a9870b0ec"],'dart':window.__NF_M["8f1d2d63d0e2"],'donut':window.__NF_M["5c6f2eda2425"],'duck':window.__NF_M["4f7954a498e7"],'dynamite':window.__NF_M["31c459d25d0b"],'egg':window.__NF_M["a483d7f98646"],'fish':window.__NF_M["7595b36968c9"],'flame':window.__NF_M["51d1ddfa3a6b"],'glove':window.__NF_M["5f2cdd7875c5"],'grenade':window.__NF_M["1da638efb829"],'lemon':window.__NF_M["d45d523a3e16"],'melon':window.__NF_M["3be1eaa24f33"],'mgun':window.__NF_M["4058427f02f3"],'missile':window.__NF_M["70f82bf9edb7"],'paint':window.__NF_M["ef54513df972"],'pie':window.__NF_M["18073959eb99"],'pistol':window.__NF_M["3589af3a3eb0"],'rose':window.__NF_M["4ac7a5fb3fe5"],'sgun':window.__NF_M["c42e0851aeee"],'shoe':window.__NF_M["ed61c8228f46"],'snowball':window.__NF_M["e8c1fe1ed724"],'sock':window.__NF_M["6a0b4a9d0b61"],'spray':window.__NF_M["3e1ef6fff359"],'tomato':window.__NF_M["be50021c3210"],'tp':window.__NF_M["3653c998d5c0"]};var THROW_FALLBACK_GLYPH={grenade:'💣'};function itemGlyphHTML(id,glyph){var g=glyph||THROW_FALLBACK_GLYPH[id]||'';var src=id==='flame'?FLAME_URI:(window.NF_ITEM_ART_DATA&&window.NF_ITEM_ART_DATA[id]);return src?'<img class="item-art" data-throw-gly="'+g+'" src="'+src+'" alt="">':g} /* wsfix28: no dead assets/item-art/ fallback — items without art (milk, book) render their glyph instead of 404ing */document.addEventListener('error',function(e){var im=e.target;if(!im||im.tagName!=='IMG'||!im.hasAttribute('data-throw-gly'))return;var g=im.getAttribute('data-throw-gly');var par=im.parentNode;if(!g){if(par)par.removeChild(im);return}var s=document.createElement('span');if(par&&par.classList.contains('splat-mark')){s.className='gly'}else{s.className='throw-fallback-gly';if(par&&par.classList.contains('thrown-item')){par.style.left=(parseFloat(par.style.left||'0')+12)+'px';par.style.top=(parseFloat(par.style.top||'0')+12)+'px'}}s.textContent=g;if(par)par.replaceChild(s,im)},true);
 var GUN_ITEMS=[['mgun','Machine Gun','mg','Clips'],['pistol','Six-Shooter','pt','Cylinders'],['sgun','Shotgun','sg','Shells'],['bow','Bow & Arrow','ar','Arrows'],['xbow','Crossbow','bo','Bolts'],['grenade','Grenade','gr','Grenades']];
-var GIFT_IDS=['rose','teddy','necklace','ring','flowers','cigar'];
+var GIFT_IDS=['rose','teddy','necklace','ring','flowers','cigar','soda','drinkthrow','milk','whiskey','mixed','beer','cigarettes','watch','set'];
 var NF_DRINKS=[{id:'whiskey',label:'Whiskey',glyph:'🥃',price:50},{id:'mixed',label:'Mixed Drink',glyph:'🍹',price:40},{id:'beer',label:'Glass of Beer',glyph:'🍺',price:25},{id:'cigarettes',label:'Cigarettes',glyph:'🚬',price:20}];
-function nfBuyDrink(drink,wholeTable){var targets=[];if(wholeTable){for(var i=0;i<seats.length;i++){if(i!==localSeatAbsolute&&!emptyBotSeat[i]&&!seats[i].classList.contains('empty-seat'))targets.push(i)}if(!targets.length){nfToast('Nobody else is seated to buy a round for.');return}}else targets=[pcTarget];var total=drink.price*targets.length;if(!creatorOn()&&bank<total){nfToast('Not enough gold coins — that is GC '+total.toLocaleString()+'.');return}if(!creatorOn()){bank-=total;walletSave();try{nfGiftRefreshBalances()}catch(e){}try{paintAccountState()}catch(e){}}targets.forEach(function(t){nfGiveItem(t,[drink.id,drink.label,drink.glyph],'nf-drink-stay');if(mpMode&&t!==localSeatAbsolute&&typeof window.__nfRelayThrow==='function')window.__nfRelayThrow(t,drink.id)});nfToast(wholeTable?('You bought the table a round of '+drink.label+' — GC '+total.toLocaleString()+'.'):('You bought '+(names[targets[0]]||'them')+' a '+drink.label+' — GC '+total.toLocaleString()+'.'));try{logEvent('drink-bought',{item:drink.id,wholeTable:!!wholeTable,targets:targets.length,total:total})}catch(e){}} 
+/* SERVER WALLET (Dec23 stream B): the server charges drinks and
+   gift-shop gifts; the phone NEVER deducts localStorage for them
+   (that double-charged signed-in players and charged the creator).
+   Creator/admin is free everywhere, bankroll display floored at
+   8,000,000. Pre-check against the last server bankroll so a
+   refusal never animates; if the server still refuses
+   (insufficient-coins), roll the sender animation back. */
+window.__nfServerBankroll=null;
+window.__nfPendingGives=[];
+function nfCreatorFree(){return creatorOn()||window.__nfCreatorFree===true}
+function nfWalletPrecheck(price){
+  if(nfCreatorFree())return true;
+  if(window.__nfServerBankroll!==null&&window.__nfServerBankroll!==undefined)
+    return Number(window.__nfServerBankroll)>=price;
+  return true; /* guest / bankroll not known yet: server decides, rollback on refuse */
+}
+window.__nfWalletUpdate=function(msg){
+  try{
+    if(!msg)return;
+    if(msg.creator)window.__nfCreatorFree=true;
+    if(msg.bankroll!==undefined&&msg.bankroll!==null&&isFinite(Number(msg.bankroll))){
+      window.__nfServerBankroll=Math.max(0,Math.floor(Number(msg.bankroll)));
+      bank=nfCreatorFree()?Math.max(bank,8000000,window.__nfServerBankroll):window.__nfServerBankroll;
+    }else if(nfCreatorFree()){
+      bank=Math.max(bank,8000000);
+    }
+    walletSave();
+    try{nfGiftRefreshBalances()}catch(e){}
+    try{paintAccountState()}catch(e){}
+    try{paintHeroBalance()}catch(e){}
+  }catch(e){}
+};
+window.__nfWalletRefused=function(msg){
+  try{
+    msg=msg||{};
+    if(msg.bankroll!==undefined)window.__nfWalletUpdate({bankroll:msg.bankroll});
+    var item=String(msg.item||'');
+    /* rollback the most recent matching sender animation */
+    for(var i=window.__nfPendingGives.length-1;i>=0;i--){
+      var pg=window.__nfPendingGives[i];
+      if(pg.item===item){
+        window.__nfPendingGives.splice(i,1);
+        if(pg.kind==='gift'){
+          var worn=(typeof nfWornGifts!=='undefined')?nfWornGifts[pg.to]:null;
+          if(worn&&pg.pieces){pg.pieces.forEach(function(pc){delete worn[pc]});try{nfApplyWorn(pg.to,false)}catch(e){}}
+        }else{
+          var seat=seats[pg.to];
+          if(seat){var badges=seat.querySelectorAll('[data-nf-item="'+item+'"]');
+            if(badges.length)badges[badges.length-1].remove();}
+        }
+        break;
+      }
+    }
+    nfToast('Not enough gold coins — that was not sent. No coins spent.');
+    try{logEvent('wallet-refused',{item:item,price:msg.price||null,bankroll:msg.bankroll||null})}catch(e){}
+  }catch(e){}
+};
+function nfBuyDrink(drink,wholeTable){var targets=[];if(wholeTable){for(var i=0;i<seats.length;i++){if(i!==localSeatAbsolute&&!emptyBotSeat[i]&&!seats[i].classList.contains('empty-seat'))targets.push(i)}if(!targets.length){nfToast('Nobody else is seated to buy a round for.');return}}else targets=[pcTarget];var total=drink.price*targets.length;if(!nfWalletPrecheck(total)){nfToast('Not enough gold coins — that is GC '+total.toLocaleString()+'. Nothing sent.');return}targets.forEach(function(t){window.__nfPendingGives.push({kind:'drink',item:drink.id,to:t,at:Date.now()});nfGiveItem(t,[drink.id,drink.label,drink.glyph],'nf-drink-stay');if(mpMode&&typeof window.__nfRelayThrow==='function')window.__nfRelayThrow(t,drink.id)});nfToast(nfCreatorFree()?(wholeTable?('You bought the table a round of '+drink.label+' — Creator, free.'):('You bought '+(names[targets[0]]||'them')+' a '+drink.label+' — Creator, free.')):(wholeTable?('You bought the table a round of '+drink.label+' — GC '+total.toLocaleString()+'.'):('You bought '+(names[targets[0]]||'them')+' a '+drink.label+' — GC '+total.toLocaleString()+'.')));try{logEvent('drink-bought',{item:drink.id,wholeTable:!!wholeTable,targets:targets.length,total:nfCreatorFree()?0:total,serverCharged:true})}catch(e){}}
   function throwPickerItems(){var items=THROWABLES.filter(function(t){return['champagne','bottle','drinkthrow'].indexOf(t[0])<0}).map(function(t){return{id:t[0],label:t[1],glyph:itemGlyphHTML(t[0],t[2]),raw:t}});items.push({header:'BUY A DRINK — GOLD COINS'});NF_DRINKS.forEach(function(d){items.push({id:'buy-'+d.id,label:'Buy '+d.label,glyph:d.glyph,sub:'GC '+d.price+' — goes to them, not thrown',drink:d})});items.push({header:'BUY THE TABLE A ROUND — GOLD COINS'});NF_DRINKS.forEach(function(d){items.push({id:'round-'+d.id,label:'Round of '+d.label,glyph:d.glyph,sub:'GC '+d.price+' each — whole table',drink:d,wholeTable:true})});items.push({header:'PREMIUM — WEAPONS FREE, AMMO CASH'});GUN_ITEMS.forEach(function(g){items.push({id:g[0],label:g[1],glyph:itemGlyphHTML(g[0],''),sub:ammoSub(g),raw:[g[0],g[1],'',g[2]],ammo:g[2]})});items.push({id:'flame',label:'Flamethrower',glyph:itemGlyphHTML('flame',''),sub:flameSub(),raw:['flame','Flamethrower','','fl'],unlock:'flame'});items.push({header:'GIFS — TAP ONE TO THROW IT'});NF_GIF_LIST.forEach(function(g){items.push({id:g[0],label:g[1],glyph:'<img class="gif-thumb" src="'+window.NF_GIF_SET[g[0]]+'" alt="">',raw:[g[0],g[1],'','gf'],gif:g[0]})});return items}
   var COUNTRY_CODES=['AD','AE','AF','AG','AI','AL','AM','AO','AQ','AR','AS','AT','AU','AW','AX','AZ','BA','BB','BD','BE','BF','BG','BH','BI','BJ','BL','BM','BN','BO','BQ','BR','BS','BT','BV','BW','BY','BZ','CA','CC','CD','CF','CG','CH','CI','CK','CL','CM','CN','CO','CR','CU','CV','CW','CX','CY','CZ','DE','DJ','DK','DM','DO','DZ','EC','EE','EG','EH','ER','ES','ET','FI','FJ','FK','FM','FO','FR','GA','GB','GD','GE','GF','GG','GH','GI','GL','GM','GN','GP','GQ','GR','GS','GT','GU','GW','GY','HK','HM','HN','HR','HT','HU','ID','IE','IL','IM','IN','IO','IQ','IR','IS','IT','JE','JM','JO','JP','KE','KG','KH','KI','KM','KN','KP','KR','KW','KY','KZ','LA','LB','LC','LI','LK','LR','LS','LT','LU','LV','LY','MA','MC','MD','ME','MF','MG','MH','MK','ML','MM','MN','MO','MP','MQ','MR','MS','MT','MU','MV','MW','MX','MY','MZ','NA','NC','NE','NF','NG','NI','NL','NO','NP','NR','NU','NZ','OM','PA','PE','PF','PG','PH','PK','PL','PM','PN','PR','PS','PT','PW','PY','QA','RE','RO','RS','RU','RW','SA','SB','SC','SD','SE','SG','SH','SI','SJ','SK','SL','SM','SN','SO','SR','SS','ST','SV','SX','SY','SZ','TC','TD','TF','TG','TH','TJ','TK','TL','TM','TN','TO','TR','TT','TV','TW','TZ','UA','UG','UM','US','UY','UZ','VA','VC','VE','VG','VI','VN','VU','WF','WS','YE','YT','ZA','ZM','ZW'];
   function flagGlyph(code){return code.replace(/./g,function(ch){return String.fromCodePoint(127397+ch.charCodeAt(0))})}
@@ -2291,9 +2429,10 @@ function grantCheck(){try{if(!localStorage.getItem('nikkiflixs_grants_v1')){pops
 grantCheck();
   function paintPopBtn(){var el=document.getElementById('popCount');if(el)el.textContent=creatorOn()?'∞':popsTotal()}
   function seatFlagBadge(index){var wrap=seats[index].querySelector('.portrait-wrap');if(!wrap)return null;var b=wrap.querySelector('.seat-flag');if(!b){b=document.createElement('span');b.className='seat-flag';wrap.appendChild(b)}return b}
-  function setSeatFlag(index,glyph){seatFlags[index]=glyph||null;var b=seatFlagBadge(index);if(b){b.textContent=glyph||'';b.style.display=glyph?'block':'none'}if(index===0){var fb=document.getElementById('flagBtn');if(fb)fb.textContent=glyph?glyph+' FLAG':'🏳 FLAG'}}
+  function setSeatFlag(index,glyph){seatFlags[index]=glyph||null;var b=seatFlagBadge(index);if(b){b.textContent=glyph||'';b.style.display=glyph?'block':'none'}if(index===localSeatAbsolute){try{if(glyph)localStorage.setItem('nikkiflixs_flag_glyph',glyph)}catch(e){}var fb=document.getElementById('flagBtn');if(fb)fb.textContent=glyph?glyph+' FLAG':'🏳 FLAG'}}
   function randomFlag(){return COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)].glyph}
   seats.forEach(function(seat,index){if(index!==0&&Math.random()<.75)setSeatFlag(index,randomFlag())});
+  try{setSeatFlag(localSeatAbsolute,localStorage.getItem('nikkiflixs_flag_glyph')||'🇺🇸')}catch(e){}
   var origSeatNewBot=seatNewBot;seatNewBot=function(index){origSeatNewBot(index);if(Math.random()<.75)setSeatFlag(index,randomFlag());else setSeatFlag(index,null)};
   
   var armedItem=null
@@ -2336,7 +2475,7 @@ function nfVibrate(ms){try{if(navigator.vibrate){navigator.vibrate(ms);try{(wind
  
 
   function clearGiftStay(index){try{var seat=seats[index];if(!seat)return;['nf-love-stay','nf-cigar-stay','nf-drink-stay'].forEach(function(cls){seat.querySelectorAll('.'+cls).forEach(function(el){el.remove()})})}catch(e){}} 
-  function nfGiveItem(toIndex,item,cls){try{clearGiftStay(toIndex);var seat=seats[toIndex];if(!seat)return;var s=document.createElement('span');s.className=cls;s.textContent=item[2];(seat.querySelector('.portrait-wrap')||seat.querySelector('.pod')).appendChild(s);setTimeout(function(){if(s.parentNode){s.style.transition='opacity .6s';s.style.opacity='0';setTimeout(function(){if(s.parentNode)s.remove()},650)}},20000);if(s.animate)s.animate([{transform:'scale(.4)',opacity:'0'},{transform:'scale(1.18)',opacity:'1',offset:.6},{transform:'scale(1)',opacity:'1'}],{duration:320,easing:'ease-out'})}catch(e){}} 
+  function nfGiveItem(toIndex,item,cls){try{clearGiftStay(toIndex);var seat=seats[toIndex];if(!seat)return;var s=document.createElement('span');s.className=cls;s.setAttribute('data-nf-item',item[0]);s.textContent=item[2];(seat.querySelector('.portrait-wrap')||seat.querySelector('.pod')).appendChild(s);setTimeout(function(){if(s.parentNode){s.style.transition='opacity .6s';s.style.opacity='0';setTimeout(function(){if(s.parentNode)s.remove()},650)}},20000);if(s.animate)s.animate([{transform:'scale(.4)',opacity:'0'},{transform:'scale(1.18)',opacity:'1',offset:.6},{transform:'scale(1)',opacity:'1'}],{duration:320,easing:'ease-out'})}catch(e){}} 
 function nfSplatBurst(toIndex,item){ 
   var wrap=seats[toIndex].querySelector('.portrait-wrap');if(!wrap)return;
   wrap.classList.remove('splat-shake');void wrap.offsetWidth;wrap.classList.add('splat-shake');
@@ -2475,7 +2614,7 @@ function nfTpDrape(fromIndex,toIndex){flyItem(['tp','Toilet Paper','🧻'],fromI
 function nfBottleShatter(fromIndex,toIndex){flyItem(['bottle','Bottle','🍾'],fromIndex,toIndex,function(){var b=seatCenter(toIndex);for(var i=0;i<12;i++){var s=document.createElement('div');s.className='nf-glass-shard';s.style.left=b.x+'px';s.style.top=b.y+'px';document.body.appendChild(s);(function(el,ang,dist){if(el.animate)el.animate([{transform:'translate(0,0) rotate(0deg)',opacity:'1'},{transform:'translate('+(Math.cos(ang)*dist).toFixed(1)+'px,'+(Math.sin(ang)*dist).toFixed(1)+'px) rotate(260deg)',opacity:'0'}],{duration:700+Math.random()*250,easing:'ease-out'});setTimeout(function(){el.remove()},1050)})(s,(i/12)*Math.PI*2+Math.random()*.5,40+Math.random()*60)}})}
 
 function nfEmotion(index,emo){try{if(NF_EMO_MAP[emo]){setPortraitEmotion(index,emo);return}var seat=seats[index];if(!seat)return;for(var _i=0;_i<NF_EMO_CLASSES.length;_i++)seat.classList.remove(NF_EMO_CLASSES[_i]);}catch(e){}} /* FIX4: all emotions route through setPortraitEmotion now — every avatar moves (Tony: video, others: wrap motion + tint). Supersedes the 2026-11-17 'portraits stay still' order per the 2026-11-28 owner order. */
-function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===localSeatAbsolute){throwArm=null;giftArm=null;armedItem=null;document.body.classList.remove('targeting');if(mpMode&&toIndex!==localSeatAbsolute&&!opts.noRelay&&typeof window.__nfRelayThrow==='function')window.__nfRelayThrow(toIndex,item[0])}if(fromIndex===localSeatAbsolute&&toIndex!==localSeatAbsolute&&GIFT_IDS.indexOf(item[0])<0)scheduleRetaliation(toIndex); var aid=item[3];if(aid==='fl'){flameThrow(fromIndex,toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}consumeAmmo(fromIndex,aid);if(aid==='mg'||aid==='pt'){fireGuns(toIndex,aid);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='ar'||aid==='bo'){flyItem([item[0],item[1],aid==='ar'?'🏹':'🎯'],fromIndex,toIndex,function(){var w=seats[toIndex].querySelector('.portrait-wrap');if(w){w.classList.remove('splat-shake');void w.offsetWidth;w.classList.add('splat-shake')}});logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='sg'){shotgunBlast(toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(GIFT_IDS.indexOf(item[0])>-1){var _gcls=item[0]==='cigar'?'nf-cigar-stay':(item[0]==='soda'||item[0]==='drinkthrow'?'nf-drink-stay':'nf-love-stay');nfGiveItem(toIndex,item,_gcls);logEvent('gift-given',{from:fromIndex,to:toIndex,item:item[0]});return} 
+function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===localSeatAbsolute){throwArm=null;giftArm=null;armedItem=null;document.body.classList.remove('targeting');if(mpMode&&toIndex!==localSeatAbsolute&&!opts.noRelay&&typeof window.__nfRelayThrow==='function')window.__nfRelayThrow(toIndex,item[0])}var aid=item[3];if(aid==='fl'){flameThrow(fromIndex,toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}consumeAmmo(fromIndex,aid);if(aid==='mg'||aid==='pt'){fireGuns(toIndex,aid);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='ar'||aid==='bo'){flyItem([item[0],item[1],aid==='ar'?'🏹':'🎯'],fromIndex,toIndex,function(){var w=seats[toIndex].querySelector('.portrait-wrap');if(w){w.classList.remove('splat-shake');void w.offsetWidth;w.classList.add('splat-shake')}});logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(aid==='sg'){shotgunBlast(toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]});return}if(GIFT_IDS.indexOf(item[0])>-1){var _gcls=item[0]==='cigar'?'nf-cigar-stay':(['soda','drinkthrow','milk','whiskey','mixed','beer','cigarettes'].indexOf(item[0])>-1?'nf-drink-stay':'nf-love-stay');nfGiveItem(toIndex,item,_gcls);logEvent('gift-given',{from:fromIndex,to:toIndex,item:item[0]});return} 
     (function(){if(item[0].indexOf('gif-')===0){nfGifThrow(fromIndex,toIndex,item);return}if(item[0]==='glove'){nfGlovePunch(fromIndex,toIndex);return}if(item[0]==='fish'){nfFishHit(fromIndex,toIndex);return}if(item[0]==='book'){nfBookCrack(fromIndex,toIndex);return}if(item[0]==='sock'){nfSockFlop(fromIndex,toIndex);return}if(item[0]==='tp'){nfTpDrape(fromIndex,toIndex);return}if(item[0]==='paint'){nfSprayPaint(fromIndex,toIndex);return}if(item[0]==='balloon'){nfWaterBurst(fromIndex,toIndex);return}if(item[0]==='spray'){nfSprayCan(fromIndex,toIndex);return}if(item[0]==='champagne'||item[0]==='bottle'){nfBottleShatter(fromIndex,toIndex);return}flyItem(item,fromIndex,toIndex,function(){if(aid==='gr'||item[0]==='dynamite')grenadeBlast(toIndex);else if(SPLAT_ITEMS[item[0]]){nfSplatBurst(toIndex,item)} /* WATER BURST 2026-11-05: droplets + arcs only — no blob/disc mark, clears fully */else bounceOff(item,toIndex);logEvent('gift-thrown',{from:fromIndex,to:toIndex,item:item[0]})});})();} 
   /* THROW BY ID (Dec23): the wire carries the item ID only; every
      client resolves it here and runs the same doThrow dispatch, so
@@ -2535,13 +2674,13 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
     var wrap=seats[toIndex].querySelector('.portrait-wrap'),img=wrap.querySelector('.portrait');
     explodePortrait(toIndex);
     var sayText=(typeof saying==='string'&&saying.trim())?saying.trim().slice(0,140):(flavor==='taunt'?'TAUNT POP!':'MAD POP!');showPopSay(toIndex,sayText);if(fromIndex===localSeatAbsolute){var _pi=document.getElementById('pcPopSay');if(_pi)_pi.value='';} 
-    logEvent('player-popped',{from:fromIndex,to:toIndex,flavor:flavor,saying:sayText});if(fromIndex===localSeatAbsolute&&toIndex!==localSeatAbsolute)scheduleRetaliation(toIndex)}
-  function openStoreChooser(){openGift('🛒 Nikkiflixs Stores','Gold coins and POPS live in the Coin Store — gifts, flags and dice sets live in the Gift Shop.',[{id:'coins',label:'Coin Store',glyph:'🪙',sub:'Gold coin packs + POPS — 6 for $1'},{id:'gifts',label:'Gift Shop',glyph:'🎁',sub:'Gifts, country flags, dice sets & more'}],function(it){window.nfPreviewOnly()})}
+    logEvent('player-popped',{from:fromIndex,to:toIndex,flavor:flavor,saying:sayText});}
+  function openStoreChooser(){openGiftShop()}
   
   
   
 
-  function openFlagPicker(){openGift('Pick Your Flag','GC 5 for this table sitting. Your flag rides by your seat — and leaves when you do.',COUNTRIES.map(function(c){return{id:c.code,label:c.name,glyph:c.glyph,raw:c}}),function(it){var charged=!seatFlags[0]&&!creatorOn();if(charged){if(bank<5){return}bank-=5;walletSave();paintAccountState()}setSeatFlag(0,it.raw.glyph);logEvent('flag-picked',{country:it.raw.name,charged:charged})})}
+  function openFlagPicker(){openGift('Pick Your Flag','GC 5 for this table sitting. Your flag rides by your seat — and leaves when you do.',COUNTRIES.map(function(c){return{id:c.code,label:c.name,glyph:c.glyph,raw:c}}),function(it){var charged=!seatFlags[localSeatAbsolute]&&!creatorOn();if(charged){if(bank<5){return}bank-=5;walletSave();paintAccountState()}setSeatFlag(localSeatAbsolute,it.raw.glyph);logEvent('flag-picked',{country:it.raw.name,charged:charged})})}
   /* wsfix28: FLAG button above the emojis opens the country picker at every
      stage (fixed, z 60, never disabled); leaving the table takes the flag
      off his seat so the next sitting picks fresh. */
@@ -2579,7 +2718,7 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
   playerModal.querySelector('#pcEmoBtn').addEventListener('click',function(){playerModal.classList.remove('open');openEmotionPicker()});
   
 
-  playerModal.querySelector('#pcBuyCoins').addEventListener('click',function(){window.nfPreviewOnly()});
+  playerModal.querySelector('#pcBuyCoins').style.display='none';
 
   /* ===== GIFT SHOP — Jerry's order: GIFT SHOP beside BUY COINS in his own
      card; elegant diamond gifts bought and sent to another player, then worn
@@ -2756,14 +2895,12 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
     var bb=document.getElementById('bankBalance');if(bb)bb.textContent=bank.toLocaleString();
     var sb=document.getElementById('nfGsBalance');if(sb)sb.innerHTML='YOUR BALANCE&nbsp; <b>'+money(bank)+'</b>';
   }
-  /* wsfix28 preview: gift purchase is LOCAL-SESSION ONLY — it deducts the
-     local wallet and the gift is worn for this session on this screen only.
-     Gift ownership is never written to localStorage. */
+  /* Gift purchase is charged by the SERVER on the gift emit (creator
+     free); the phone only pre-checks and rolls back on refusal. */
   function nfGiftPurchase(payload){
     return Promise.resolve().then(function(){
-      if(bank<payload.price)return {ok:false,reason:'insufficient'};
-      bank-=payload.price;walletSave();nfGiftRefreshBalances();
-      return {ok:true,localSessionOnly:true,balance:bank};
+      if(!nfWalletPrecheck(payload.price))return {ok:false,reason:'insufficient'};
+      return {ok:true,serverCharged:true,balance:window.__nfServerBankroll};
     });
   }
   function nfGiftFly(id,fromIndex,toIndex,done){
@@ -2791,13 +2928,14 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
         try{logEvent('gift-send-failed',{item:gift.id,to:toIndex,reason:(res&&res.reason)||'unknown'})}catch(e){}
         return;
       }
+      window.__nfPendingGives.push({kind:'gift',item:gift.id,to:toIndex,pieces:gift.pieces.slice(),at:Date.now()});
       if(mpMode&&typeof window.__nfSendGift==='function')window.__nfSendGift(toIndex,gift.id);
       nfGiftFly(gift.id,localSeatAbsolute,toIndex,function(){
         var worn=nfWornGifts[toIndex]||(nfWornGifts[toIndex]={});
         gift.pieces.forEach(function(p){worn[p]=1});
         nfApplyWorn(toIndex,true);
         nfToast(payload.recipientName+' is now wearing '+nfGiftThe(gift)+gift.name+'.');
-        try{logEvent('gift-sent',{item:gift.id,to:toIndex,price:price,balance:bank,localSessionOnly:!!res.localSessionOnly})}catch(e){}
+        try{logEvent('gift-sent',{item:gift.id,to:toIndex,price:nfCreatorFree()?0:price,balance:window.__nfServerBankroll,serverCharged:true})}catch(e){}
       });
     }).catch(function(){
       nfToast('The gift could not be sent. No coins were spent.');
@@ -2866,7 +3004,7 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
       try{logEvent('gift-armed',{item:g.id,price:NF_GIFT_PRICES[g.id]})}catch(e){}
     });
     var coins=document.getElementById('nfGsBuyCoins');
-    if(coins)coins.addEventListener('click',function(){window.nfPreviewOnly()});
+    if(coins)coins.style.display='none';
     try{logEvent('gift-selected',{item:id,price:price,afford:afford})}catch(e){}
   }
   function openGiftShop(){
@@ -2880,7 +3018,7 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
   }
   nfGsModal.addEventListener('click',function(e){if(e.target===nfGsModal)nfGsModal.classList.remove('open')});
   document.getElementById('nfGsClose').addEventListener('click',function(){nfGsModal.classList.remove('open')});
-  playerModal.querySelector('#pcGiftShop').addEventListener('click',function(){playerModal.classList.remove('open');window.nfPreviewOnly()});
+  playerModal.querySelector('#pcGiftShop').addEventListener('click',function(){playerModal.classList.remove('open');openGiftShop()});
   window.__pokerTest.getGiftArm=function(){return giftArm?giftArm.id:null};
   window.__pokerTest.getWornGifts=function(){var o={};for(var k in nfWornGifts)o[k]=Object.keys(nfWornGifts[k]).filter(function(p){return nfWornGifts[k][p]});return o};
   window.__pokerTest.getGiftPrices=function(){var o={};for(var k in NF_GIFT_PRICES)o[k]=NF_GIFT_PRICES[k];return o};
@@ -2890,6 +3028,8 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
 
   (function(){var tb=playerModal.querySelector('#pcPopTalk');if(!tb)return;var SR0=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR0){tb.disabled=true;tb.style.opacity='.45';tb.style.cursor='default';tb.textContent='TALK N/A';var nt=document.getElementById('pcPopTalkNote');if(nt)nt.style.display='';return}tb.addEventListener('click',pcPopTalkToggle)})(); /* V2.1: TAP TO TALK mic — no speech API, button disabled + note, typing still works */
   seats.forEach(function(seat,index){seat.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('.pocket'))return; /* hero cards are gesture-only, never a modal tap */
+    if(window.__nfGestureEndAt&&Date.now()-window.__nfGestureEndAt<700)return; /* drag just ended over the pod */
     if(e.target.closest&&e.target.closest('.ws20-strip button'))return; /* MUCK/SHOW button always wins its tap */
     /* wsfix28: an armed throwable/pop/gift fires on a tap anywhere on
        the target seat — the status strip under the nameplate used to
@@ -2906,15 +3046,14 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
   },true)});
   paintPopBtn();
   
-  function scheduleRetaliation(botIndex){setTimeout(function(){if(tableRoom.classList.contains('is-hidden')||!handRunning)return;if(sittingOut[botIndex]||emptyBotSeat[botIndex])return;botRetaliate(botIndex)},1300+Math.random()*900)}
-  function botRetaliate(botIndex){var roll=Math.random();if(roll<.25)doPop(botIndex,localSeatAbsolute,Math.random()<.5?'taunt':'mad',true) ;else if(roll<.45){var _emos=['laugh','love','wow','cool','party'];nfPlayEmotion(botIndex,_emos[Math.floor(Math.random()*_emos.length)],2600)}else if(roll<.65)doThrow(botIndex,localSeatAbsolute,['grenade','Grenade','','gr']);else if(roll<.75)doThrow(botIndex,localSeatAbsolute,['mgun','Machine Gun','','mg']);else if(roll<.88)doThrow(botIndex,localSeatAbsolute,['pistol','Six-Shooter','','pt']);else doThrow(botIndex,localSeatAbsolute,['sgun','Shotgun','','sg'])} 
+  /* Local retaliation stripped whole Dec23: the server drives bot thanks/retaliation now; a local copy doubled assaults and retaliated against gifts/drinks on Jerry's phone. */
   /* Bot social tells (Jerry 2026-12-13): bots occasionally do a human
      thing — emoji/emotion or a gift ONLY, no talking/text bubbles
      (nobody else has them; that clocks bots) — once or
      twice per bot per session at natural random moments, never every
      hand, so players don't clock them as bots. Reuses existing
-     nfPlayEmotion / doThrow gift path; fair play unchanged; bots
-     already fire back when thrown at (scheduleRetaliation);
+     nfPlayEmotion / doThrow gift path; fair play unchanged; server
+     drives bot thanks/retaliation;
      throwables never reveal hole cards. */
   var nfBotSocialCount={};
   function nfBotSocial(){
@@ -3016,9 +3155,9 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
       var mine=[];try{mine=JSON.parse(localStorage.getItem('nikkiflixs_my_codes')||'[]')}catch(e){}mine.push({code:code,what:what,when:Date.now()});try{localStorage.setItem('nikkiflixs_my_codes',JSON.stringify(mine.slice(-40)))}catch(e){}
       var out=document.getElementById('genOut');if(out)out.innerHTML='<p style="color:#cbbf9f;font-size:13px;margin:0 0 6px">Code for <strong>'+what+'</strong> — send them this:</p><div class="code-big">'+code+'</div>';
     })});
-    var st=document.getElementById('admStore');if(st)st.addEventListener('click',function(){window.nfPreviewOnly()});
-    var gm=document.getElementById('admGames');if(gm)gm.addEventListener('click',function(){window.nfPreviewOnly()});
-    var gf=document.getElementById('admGift');if(gf)gf.addEventListener('click',function(){window.nfPreviewOnly()});
+    var st=document.getElementById('admStore');if(st)st.style.display='none';
+    var gm=document.getElementById('admGames');if(gm)gm.addEventListener('click',function(){location.href='room.html'});
+    var gf=document.getElementById('admGift');if(gf)gf.addEventListener('click',function(){openGiftShop()});
   }
   function openAdmin(){paintAdmin();adminModal.classList.add('open')}
   var redeemModal=document.createElement('div');redeemModal.className='gift-modal';redeemModal.id='redeemModal';
@@ -3044,7 +3183,7 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
       b.innerHTML='<p style="margin:4px 0 10px;color:#e8ddc4;font-size:14px;line-height:1.45">Signed in as <strong>'+a.username+'</strong>'+(a.role==='creator'?' — 👑 <strong>Creator account.</strong> This phone treats you as the Creator everywhere: free store, free dice, unlimited pops.':'')+'</p>'
         +(msg?'<div style="min-height:20px;color:#ffd968;font-size:14px;margin-bottom:8px">'+msg+'</div>':'')
         +'<button class="gp-btn" id="acctLogout" type="button">LOG OUT</button>';
-      document.getElementById('acctLogout').addEventListener('click',function(){window.nfPreviewOnly()});
+      document.getElementById('acctLogout').addEventListener('click',function(){try{localStorage.removeItem('nikkiflixs_session');localStorage.removeItem('nikkiflixs_account')}catch(e){}location.reload()});
       return;
     }
     b.innerHTML='<p style="margin:4px 0 10px;color:#e8ddc4;font-size:14px;line-height:1.45">One account for everything — your coins, pops, dice and gifts follow <strong>you</strong>, not the phone. New here? Pick a username and a password (6+ characters) and tap SIGN UP.</p>'
@@ -3053,7 +3192,7 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
       +'<div style="display:flex;gap:8px"><button class="gp-btn" id="acctSignup" type="button" style="flex:1">SIGN UP</button><button class="gp-btn" id="acctLogin" type="button" style="flex:1">LOG IN</button></div>'
       +'<div id="acctMsg" style="min-height:20px;color:#ffd968;font-size:14px;margin-top:8px">'+(msg||'')+'</div>'
       +(creatorPinSet()?'':'<p style="margin:8px 0 0;text-align:center"><a href="#" id="acctCreatorSetup" style="color:#e2af4f;font-size:13px">\uD83D\uDC51 Creator setup \u2014 set your admin PIN</a></p>')
-      +'<p style="color:#a4916a;font-size:12px;margin:6px 0 0">Preview table: sign-up and log-in happen on the live site. Your coins on this phone are not affected.</p>';
+      +'<p style="color:#a4916a;font-size:12px;margin:6px 0 0">Sign-up and log-in happen on the main Nikkiflixs site.</p>';
     document.getElementById('acctUser').addEventListener('input',function(e){acctTyped.u=e.target.value});
     document.getElementById('acctPass').addEventListener('input',function(e){acctTyped.p=e.target.value});
     document.getElementById('acctSignup').addEventListener('click',function(){acctAuth('signup')});
@@ -3067,7 +3206,7 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
 
 
 
-  setInterval(function(){walletSave();var tb=document.getElementById('tableBalance');if(tb)tb.textContent=money(bank);if(accountBalanceNode)accountBalanceNode.textContent=money(bank);paintHeroBalance()},1000);
+  setInterval(function(){var tb=document.getElementById('tableBalance');if(tb)tb.textContent=money(bank);if(accountBalanceNode)accountBalanceNode.textContent=money(bank);paintHeroBalance()},1000);
   paintAccountState();
 document.querySelectorAll('#tableGrid .table-choice').forEach(function(card){
   var btn=card.querySelector('.join-table');if(!btn||card.querySelector('.table-thumb'))return;

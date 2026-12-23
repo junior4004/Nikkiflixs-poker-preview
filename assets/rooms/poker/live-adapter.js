@@ -487,15 +487,18 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
                      hole: Array.isArray(sd.hole) ? sd.hole.slice() : [], handName: String(sd.handName || '') };
           })
         } : mapLastResult(room.lastResult, room.seats);
-        if (lr && localSeat < 0) lr.showdown.forEach(function (sd) { sd.hole = []; });
         return lr;
       })(),
+      revealOrder: (room.reveal && Array.isArray(room.reveal.order)) ? room.reveal.order.slice()
+        : (room.lastResult && Array.isArray(room.lastResult.revealOrder)) ? room.lastResult.revealOrder.slice()
+        : (room.lastResult && Array.isArray(room.lastResult.order)) ? room.lastResult.order.slice()
+        : (room.aggressor !== undefined && room.aggressor !== null) ? [room.aggressor] : null,
       reveal: room.reveal ? { order: room.reveal.order, idx: room.reveal.idx,
         currentSeat: room.reveal.currentSeat, deadline: room.reveal.deadline,
         muckedSeats: room.reveal.muckedSeats || [],
         shown: (room.reveal.shown || []).map(function (sd) {
           return { seat: sd.seat, name: sd.seat === PROMISE_SEAT ? PROMISE_NAME : String(sd.name || ''),
-                   hole: localSeat < 0 ? [] : (Array.isArray(sd.hole) ? sd.hole.slice() : []),
+                   hole: Array.isArray(sd.hole) ? sd.hole.slice() : [],
                    handName: String(sd.handName || '') };
         }) } : null
     };
@@ -642,6 +645,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     ? seatParam : null; // invite link may preselect a chair (never Promise's 5)
 
   var inviteIntent = isInviteIntent(window.location.search);
+  var reserveIntent = queryParam('reserve') === '1';
   var socket = null;
   var subscriber = null;
   var revision = 0;
@@ -659,7 +663,10 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   // Server money (ADMIN reload / add-coins / codes) stays server-gated by account token.
   function applyCreatorFree(isCreator){
     try{
+      global.__nfCreatorFree = !!isCreator;
       if(isCreator){
+        if (typeof global.__nfWalletUpdate === 'function')
+          global.__nfWalletUpdate({ bankroll: 8000000, creator: true });
         lsSet('nikkiflixs_creator','1'); lsDel('nikkiflixs_creator_off');
         lsSet('nikkiflixs_unlock_flame','1');
         var a={mg:10,pt:10,sg:10,gr:10,ar:10,bo:10,ptShots:6};
@@ -929,54 +936,125 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     el.addEventListener('dragstart', function (e) { e.preventDefault(); });
   };
 
+  /* Gesture CSS (Dec23 stream B): drag follows finger, pull-down
+     turn/spin reveal, flick-up muck flight. Injected once here so
+     every colour table sharing this JS gets it. */
+  pure.installCss = function () {
+    if (document.getElementById('nfGestureCss')) return;
+    var st = document.createElement('style'); st.id = 'nfGestureCss';
+    st.textContent =
+      '.pocket.nf-gesture-drag{z-index:60!important;cursor:grabbing}' +
+      '.pocket.nf-gesture-armed .hole{box-shadow:0 0 0 3px #ffd968,0 10px 22px #000d!important}' +
+      '.pocket.nf-gesture-show .hole{animation:nfGestureSpin .95s cubic-bezier(.2,.7,.3,1) both}' +
+      '@keyframes nfGestureSpin{0%{transform:translateY(0) rotate(0deg) rotateY(0deg) scale(1)}' +
+      '45%{transform:translateY(-26px) rotate(-8deg) rotateY(200deg) scale(1.22)}' +
+      '75%{transform:translateY(-10px) rotate(4deg) rotateY(330deg) scale(1.12)}' +
+      '100%{transform:translateY(0) rotate(0deg) rotateY(360deg) scale(1)}}' +
+      '.pocket.nf-gesture-muck{transition:translate .38s ease-in,opacity .38s ease-in!important}';
+    (document.head || document.documentElement).appendChild(st);
+  };
+
   pure.attach = function (el, opts) {
     if (!el || el.__nfGesture) return;
     el.__nfGesture = true;
     pure.noSelect(el);
+    pure.installCss();
     var start = null, done = false;
 
+    /* The pocket NEVER opens the player-card modal: swallow its click
+       whole (a drag ending over the portrait used to bubble a click
+       into the seat handler, the modal covered the cards, and every
+       later gesture hit the modal instead of the cards — Jerry
+       Dec23 "cards sit there / swipe does nothing"). */
+    el.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+    }, true);
+
     el.addEventListener('pointerdown', function (e) {
-      var can0 = opts.canAct();
-      if (!can0.show && !can0.muck) return;
-      e.preventDefault();
-      start = { x: e.clientX, y: e.clientY,
-                startT: performance.now(), dy: 0 };
+      /* Cards ALWAYS move with the finger when touched — the old code
+         returned here whenever canAct() was false, so the cards sat
+         dead. canAct() now only gates the COMMIT on release. */
+      e.preventDefault(); e.stopPropagation();
+      start = { x: e.clientX, y: e.clientY, startT: performance.now(),
+                dy: 0, samples: [{ y: e.clientY, t: performance.now() }] };
       done = false;
+      el.classList.remove('nf-gesture-show', 'nf-gesture-muck');
+      el.classList.add('nf-gesture-drag');
+      el.style.transition = 'none';
+      el.style.opacity = '';
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
     });
     el.addEventListener('pointermove', function (e) {
       if (!start || done) return;
-      e.preventDefault();
+      e.preventDefault(); e.stopPropagation();
       start.dy = e.clientY - start.y;
-      /* Cards follow the finger either way while sliding. */
-      var travel = Math.max(-120, Math.min(start.dy, 120));
-      el.style.translate = '0 ' + travel + 'px'; /* separate from transform: keeps centering */
+      start.samples.push({ y: e.clientY, t: performance.now() });
+      if (start.samples.length > 24) start.samples.shift();
+      /* Cards follow the finger either way, tilting as they travel. */
+      var travel = Math.max(-140, Math.min(start.dy, 140));
+      el.style.translate = '0 ' + travel + 'px';
+      el.style.rotate = Math.max(-9, Math.min(9, travel / 14)) + 'deg';
+      el.style.scale = String(1 + Math.min(0.14, Math.abs(travel) / 900));
       el.classList.toggle('nf-gesture-armed', Math.abs(start.dy) >= SLIDE_PX);
     });
+    function settle() {
+      el.classList.remove('nf-gesture-armed', 'nf-gesture-drag');
+      el.style.transition = 'translate .28s cubic-bezier(.2,.8,.3,1),rotate .28s,scale .28s,opacity .28s';
+      el.style.translate = ''; el.style.rotate = ''; el.style.scale = '';
+      global.__nfGestureEndAt = Date.now();
+    }
     function end(e) {
-      el.style.translate = '';
-      el.classList.remove('nf-gesture-armed');
-      if (start) start.dy = e.clientY - start.y;
-      if (start && !done && Math.abs(start.dy) >= SLIDE_PX) {
-        var can = opts.canAct();
-        var kind = decide({ dy: start.dy,
-                            durationMs: performance.now() - start.startT });
-        if (kind && can[kind]) {
-          done = true;
-          /* Same pocket settles: no clone flies. SHOW paints gold
-             on these nodes via fresh-main; MUCK emits and the next
-             snapshot hides them. */
-          if (kind === 'show') opts.onShow(); else opts.onMuck();
+      if (!start) return;
+      e.preventDefault(); e.stopPropagation();
+      start.dy = e.clientY - start.y;
+      var now = performance.now();
+      /* Recent velocity (last ~140ms): a pause then a quick flick
+         still mucks; a slow slide never does, however far it goes. */
+      /* velocity from the finger's own move samples, not release
+         time (a slow phone frame must not turn a flick into a slide) */
+      var vel = 0, s0 = null, lastS = start.samples[start.samples.length - 1];
+      for (var i = start.samples.length - 1; i >= 0; i--) {
+        if (lastS.t - start.samples[i].t >= 50) { s0 = start.samples[i]; break; }
+      }
+      if (s0 && lastS.t > s0.t) vel = (lastS.y - s0.y) / (lastS.t - s0.t);
+      var moveDur = lastS.t - start.startT;
+      var kind = null;
+      if (start.dy >= SLIDE_PX) kind = 'show';
+      else if (start.dy <= -SLIDE_PX &&
+               (decide({ dy: start.dy, durationMs: moveDur }) === 'muck' || vel <= -0.3))
+        kind = 'muck';
+      var can = opts.canAct();
+      if (kind && can[kind] && !done) {
+        done = true;
+        if (kind === 'show') {
+          /* Pull down = turn/spin reveal on these same nodes. */
+          settle();
+          el.classList.add('nf-gesture-show');
+          setTimeout(function () { el.classList.remove('nf-gesture-show'); }, 1100);
+          opts.onShow();
+        } else {
+          /* Quick flick up = cards fly through and gone. */
+          el.classList.remove('nf-gesture-armed', 'nf-gesture-drag');
+          el.classList.add('nf-gesture-muck');
+          el.style.transition = '';
+          el.style.translate = '0 -190px';
+          el.style.rotate = '-7deg';
+          el.style.opacity = '0';
+          global.__nfGestureEndAt = Date.now();
+          setTimeout(function () { opts.onMuck(); }, 160);
+          setTimeout(function () {
+            el.classList.remove('nf-gesture-muck');
+            el.style.translate = ''; el.style.rotate = '';
+            el.style.scale = ''; el.style.opacity = '';
+          }, 900);
         }
+      } else {
+        settle(); /* slow slide / not allowed now: spring back, nothing sent */
       }
       start = null;
     }
     el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', function () {
-      el.style.translate = '';
-      el.classList.remove('nf-gesture-armed');
-      start = null;
-    });
+    el.addEventListener('pointercancel', function () { settle(); start = null; });
   };
 })(typeof window !== 'undefined' ? window : this);
 
@@ -1006,9 +1084,13 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
          cards light up/unlock; pull down reveals, no pull = mucked. */
       if (me && Array.isArray(me.hole) && me.hole.length >= 2 &&
           lastRoom.state === 'waiting' && lastRoom.lastResult &&
-          intOr(lastRoom.lastResult.hand, 0) === intOr(lastRoom.hand, 0) &&
+          intOr(lastRoom.lastResult.hand, 0) <= intOr(lastRoom.hand, 0) &&
           heroFoldShownHand !== revealHand)
         return { show: true, muck: true };
+      /* Folded hero mid-hand: flick up dismisses his grayed cards. */
+      if (me && me.folded && Array.isArray(me.hole) && me.hole.length >= 2 &&
+          lastRoom.state && lastRoom.state !== 'waiting')
+        return { show: false, muck: true };
       /* In hand, not folded: flick up forfeits/mucks anytime */
       if (me && !me.folded && Array.isArray(me.hole) && me.hole.length >= 2 &&
           lastRoom.state && lastRoom.state !== 'waiting')
@@ -1022,7 +1104,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
           document.querySelector('.seat[data-index="' + joinedSeat + '"] .pocket');
         if (pocket) {
           var unlocked = !!(lastRoom && lastRoom.state === 'waiting' && lastRoom.lastResult &&
-            intOr(lastRoom.lastResult.hand,0) === intOr(lastRoom.hand,0));
+            intOr(lastRoom.lastResult.hand,0) <= intOr(lastRoom.hand,0));
           pocket.classList.toggle('nf-unlocked', unlocked);
         }
         if (pocket) G.attach(pocket, {
@@ -1036,8 +1118,9 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
             if (socket && socket.connected) socket.emit('show');
           },
           onMuck: function () {
-            /* after pot paid, flick up just dismisses his grayed cards */
-            if (lastRoom && lastRoom.state === 'waiting') {
+            /* after pot paid / folded, flick up just dismisses his grayed cards */
+            var _me = heroSeat();
+            if (lastRoom && (lastRoom.state === 'waiting' || (_me && _me.folded))) {
               heroFoldShownHand = revealHand; /* window closed */
               global.__nfLocalMucked = { hand: revealHand, seat: joinedSeat };
               if (typeof global.__nfRepaintHoles === 'function') global.__nfRepaintHoles();
@@ -1088,6 +1171,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       global.__NIKKIFLIXS_LIVE__.table = tableId;
       global.__NIKKIFLIXS_LIVE__.invalidTable = invalidTable;
       global.__NIKKIFLIXS_LIVE__.invite = inviteIntent;
+      global.__NIKKIFLIXS_LIVE__.reserve = reserveIntent;
       global.__NIKKIFLIXS_LIVE__.pendingJoin = joinedSeat < 0 && wantJoin;
       global.__NIKKIFLIXS_LIVE__.awaitingSnapshot = !firstSnapshotPainted;
       /* Locked table seq/music layer reads __NIKKIFLIXS_LIVE__.lastRoom
@@ -1539,6 +1623,13 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         socket.emit('throwable', { toSeat: toSeat, item: String(itemId || '') });
     } catch (e) {}
   };
+  global.__nfLeaveTable = function () {
+    try { if (socket && socket.connected) socket.emit('leave', { v: 1, table: tableId }); } catch (e) {}
+    try { lsDel(tokenKey); } catch (e) {}
+  };
+  global.__nfAddChips = function (amount) {
+    try { if (socket && socket.connected) socket.emit('addChips', { v: 1, amount: amount, accountToken: accountToken() }); } catch (e) {}
+  };
   global.__nfSendGift = function (toSeat, itemId) {
     try {
       if (socket && socket.connected && joinedSeat >= 0)
@@ -1547,6 +1638,9 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   };
   function wireSocket() {
     socket.on('connect', function () {
+      if (reserveIntent && joinedSeat < 0) {
+        try { socket.emit('reserveSeat', { v: 1, table: tableId, accountToken: accountToken() }); } catch (e) {}
+      }
       var reconnect = everConnected;
       everConnected = true;
       if (reconnect) lastSig = null; // force a repaint so the banner clears
@@ -1587,7 +1681,10 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       if (joinedSeat >= 0) return; // seated: a spectate ack changes nothing
       setJoined(-1); updateSitButton();
     });
-    socket.on('joined', function (msg) { if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} applyCreatorFree(msg.role==='creator'); syncAdminButton();}
+    socket.on('wallet', function (msg) {
+      if (msg && typeof global.__nfWalletUpdate === 'function') global.__nfWalletUpdate(msg);
+    });
+    socket.on('joined', function (msg) { if(msg&&msg.bankroll!==undefined&&typeof global.__nfWalletUpdate==='function')global.__nfWalletUpdate({bankroll:msg.bankroll,creator:msg.role==='creator'}); if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} applyCreatorFree(msg.role==='creator'); syncAdminButton();}
       if (!msg) return;
       everJoinedThisLoad = true;
       wantJoin = false;
@@ -1618,12 +1715,27 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       var o=document.getElementById('nfAdminReloadOut');
       if(o&&msg) o.textContent='Reloaded +'+fmtCoins(msg.added||8000000)+' gold coins. Your stack is now '+fmtCoins(msg.stack||0)+'.';
     });
+    socket.on('account', function (msg) {
+      if (msg && msg.bankroll !== undefined && typeof global.__nfWalletUpdate === 'function')
+        global.__nfWalletUpdate({ bankroll: msg.bankroll, creator: msg.role === 'creator' });
+      emitToClient({ type: 'account', account: msg });
+    });
+    socket.on('dailyTopUp', function (msg) {
+      if (msg && msg.bankroll !== undefined && typeof global.__nfWalletUpdate === 'function')
+        global.__nfWalletUpdate({ bankroll: msg.bankroll });
+      emitToClient({ type: 'account', account: msg });
+    });
+    socket.on('leaderboard', function (msg) { emitToClient({ type: 'leaderboard', leaderboard: msg }); });
     socket.on('room', onRoom);
     socket.on('error', function (err) {
       if (!err) return;
       // Stale-action rejections are noise (guarded in sendAction); the rest
       // go to the table so the player sees what happened.
       if (err.code === 'not-your-turn' || err.code === 'no-hand' || err.code === 'not-active') return;
+      if (err.code === 'insufficient-coins') {
+        if (typeof global.__nfWalletRefused === 'function') global.__nfWalletRefused(err);
+        return;
+      }
       var joinFailed = joinedSeat < 0 && (wantJoin || joinInFlight);
       if (joinFailed) { // e.g. table-full: stay on spectate paint
         if (!(err && err.code === 'table-full')) wantJoin = false;
@@ -1689,6 +1801,18 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         return;
       }
       establish();
+    },
+    claimDailyBonus: function (payload) {
+      if (socket && socket.connected) socket.emit('claimDailyTopUp', { v: 1, amount: 10000, accountToken: accountToken() });
+    },
+    requestAccount: function () {
+      if (socket && socket.connected) socket.emit('requestAccount', { v: 1, accountToken: accountToken() });
+    },
+    requestLeaderboard: function (payload) {
+      if (socket && socket.connected) socket.emit('requestLeaderboard', { v: 1, scope: 'poker' });
+    },
+    moveCoinsToTable: function (payload) {
+      if (socket && socket.connected) socket.emit('addChips', { v: 1, amount: payload && payload.amount, accountToken: accountToken() });
     },
     sendAction: function (choice) {
       if (!socket || !socket.connected) return;
