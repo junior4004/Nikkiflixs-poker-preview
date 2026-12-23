@@ -201,6 +201,19 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     '.seat .seat-chips{z-index:4!important}',
     '.seat[data-view-slot="0"]{--kx:69%!important;--ky:87.8%!important}',
     '.seat[data-view-slot="3"] .seat-chips{left:22.5%!important;top:29.5%!important}',
+    /* Jerry Dec23: middle players back ~2% off table, cards back with them */
+    '.seat[data-view-slot="2"]{--x:5%!important}',
+    '.seat[data-view-slot="6"]{--x:96%!important}',
+    '.seat[data-view-slot="2"] .pocket{left:97px!important}',
+    '.seat[data-view-slot="6"] .pocket{left:-49px!important}',
+    /* FLAG top-left out in open, visible */
+    '#flagBtn{top:calc(44px + env(safe-area-inset-top))!important;bottom:auto!important;left:8px!important;z-index:9000!important}',
+    /* old show/muck buttons never paint, no stray show-cards word */
+    '.ws20-show,.ws20-muck{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+    /* hero folded: own cards grayed out, locked during hand; light up after */
+    '.seat[data-view-slot="0"].folded .pocket{display:flex!important;opacity:1!important;visibility:visible!important}',
+    '.seat[data-view-slot="0"].folded .pocket .hole{opacity:.5!important;filter:grayscale(1)!important;visibility:visible!important}',
+    '.seat[data-view-slot="0"].folded .pocket.nf-unlocked .hole{opacity:1!important;filter:none!important}',
     '.seat[data-view-slot="5"] .seat-chips{left:77.5%!important;top:32%!important}',
     /* Dec16 Jerry faults: page must never pan/zoom/shift sideways or sit
        high — body locked to the viewport, stage exactly screen width,
@@ -708,7 +721,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     }
     if(existing) return;
     var b=document.createElement('button'); b.id='nfAdminBtn'; b.type='button'; b.textContent='ADMIN';
-    b.style.cssText='position:fixed;right:8px;bottom:112px;z-index:9000;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
+    b.style.cssText='position:fixed;right:8px;bottom:98px;z-index:9000;width:104px;height:32px;background:#241a12;color:#ffe9a8;border:2px solid #d7a44d;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.08em;cursor:pointer;padding:0;box-shadow:0 4px 14px #000a';
     b.onclick=openAdminPanel;
     document.body.appendChild(b);
     updateSitButton(); // keep SIT IN clear of the ADMIN button
@@ -1047,14 +1060,22 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
          * show or muck. Server rejects muck for first shower. */
         return { show: true, muck: Number(lastRoom.reveal.idx) > 0 };
       }
-      /* Folded hero / uncontested winner: show-only window while
-       * result paints, same window the old SHOW button used. */
       var me = heroSeat();
+      /* Reveal waiting turn: pre-muck anytime (forfeit, never revealed) */
+      if (lastRoom.state === 'reveal' && me && !me.folded &&
+          Array.isArray(me.hole) && me.hole.length >= 2)
+        return { show: false, muck: true };
+      /* Folded hero / uncontested winner: after hand over + pot paid,
+         cards light up/unlock; pull down reveals, no pull = mucked. */
       if (me && Array.isArray(me.hole) && me.hole.length >= 2 &&
           lastRoom.lastResult &&
           intOr(lastRoom.lastResult.hand, 0) === intOr(lastRoom.hand, 0) &&
           heroFoldShownHand !== revealHand)
         return { show: true, muck: false };
+      /* In hand, not folded: flick up forfeits/mucks anytime */
+      if (me && !me.folded && Array.isArray(me.hole) && me.hole.length >= 2 &&
+          lastRoom.state && lastRoom.state !== 'waiting')
+        return { show: false, muck: true };
       return none;
     }
     function cardsHtml(revealed) {
@@ -1072,8 +1093,13 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     setInterval(function () {
       try {
         if (joinedSeat < 0) return;
-        var pocket = document.querySelector(
-          '.seat[data-index="' + joinedSeat + '"] .pocket');
+        var pocket = document.querySelector('.seat[data-view-slot="0"] .pocket') ||
+          document.querySelector('.seat[data-index="' + joinedSeat + '"] .pocket');
+        if (pocket) {
+          var unlocked = !!(lastRoom && lastRoom.lastResult &&
+            intOr(lastRoom.lastResult.hand,0) === intOr(lastRoom.hand,0));
+          pocket.classList.toggle('nf-unlocked', unlocked);
+        }
         if (pocket) G.attach(pocket, {
           canAct: canAct,
           cardsHtml: cardsHtml,
@@ -1086,7 +1112,9 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
             else heroFoldShownHand = revealHand;
           },
           onMuck: function () {
-            if (socket && socket.connected) socket.emit('muck');
+            if (!socket || !socket.connected) return;
+            if (lastRoom && lastRoom.state === 'reveal') socket.emit('muck');
+            else socket.emit('fold');
           }
         });
       } catch (e) {}
@@ -1156,6 +1184,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     if (seat !== joinedSeat) closeAllVoicePeers();
     joinedSeat = seat;
     publishLiveState();
+    try{updateSitButton()}catch(e){}
   }
 
   // SIT IN button rebuilt from scratch Dec 21, 2026 (Jerry no-patching law:
@@ -1188,19 +1217,37 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   setInterval(fitCameraFix,500);
   try{ window.addEventListener('resize',function(){ setTimeout(fitCameraFix,60); }); }catch(e){}
 
-  var joinRetries=0;
   var autoSitKey='';
   function sitButtonEl(){
-    var b=document.getElementById('sitIn');
+    var all=document.querySelectorAll('#sitIn');
+    for(var i=1;i<all.length;i++) all[i].remove();
+    var b=all[0]||null;
     if(b&&b.parentNode!==document.body&&document.body) document.body.appendChild(b);
     return b;
+  }
+  function heroSeatRow(){
+    if(!lastRoom||joinedSeat<0) return null;
+    return (lastRoom.seats||[]).filter(function(x){return x&&x.seat===joinedSeat})[0]||null;
+  }
+  /* Broke is NOT all-in: stack 0 with chips in pot / live hand = all-in,
+     never SIT IN, never rebuy mid-hand. */
+  function heroBroke(){
+    var s=heroSeatRow(); if(!s) return false;
+    if(intOr(s.stack,0)!==0||s.allIn) return false;
+    if(intOr(s.bet,0)>0) return false;
+    if(lastRoom&&(lastRoom.state==='reveal')) return false;
+    if(s.hole&&s.hole.length>=2&&!s.folded&&lastRoom&&lastRoom.state!=='waiting') return false;
+    return true;
+  }
+  function maybeRebuy(){
+    if(heroBroke()&&socket&&socket.connected) socket.emit('rebuy');
   }
   function updateSitButton(){
     try{
       var b=sitButtonEl(); if(!b) return;
-      var show=firstSnapshotPainted&&(joinedSeat<0||heroStack()===0);
+      var show=firstSnapshotPainted&&(joinedSeat<0||heroBroke());
       b.style.display=show?'block':'none';
-      if(show) b.textContent='SIT IN';
+      if(show) b.textContent=joinedSeat<0?'SIT IN':'REBUY';
     }catch(e){}
   }
   // Seated and sitting out with chips: queue for the next hand by
@@ -1217,11 +1264,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     }catch(e){}
   }
 
-  function heroStack() {
-    if (!lastRoom || joinedSeat < 0) return null;
-    var s = (lastRoom.seats || []).filter(function (x) { return x && x.seat === joinedSeat; })[0];
-    return s ? intOr(s.stack, 0) : null;
-  }
 
   function sendSpectate() {
     if (!socket || !socket.connected) return;
@@ -1384,7 +1426,9 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         });
         html += '</div><div class="nf-shown">SHOWN</div>';
         if (el.innerHTML !== html) el.innerHTML = html;
-        el.style.left = (r.left + r.width / 2) + 'px';
+        var vs = seatEl ? seatEl.getAttribute('data-view-slot') : '';
+        var outX = vs === '2' ? -18 : vs === '6' ? 18 : 0;
+        el.style.left = (r.left + r.width / 2 + outX) + 'px';
         el.style.top = (r.top + r.height / 2) + 'px';
         revealPainted[seat] = true;
       });
@@ -1662,10 +1706,13 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   }
   function animateThrow(msg, isGift) {
     try {
-      if (!msg || msg.fromSeat === joinedSeat) return;
+      if (!msg) return;
+      if (msg.fromSeat === joinedSeat && Date.now() - (window.__nfOwnThrowAt||0) < 1500) return;
       var fromEl = document.querySelector('.seat[data-index="' + msg.fromSeat + '"] .portrait-wrap');
       var toEl = document.querySelector('.seat[data-index="' + msg.toSeat + '"] .portrait-wrap');
       if (!fromEl || !toEl) return;
+      var fr0 = fromEl.getBoundingClientRect(), tr0 = toEl.getBoundingClientRect();
+      if (!fr0.width || !tr0.width) return; /* never paint from 0,0 corner */
       var glyphs = { tomato: '\uD83C\uDF45', grenade: '\uD83D\uDCA3', mgun: '\uD83D\uDD2B', pistol: '\uD83D\uDD2B', sgun: '\uD83D\uDD2B', pie: '\uD83E\uDD67' };
       var el = document.createElement('div'); el.className = 'thrown-item nf-retaliation';
       el.textContent = (typeof msg.itemGlyph === 'string' && msg.itemGlyph) ? msg.itemGlyph
@@ -1768,7 +1815,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
           // minutes, and the old 20x2s cap stranded an invited friend
           // spectating. Keep queueing while the player still wants in;
           // joined / leaving the page ends it.
-          joinRetries = (joinRetries || 0) + 1;
           setTimeout(function(){ if (wantJoin && joinedSeat < 0) sendJoin(); }, 2000);
         }
       }
@@ -1796,7 +1842,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         pendingSeat = req.seat;
       }
       if (joinedSeat >= 0) {
-        if (heroStack() === 0 && socket && socket.connected) socket.emit('rebuy');
+        maybeRebuy();
         return;
       }
       wantJoin = true;
@@ -1813,7 +1859,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         pendingSeat = req.seat;
       }
       if (joinedSeat >= 0) {
-        if (heroStack() === 0 && socket && socket.connected) socket.emit('rebuy');
+        if (heroBroke()) maybeRebuy();
         else if (socket && socket.connected) sendResume();
         return;
       }
@@ -1876,10 +1922,14 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         var seatEl=t&&t.closest?t.closest('.seat'):null;
         if(seatEl){var toSeat=Number(seatEl.getAttribute('data-index'));
           if(toSeat>=0&&toSeat!==joinedSeat){
+            e.stopPropagation(); e.preventDefault();
+            window.__nfOwnThrowAt=Date.now();
             var toastEl=document.getElementById('toast');
             var toastText=toastEl?toastEl.textContent:'';
             var itemGlyph=(lastPick&&Date.now()-lastPick.at<30000&&lastPick.glyph)?lastPick.glyph:undefined;
-            if(/^Tap a player to send/.test(toastText)) socket.emit('gift',{toSeat:toSeat,itemGlyph:itemGlyph});
+            var isGift=/^Tap a player to send/.test(toastText);
+            animateThrow({fromSeat:joinedSeat,toSeat:toSeat,itemGlyph:itemGlyph},isGift);
+            if(isGift) socket.emit('gift',{toSeat:toSeat,itemGlyph:itemGlyph});
             else socket.emit('throwable',{toSeat:toSeat,itemGlyph:itemGlyph});
           }}
       }
@@ -1889,7 +1939,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     // chained behind any audio unlock). Seated broke: rebuy. Seated
     // with chips: button is hidden; autoSitIn already queued him.
     if (btn && joinedSeat < 0) { wantJoin = true; showGestureNote(); publishLiveState(); establish(); }
-    else if (btn && heroStack()===0 && socket && socket.connected) socket.emit('rebuy');
+    else if (btn) maybeRebuy();
   }, true);
 
   // Fold-origin + seat-flag CSS (see ADAPTER_CSS). Injected once; locked
