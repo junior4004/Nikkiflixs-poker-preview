@@ -3174,7 +3174,7 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
   document.getElementById('profileAdmin').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');openAdmin()});
   document.getElementById('profileRedeem').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');redeemModal.classList.add('open')});
   if(creatorOn())applyCreatorSeat(true);restoreCreatorIfPinSet();paintAdminButtons();
-  /* ===== ACCOUNT (wsfix28 preview: no server calls — accounts live on the live site) ===== */
+  /* ===== ACCOUNT (real signup/login against the live account server) ===== */
   function acctGet(){try{return JSON.parse(localStorage.getItem('nikkiflixs_account')||'null')}catch(e){return null}}
   var accountModal=document.createElement('div');accountModal.className='gift-modal';accountModal.id='accountModal';
   accountModal.innerHTML='<div class="gift-panel"><div class="gift-head"><strong>👤 YOUR ACCOUNT</strong><button class="gift-x" type="button" aria-label="Close">✕</button></div><div id="accountBody"></div></div>';
@@ -3197,15 +3197,27 @@ function doThrow(fromIndex,toIndex,item,opts){opts=opts||{};if(fromIndex===local
       +'<div style="display:flex;gap:8px"><button class="gp-btn" id="acctSignup" type="button" style="flex:1">SIGN UP</button><button class="gp-btn" id="acctLogin" type="button" style="flex:1">LOG IN</button></div>'
       +'<div id="acctMsg" style="min-height:20px;color:#ffd968;font-size:14px;margin-top:8px">'+(msg||'')+'</div>'
       +(creatorPinSet()?'':'<p style="margin:8px 0 0;text-align:center"><a href="#" id="acctCreatorSetup" style="color:#e2af4f;font-size:13px">\uD83D\uDC51 Creator setup \u2014 set your admin PIN</a></p>')
-      +'<p style="color:#a4916a;font-size:12px;margin:6px 0 0">Sign-up and log-in happen on the main Nikkiflixs site.</p>';
+      +'<p style="color:#a4916a;font-size:12px;margin:6px 0 0">Same account as the main Nikkiflixs site — sign up or log in right here.</p>';
     document.getElementById('acctUser').addEventListener('input',function(e){acctTyped.u=e.target.value});
     document.getElementById('acctPass').addEventListener('input',function(e){acctTyped.p=e.target.value});
     document.getElementById('acctSignup').addEventListener('click',function(){acctAuth('signup')});
     document.getElementById('acctLogin').addEventListener('click',function(){acctAuth('login')});     var cs=document.getElementById('acctCreatorSetup');if(cs)cs.addEventListener('click',function(e){e.preventDefault();accountModal.classList.remove('open');openAdmin()});
   }
   function acctAuth(mode){
-    var msgEl=document.getElementById('acctMsg');if(msgEl)msgEl.textContent='Preview table — accounts are on the live site.';
-    window.nfPreviewOnly();
+    var msgEl=document.getElementById('acctMsg');
+    var u=(acctTyped.u||'').trim(),pw=acctTyped.p||'';
+    if(!u||pw.length<6){if(msgEl)msgEl.textContent='Type a username and a password (6+ characters) first.';return}
+    if(msgEl)msgEl.textContent=mode==='signup'?'Creating your account…':'Signing you in…';
+    fetch('https://129-146-136-28.sslip.io/api/'+(mode==='signup'?'signup':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:pw})})
+      .then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{status:r.status,j:j}})})
+      .then(function(res){
+        if(res.j&&res.j.token){
+          try{localStorage.setItem('nikkiflixs_session',res.j.token);localStorage.setItem('nikkiflixs_account',JSON.stringify({username:res.j.username||u,role:res.j.role||'player'}))}catch(e){}
+          if(msgEl)msgEl.textContent='Signed in as '+(res.j.username||u)+' — reloading your table…';
+          setTimeout(function(){location.reload()},600);
+        }else if(msgEl){msgEl.textContent=(res.j&&res.j.error)||'That did not work — check the username and password and try again.'}
+      })
+      .catch(function(){if(msgEl)msgEl.textContent='Server not answering — nothing done. Try again in a few seconds.'});
   }
   document.getElementById('profileAccount').addEventListener('click',function(){document.getElementById('profileModal').classList.remove('open');paintAccount2();accountModal.classList.add('open')});
 
