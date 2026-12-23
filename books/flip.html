@@ -56,7 +56,7 @@ nav .wide{grid-column:1/-1;min-height:54px;font-size:17px}
 <a id="download" class="wide" href="#" target="_blank" rel="noopener">⬇ Download the inside file for KDP</a>
 <a class="wide" href="./">← Back to all my books</a>
 </nav>
-<script src="flip-data/manifest.js"></script>
+<script src="flip-data/manifest.js?v=houseauthor20261223"></script>
 <script>
 (function(){
 var slug=new URLSearchParams(location.search).get('book')||'';
@@ -65,7 +65,7 @@ var label=document.getElementById('label'),count=document.getElementById('count'
 if(!book){label.textContent='Book not found. Go back and tap a book.';return;}
 document.getElementById('title').textContent=book.title;
 document.title=book.title+' — flip through';
-document.getElementById('download').href=book.download;
+if(book.download){document.getElementById('download').href=book.download;}else{document.getElementById('download').style.display='none';}
 var REAL=(slug==='heavyweight-debt');
 var pages=new Array(book.total),loaded={},cur=0,pending=null;
 window.__flipChunk=function(s,ci,items){
