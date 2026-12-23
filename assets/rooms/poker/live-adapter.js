@@ -214,6 +214,8 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     '.seat[data-view-slot="0"].folded .pocket{display:flex!important;opacity:1!important;visibility:visible!important}',
     '.seat[data-view-slot="0"].folded .pocket .hole{opacity:.5!important;filter:grayscale(1)!important;visibility:visible!important}',
     '.seat[data-view-slot="0"].folded .pocket.nf-unlocked .hole{opacity:1!important;filter:none!important}',
+    '.seat[data-view-slot="0"][data-ws20-seqhide="1"] .pocket{visibility:visible!important;opacity:1!important;pointer-events:auto!important}',
+    '.seat[data-view-slot="0"] .pocket{pointer-events:auto!important}',
     '.seat[data-view-slot="5"] .seat-chips{left:77.5%!important;top:32%!important}',
     /* Dec16 Jerry faults: page must never pan/zoom/shift sideways or sit
        high — body locked to the viewport, stage exactly screen width,
@@ -254,7 +256,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     '.nf-reveal.nf-in{animation:nfRevealIn .45s ease-out}',
     '@keyframes nfRevealIn{0%{transform:translate(-50%,-38%) scale(.92);opacity:.4}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}',
     '.nf-gesture-armed{filter:drop-shadow(0 0 10px #ffd968)}',
-    '#nfGestureNote{position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;background:#111d;color:#fff;border:2px solid #ffd968;border-radius:10px;padding:10px 14px;font:700 15px/1.35 sans-serif;text-align:center;pointer-events:none;max-width:86vw;box-shadow:0 4px 18px #000c}',
     '.pocket,.pocket *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important;touch-action:none!important}',
     '.nf-gesture-fly .nf-card{width:38px;height:54px;background:#fff;border:2px solid #222;border-radius:5px;color:#111;font:900 21px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 10px #000c}',
     '.nf-gesture-fly .nf-card.red{color:#c8102e}',
@@ -904,7 +905,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   'use strict';
   var SLIDE_PX = 40;        /* travel either way that commits the gesture */
   var FLICK_MAX_MS = 300;   /* a flick is over fast... */
-  var FLICK_MIN_SPEED = 0.7;/* ...and moving fast: px per ms (700 px/s) */
+  var FLICK_MIN_SPEED = 0.45;/* ...and moving fast: px per ms (700 px/s) */
 
   /* decide({dy, durationMs}) -> 'show'|'muck'|null
    * dy = signed travel: positive = pulled back/down toward the
@@ -1122,18 +1123,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   })();
 
 
-  var nfGestureNoteTimer=0;
-  function showGestureNote(){
-    try{
-      var n=document.getElementById('nfGestureNote');
-      if(!n){ n=document.createElement('div'); n.id='nfGestureNote';
-        n.textContent='To show cards: slide down. To muck: quick flick up.';
-        document.body.appendChild(n); }
-      n.style.display='block';
-      clearTimeout(nfGestureNoteTimer);
-      nfGestureNoteTimer=setTimeout(function(){ n.style.display='none'; },6000);
-    }catch(e){}
-  }
 
   function liftGate() {
     if (firstSnapshotPainted) return;
@@ -1938,7 +1927,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     // One tap, done. Not seated: claim the seat now, directly (never
     // chained behind any audio unlock). Seated broke: rebuy. Seated
     // with chips: button is hidden; autoSitIn already queued him.
-    if (btn && joinedSeat < 0) { wantJoin = true; showGestureNote(); publishLiveState(); establish(); }
+    if (btn && joinedSeat < 0) { wantJoin = true; publishLiveState(); establish(); }
     else if (btn) maybeRebuy();
   }, true);
 
