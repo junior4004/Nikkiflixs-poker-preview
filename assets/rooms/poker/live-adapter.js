@@ -646,6 +646,17 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
 
   var inviteIntent = isInviteIntent(window.location.search);
   var reserveIntent = queryParam('reserve') === '1';
+  var reservedSeatInfo = null;
+  try {
+    var _rs = JSON.parse(sessionStorage.getItem('nfReserve') || 'null');
+    if (_rs && _rs.tableId === tableId && _rs.token) {
+      reservedSeatInfo = _rs;
+      token = _rs.token;
+      lsSet(tokenKey, token);
+      if (Number.isInteger(_rs.seat) && _rs.seat >= 0 && _rs.seat < 8 && _rs.seat !== 5)
+        pendingSeat = _rs.seat;
+    }
+  } catch (e) {}
   var socket = null;
   var subscriber = null;
   var revision = 0;
@@ -1271,9 +1282,13 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     if (invalidTable || !socket || !socket.connected) return;
     if (joinedSeat >= 0 && token) { sendResume(); return; }
     if (wantJoin) {
+      /* Reserved seat: claim it with join {token,seat} per contract,
+         never resume (human taps the open seat first). */
+      if (reserveIntent && reservedSeatInfo) { sendJoin(); return; }
       if (token && joinedSeat < 0 && !everJoinedThisLoad) { sendResume(); return; } // seat may still be held
       sendJoin(); return;
     }
+    if (reserveIntent && reservedSeatInfo && joinedSeat < 0) { sendSpectate(); return; } // arrive: open seat paints, tap to sit
     if (token && !resumeTriedThisLoad) { sendResume(); return; } // reload: reclaim seat
     sendSpectate();
   }
@@ -1623,6 +1638,9 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         socket.emit('throwable', { toSeat: toSeat, item: String(itemId || '') });
     } catch (e) {}
   };
+  global.__nfSetSitOut = function (sitOut) {
+    try { if (socket && socket.connected) socket.emit('setSitOut', { v: 1, sitOut: !!sitOut }); } catch (e) {}
+  };
   global.__nfLeaveTable = function () {
     try { if (socket && socket.connected) socket.emit('leave', { v: 1, table: tableId }); } catch (e) {}
     try { lsDel(tokenKey); } catch (e) {}
@@ -1639,7 +1657,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
   function wireSocket() {
     socket.on('connect', function () {
       if (reserveIntent && joinedSeat < 0) {
-        try { socket.emit('reserveSeat', { v: 1, table: tableId, accountToken: accountToken() }); } catch (e) {}
+        try { socket.emit('reserveSeat', { v: 1, table: tableId, token: token || undefined, accountToken: accountToken() }); } catch (e) {}
       }
       var reconnect = everConnected;
       everConnected = true;
@@ -1681,10 +1699,30 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       if (joinedSeat >= 0) return; // seated: a spectate ack changes nothing
       setJoined(-1); updateSitButton();
     });
+    socket.on('seatReserved', function (msg) {
+      if (!msg) return;
+      reservedSeatInfo = msg;
+      if (msg.token) { token = msg.token; lsSet(tokenKey, token); }
+      if (Number.isInteger(msg.seat) && msg.seat >= 0 && msg.seat < 8 && msg.seat !== 5)
+        pendingSeat = msg.seat;
+      try { sessionStorage.setItem('nfReserve', JSON.stringify(
+        { tableId: msg.tableId || tableId, seat: msg.seat, token: msg.token, expiresAt: msg.expiresAt })); } catch (e) {}
+      publishLiveState();
+    });
+    socket.on('seatReservationExpired', function () {
+      if (reserveIntent && joinedSeat < 0 && socket && socket.connected)
+        socket.emit('reserveSeat', { v: 1, table: tableId, token: token || undefined, accountToken: accountToken() });
+    });
+    socket.on('dailyTopupClaimed', function (msg) {
+      if (msg && msg.bankroll !== undefined && typeof global.__nfWalletUpdate === 'function')
+        global.__nfWalletUpdate({ bankroll: msg.bankroll });
+      emitToClient({ type: 'account', account: msg });
+    });
     socket.on('wallet', function (msg) {
       if (msg && typeof global.__nfWalletUpdate === 'function') global.__nfWalletUpdate(msg);
     });
-    socket.on('joined', function (msg) { if(msg&&msg.bankroll!==undefined&&typeof global.__nfWalletUpdate==='function')global.__nfWalletUpdate({bankroll:msg.bankroll,creator:msg.role==='creator'}); if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} applyCreatorFree(msg.role==='creator'); syncAdminButton();}
+    socket.on('joined', function (msg) { if(msg&&msg.bankroll!==undefined&&typeof global.__nfWalletUpdate==='function')global.__nfWalletUpdate({bankroll:msg.bankroll,creator:msg.role==='creator'});
+      if(msg&&(msg.dailyTopup||msg.welcome)&&typeof global.__nfDailyTopup==='function')global.__nfDailyTopup(msg); if(msg&&msg.role){myRole=msg.role; if(msg.username){try{localStorage.setItem('nikkiflixs_account',JSON.stringify({username:msg.username,role:msg.role}));}catch(e){}} applyCreatorFree(msg.role==='creator'); syncAdminButton();}
       if (!msg) return;
       everJoinedThisLoad = true;
       wantJoin = false;
@@ -1732,6 +1770,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       // Stale-action rejections are noise (guarded in sendAction); the rest
       // go to the table so the player sees what happened.
       if (err.code === 'not-your-turn' || err.code === 'no-hand' || err.code === 'not-active') return;
+      if (err.code === 'rate-limited') return; /* typed, quiet: never charged */
       if (err.code === 'insufficient-coins') {
         if (typeof global.__nfWalletRefused === 'function') global.__nfWalletRefused(err);
         return;
@@ -1803,7 +1842,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       establish();
     },
     claimDailyBonus: function (payload) {
-      if (socket && socket.connected) socket.emit('claimDailyTopUp', { v: 1, amount: 10000, accountToken: accountToken() });
+      if (socket && socket.connected) socket.emit('claimDailyTopup', { v: 1, amount: 10000, accountToken: accountToken() });
     },
     requestAccount: function () {
       if (socket && socket.connected) socket.emit('requestAccount', { v: 1, accountToken: accountToken() });

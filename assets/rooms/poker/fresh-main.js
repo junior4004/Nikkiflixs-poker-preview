@@ -2383,6 +2383,11 @@ window.__nfWalletUpdate=function(msg){
     try{paintHeroBalance()}catch(e){}
   }catch(e){}
 };
+window.__nfDailyTopup=function(msg){try{
+  var amt=msg&&msg.dailyTopup&&(msg.dailyTopup.amount||msg.dailyTopup.granted);
+  if(amt)nfToast('Daily top-up: GC '+Number(amt).toLocaleString()+' added.');
+  else if(msg&&msg.welcome)nfToast('Welcome bonus added to your balance.');
+}catch(e){}};
 window.__nfWalletRefused=function(msg){
   try{
     msg=msg||{};

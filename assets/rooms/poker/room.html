@@ -293,9 +293,19 @@ h1{text-align:center;color:#f2c76f;margin:18px 0 4px;font-weight:800;font-size:3
   var socket=null, navigating=false;
   function accountToken(){try{var v=localStorage.getItem('nikkiflixs_session');return v&&v.trim()?v.trim():undefined}catch(e){return undefined}}
   function tableOf(href){try{return new URL(href,location.href).searchParams.get('table')}catch(e){return null}}
-  function go(href){
+  var SLOT={1:'low-001',2:'low-002',3:'mid-001',4:'mid-002',5:'high-001'};
+  function copyOf(table){
+    var m=/^([a-z]+)-([1-5])$/.exec(table||'');
+    return m?m[1]+'-'+SLOT[m[2]]:table;
+  }
+  function persistedToken(table){
+    try{return localStorage.getItem('nikkiflixs_poker_token_'+copyOf(table))||undefined}catch(e){return undefined}
+  }
+  function go(href,reserved){
     if(navigating)return; navigating=true;
     var url=new URL(href,location.href);
+    if(reserved&&reserved.tableId)url.searchParams.set('table',reserved.tableId);
+    if(reserved&&Number.isInteger(reserved.seat))url.searchParams.set('seat',String(reserved.seat));
     url.searchParams.set('reserve','1');
     location.href=url.toString();
   }
@@ -309,19 +319,25 @@ h1{text-align:center;color:#f2c76f;margin:18px 0 4px;font-weight:800;font-size:3
       row.setAttribute('aria-busy','true');
       var note=row.querySelector('.open-note,.seat-text');
       if(note)note.textContent='Opening your seat…';
-      try{sessionStorage.setItem('nfReserve',JSON.stringify({table:table,at:Date.now()}))}catch(err){}
       var done=false;
-      function finish(){if(done)return;done=true;go(href)}
-      setTimeout(finish,900); /* bot vacates on the emit; never trap the tap */
+      function finish(reserved){if(done)return;done=true;go(href,reserved)}
+      setTimeout(function(){finish(null)},1500); /* bot vacates on the emit; never trap the tap */
       try{
         if(!socket)socket=io(SERVER,{transports:['websocket','polling'],timeout:4000});
         var emit=function(){
-          socket.emit('reserveSeat',{v:1,table:table,accountToken:accountToken()});
+          socket.emit('reserveSeat',{v:1,table:table,token:persistedToken(table),accountToken:accountToken()});
           window.__nfReserveSent={table:table,at:Date.now()};
         };
         if(socket.connected)emit();else socket.once('connect',emit);
-        socket.once('seatReserved',finish);
-      }catch(err){finish()}
+        socket.once('seatReserved',function(msg){
+          try{
+            if(msg&&msg.token&&msg.tableId)
+              localStorage.setItem('nikkiflixs_poker_token_'+msg.tableId,msg.token);
+            sessionStorage.setItem('nfReserve',JSON.stringify(msg||{}));
+          }catch(err){}
+          finish(msg);
+        });
+      }catch(err){finish(null)}
     });
   });
 })();
