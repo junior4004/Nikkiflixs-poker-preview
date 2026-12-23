@@ -699,7 +699,7 @@ button,.button,[role="button"]{touch-action:manipulation}
 .nf-splash-shape{position:fixed;z-index:99990;pointer-events:none}
 .nf-spray-mist i{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:rgba(190,225,255,.95);box-shadow:0 0 4px rgba(190,225,255,.8)}
 .nf-glass-shard{position:fixed;z-index:99990;width:16px;height:16px;background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(180,220,255,.55));clip-path:polygon(50% 0,100% 60%,70% 100%,0 80%);pointer-events:none}
-.nf-love-stay,.nf-cigar-stay,.nf-drink-stay{position:absolute;right:-6px;bottom:2px;z-index:40;font-size:28px;line-height:1;filter:drop-shadow(0 2px 3px #000a);pointer-events:none}
+.nf-love-stay,.nf-cigar-stay,.nf-drink-stay{position:absolute;left:-14px;top:34px;z-index:40;font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px #000a);pointer-events:none}
 @keyframes nf-pump{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
 .nf-fish-pump{animation:nf-pump .22s ease-in-out 4}
 .nf-burnt{filter:brightness(.22) saturate(0) contrast(1.5)!important}
@@ -1105,27 +1105,6 @@ body.targeting .seat:not(.seat-open) .portrait{box-shadow:0 0 22px #e8bc55cc}
 .ws20-strip[data-status="SHOWN"]{background:linear-gradient(180deg,#2e7d46,#14532d);color:#d8ffd8}
 .ws20-strip[data-status="ALL IN"]{background:linear-gradient(180deg,#fff9b0,#ffe600 55%,#ffc400);border-color:#fff200;font-size:15px;letter-spacing:.14em;animation:ws20Pulse 1.65s ease-in-out infinite}
 @keyframes ws20Pulse{0%,100%{filter:brightness(.62);box-shadow:0 0 6px 2px rgba(255,220,0,.45)}18%{filter:brightness(1.4);box-shadow:0 0 26px 8px rgba(255,230,0,1)}38%{filter:brightness(.68);box-shadow:0 0 7px 2px rgba(255,220,0,.5)}55%{filter:brightness(1.32);box-shadow:0 0 22px 7px rgba(255,230,0,.9)}75%{filter:brightness(.62);box-shadow:0 0 6px 2px rgba(255,220,0,.45)}}
-/* wsfix28: ONE button in the hero strip, never both — a caller still
-   in the hand gets MUCK only (his hand auto-turns if he does
-   nothing); a folded hero gets SHOW only, live as the chips slide
-   to the winner. The bettor gets no button at all. */
-.ws20-strip.ws20-prompt{display:flex;padding:0;overflow:hidden;background:rgba(8,7,8,.92);border-color:#e2af4f}
-.ws20-strip.ws20-prompt button{flex:1 1 100%;height:100%;min-height:20px;border:0;padding:0;cursor:pointer;font:900 13px/1 "Arial Narrow","Roboto Condensed",sans-serif,system-ui,"Segoe UI",sans-serif,sans-serif;letter-spacing:.14em;touch-action:manipulation}
-.ws20-strip.ws20-prompt .ws20-show{background:linear-gradient(180deg,#2e7d46,#14532d);color:#d8ffd8}
-.ws20-strip.ws20-prompt .ws20-muck{background:linear-gradient(180deg,#8c2b2b,#4a1010);color:#ffd8d8}
-/* reveal overlay: both cards fanned, no overlap, covering nothing */
-.ws20-seq-cards{position:fixed;z-index:120;pointer-events:none;display:flex;gap:3px;width:53px}
-.ws20-seq-cards .hole{position:relative!important;left:auto!important;top:auto!important;margin:0!important;flex:0 0 25px!important;width:25px!important;height:35px!important;padding:3px 2px!important;font-size:16px!important;border-radius:4px!important;opacity:1!important;visibility:visible!important}
-.ws20-seq-cards .hole:first-child{transform:rotate(-4deg)}
-.ws20-seq-cards .hole+.hole{transform:rotate(4deg)}
-/* wsfix28: every hand that turns over SPINS — cards lift off the
-   table, spin three full turns, and land face up where they were.
-   Hero always sees his own cards, so the spin is how he knows they
-   just turned face-up to the table. No spin = still down or mucked
-   away unseen. Same size, same lane, settles back exactly. */
-.ws20-seq-cards.ws28-spin{animation:ws28Spin 1.15s cubic-bezier(.22,.68,.32,1)}
-@keyframes ws28Spin{0%{transform:perspective(340px) rotateY(0) translateY(0) scale(1);filter:brightness(1)}18%{transform:perspective(340px) rotateY(300deg) translateY(-15px) scale(1.16);filter:brightness(1.35)}55%{transform:perspective(340px) rotateY(780deg) translateY(-18px) scale(1.2);filter:brightness(1.5)}82%{transform:perspective(340px) rotateY(1030deg) translateY(-6px) scale(1.07);filter:brightness(1.2)}100%{transform:perspective(340px) rotateY(1080deg) translateY(0) scale(1);filter:brightness(1)}}
-.seat[data-ws20-seqhide="1"] .pocket{visibility:hidden!important}
 /* wsfix28 hole cards at every stage: small, fanned side by side with
    NO overlap (both ranks/suits fully visible), in the lane beside
    each seat — never over board, face, nameplate/strip or pot. */
@@ -1149,7 +1128,6 @@ body.targeting .seat:not(.seat-open) .portrait{box-shadow:0 0 22px #e8bc55cc}
 .seat[data-view-slot="0"] .pocket .hole{width:36px!important;height:51px!important;padding:5px 4px!important;font-size:23px!important}
 .seat.showdown-flash[data-view-slot] .pocket .hole{width:26px!important;height:37px!important;padding:3px 2px!important;font-size:17px!important}
 .seat.showdown-flash[data-view-slot="0"] .pocket .hole{width:36px!important;height:51px!important;padding:5px 4px!important;font-size:23px!important}
-body.ws20-seq-active .pot-award-label[data-mp-showdown="1"]{display:none!important}
 /* wsfix28: all-in = WHOLE name bar solid yellow flashing, name+chips black on top */
 .seat.v11-allin .nameplate{background:#ffe600!important;border-color:#fff200!important;animation:ws24AllinFlash .8s steps(2,end) infinite}
 .seat.v11-allin .nameplate strong,.seat.v11-allin .nameplate span{color:#000!important;text-shadow:none!important;visibility:visible!important}
@@ -1361,9 +1339,7 @@ function playShowdownMusic(){
         showMusic.playing=false;showMusic.pendingUntil=Date.now()+12000;
         log('showdown-music-play-rejected',{msg:String(e&&e.message||e)});});
       showMusic.playing=true;showMusic.startedAt=Date.now();showMusic.pendingUntil=0;
-      log('showdown-music-start',{at:showMusic.startedAt,seqStartedAt:seq?seq.startedAt:null});
-      if(seq&&seq.phase==='music')seq.musicDeadline=Math.max(seq.musicDeadline,
-        Math.min(Date.now()+2000,seq.startedAt+4000)); /* 2s showdown music, off at first flip */
+      log('showdown-music-start',{at:showMusic.startedAt});
     }catch(e){}
   }else if(!showMusic.playing&&!showMusic.requestLogged){
     showMusic.requestLogged=true;
@@ -1375,154 +1351,18 @@ function stopShowdownMusic(why){
     durationMs:showMusic.startedAt?Date.now()-showMusic.startedAt:null});
   showMusic.playing=false;}
 
-var H={hand:-1,aggressor:-1,prevBets:{},streetMax:0,prevBoard:0,
-  lightsOff:false,heroHole:null,contenders:[]};
-var seq=null,pendingSeq=null,seqTimer=null;
-function scheduleSeq(){if(seqTimer)clearTimeout(seqTimer);
-  seqTimer=setTimeout(function(){seqTimer=null;
-    try{driveSeq(lastRoomCache);}catch(e){tickErr('driveSeq',e);}
-    if(seq&&seq.phase!=='done')scheduleSeq();},100);}
+var H={hand:-1,lightsOff:false};
 function dealerOf(room){var seats=(room&&room.seats)||[];
   for(var i=0;i<seats.length;i++)if(seats[i]&&seats[i].dealer)return Number(seats[i].seat);
   var d=Number(room&&room.dealerSeat);return(d>=0&&d<8)?d:0;}
-function holeFor(room,seat){
-  var lr=room&&room.lastResult;
-  if(lr&&Array.isArray(lr.showdown))for(var i=0;i<lr.showdown.length;i++)
-    if(Number(lr.showdown[i].seat)===seat&&Array.isArray(lr.showdown[i].hole))return lr.showdown[i].hole;
-  var s=(room.seats||[]).filter(function(x){return x&&x.seat===seat;})[0];
-  return(s&&Array.isArray(s.hole)&&s.hole.length>=2)?s.hole:null;}
-/* wsfix28 show/muck rules (Jerry, 2026-12-12):
-   1) Bettor / last raiser: NO button at all. Callers paid to see
-      his cards — his hand auto-turns first, with the spin.
-   2) Still in the hand, not the bettor (caller): MUCK button only,
-      no SHOW — the hand auto-turns with the spin if he does
-      nothing. One at a time clockwise; when the sequence reaches
-      the hero he gets ~3.5s to muck unseen or let it turn over.
-   3) Folded / out of the hand: SHOW button only, live IMMEDIATELY
-      at hand end (any street, showdown or fold-out — Jerry
-      2026-12-13), 4s to show for fun (folded Kings, would-have-
-      hit-trips); do nothing and the cards are mucked for him, gone.
-      Folded cards are retained hidden (H.heroHole) for this.
-      Owner sees own folded cards grayed private; at hand end they
-      light back up with the SHOW button.
-   4) Every hand that turns over spins; mucked cards just go away. */
-function heroIsBettor(){
-  return !!(seq&&seq.heroContender&&seq.aggressor===seq.yourSeat);}
-function heroMuckOn(){
-  return !!(seq&&seq.phase==='reveal'&&seq.heroTurn&&seq.heroContender&&
-    !heroIsBettor()&&!seq.heroDecision&&
-    !seq.shown[seq.yourSeat]&&!seq.mucked[seq.yourSeat]);}
-var foldShow=null; /* folded hero SHOW window: waiting|live|shown|mucked */
-function heroShowOn(){
-  return !!(foldShow&&foldShow.state==='live');}
-function heroPromptKind(){
-  if(heroMuckOn())return 'muck';
-  if(heroShowOn())return 'show';
-  return null;}
-function heroPromptOn(){return !!heroPromptKind();}
-function spinOverlay(seat,hand,how){
-  var ov=document.getElementById('ws20SeqCards'+seat);
-  if(!ov)return;
-  ov.classList.remove('ws28-spin');void ov.offsetWidth;
-  ov.classList.add('ws28-spin');
-  setTimeout(function(){ov.classList.remove('ws28-spin');},1200);
-  log('reveal-spin',{hand:hand,seat:seat,how:how,at:Date.now()});}
-function clearFoldShow(){
-  if(!foldShow)return;
-  clearTimeout(foldShow.liveTimer);clearTimeout(foldShow.muckTimer);
-  var ov=document.getElementById('ws20SeqCards'+foldShow.yourSeat);
-  if(ov&&foldShow.state==='shown')ov.remove();
-  var el=seatEl(foldShow.yourSeat);
-  if(el)el.removeAttribute('data-ws20-seqhide');
-  foldShow=null;}
-function startFoldShow(hand,room,delayMs,source){
-  if(foldShow&&foldShow.hand===hand)return false;
-  if(!room||room.yourSeat==null)return false;
-  var yourSeat=Number(room.yourSeat);
-  var hero=(room.seats||[]).filter(function(x){return x&&Number(x.seat)===yourSeat;})[0];
-  if(!hero||!hero.folded||hero.sittingOut||hero.empty)return false;
-  var hole=H.heroHole||hero.hole;
-  if(!hole||hole.length<2)return false;
-  clearFoldShow();
-  foldShow={hand:hand,yourSeat:yourSeat,state:'waiting',hole:hole.slice(0,2),
-    source:source,liveAt:0,liveTimer:null,muckTimer:null};
-  log('folded-show-scheduled',{hand:hand,seat:yourSeat,source:source,delayMs:delayMs});
-  foldShow.liveTimer=setTimeout(function(){
-    if(!foldShow||foldShow.hand!==hand||foldShow.state!=='waiting')return;
-    foldShow.state='live';foldShow.liveAt=Date.now();
-    var _hs=seatEl(yourSeat);if(_hs)_hs.querySelectorAll('.hole').forEach(function(c){c.style.filter='';c.style.opacity='1'}); /* owner's grayed cards light back up */
-    log('folded-show-live',{hand:hand,seat:yourSeat,source:source,at:foldShow.liveAt});
-    if(lastRoomCache)paintStatus(lastRoomCache);
-    foldShow.muckTimer=setTimeout(function(){
-      if(!foldShow||foldShow.hand!==hand||foldShow.state!=='live')return;
-      foldShow.state='mucked';
-      var _hs2=seatEl(yourSeat);if(_hs2)_hs2.querySelectorAll('.hole').forEach(function(c){c.style.filter='';c.style.opacity='0'});
-      var el=seatEl(yourSeat);if(el)el.setAttribute('data-ws20-seqhide','1');
-      var ov=document.getElementById('ws20SeqCards'+yourSeat);if(ov)ov.remove();
-      log('folded-show-mucked-timeout',{hand:hand,seat:yourSeat,
-        waitedMs:4000});
-      if(lastRoomCache)paintStatus(lastRoomCache);
-    },4000); /* Jerry 2026-12-13: 4s at hand end for everybody folded to hit SHOW */
-  },delayMs); /* live as the chips slide to the winner */
-  return true;}
-function paintFoldOverlay(){
-  if(!foldShow||foldShow.state!=='shown')return;
-  var el=seatEl(foldShow.yourSeat);if(!el)return;
-  el.setAttribute('data-ws20-seqhide','1');
-  var overlay=seqCardEl(foldShow.yourSeat);
-  var glyph={s:'\u2660',h:'\u2665',d:'\u2666',c:'\u2663'};
-  var nodes=overlay.querySelectorAll('.hole');
-  foldShow.hole.slice(0,2).forEach(function(cs,ci){if(!nodes[ci])return;
-    var rank=String(cs).slice(0,-1).toUpperCase();if(rank==='T')rank='10';
-    var g=glyph[String(cs).charAt(String(cs).length-1).toLowerCase()];if(!g)return;
-    nodes[ci].className='hole'+((g==='\u2665'||g==='\u2666')?' red':'');
-    nodes[ci].textContent=rank;nodes[ci].setAttribute('data-suit',g);});
-  var face=el.querySelector('.portrait-wrap'),plate=el.querySelector('.nameplate');
-  var fr=face?face.getBoundingClientRect():el.getBoundingClientRect();
-  var pr=plate?plate.getBoundingClientRect():fr;
-  var x=Math.max(2,Math.min(window.innerWidth-55,fr.left+fr.width/2-26));
-  var y=fr.top-39;if(y<2)y=pr.bottom+25;
-  overlay.style.left=x+'px';overlay.style.top=y+'px';}
-function foldShowDecide(){
-  if(!heroShowOn())return;
-  clearTimeout(foldShow.muckTimer);
-  foldShow.state='shown';
-  paintFoldOverlay();
-  spinOverlay(foldShow.yourSeat,foldShow.hand,'folded-show');
-  log('folded-show-shown',{hand:foldShow.hand,seat:foldShow.yourSeat,
-    waitedMs:Date.now()-foldShow.liveAt});
-  var room=lastRoomCache;
-  if(room)paintStatus(room);}
-/* wsfix28 root guard: an opponent's hole cards are face-down to
-   everyone until the showdown sequence turns that hand over —
-   in the hand or sitting out, throwables tap or not. Any painter
-   that writes a rank/suit onto an opponent base card before its
-   flip is reverted here on the next tick. */
-function guardHoleCards(room){
-  if(!room||room.yourSeat==null)return;
-  document.querySelectorAll('.seat').forEach(function(el){
-    var idx=Number(el.getAttribute('data-index'));
-    if(idx===Number(room.yourSeat))return;
-    if(seq&&seq.shown[idx])return; /* already turned over at showdown */
-    el.querySelectorAll('.hole').forEach(function(h){
-      if(h.textContent||h.hasAttribute('data-suit')){
-        h.classList.add('back');h.textContent='';h.removeAttribute('data-suit');
-        log('hole-card-leak-blocked',{seat:idx});}});});}
-function heroDecide(choice){
-  if(choice!=='muck'||!heroMuckOn())return;
-  seq.heroDecision='muck';seq.heroTurn=false;
-  log('caller-muck-decision',{at:Date.now(),seqAt:Date.now()-seq.startedAt,
-    waitedMs:seq.heroPromptAt?Date.now()-seq.heroPromptAt:null});
-  if(seqFlipTimer)clearTimeout(seqFlipTimer);
-  flipNext(lastRoomCache); /* mucked unseen, no spin, sequence moves on */
-  if(seq&&seq.phase!=='done')seqFlipTimer=setTimeout(seqStep,2000);}
-
+/* SHOW/MUCK PAINT (Dec23 fault fix): NO inline card painter here.
+   fresh-main paints shown faces on the base .hole nodes from server
+   truth; the gesture layer emits show/muck. This layer owns only
+   the status strip text (no buttons, ever) + showdown music. */
 /* status strip: DEALER/SMALL BLIND/BIG BLIND during the deal only;
    once betting starts, latest action BET/RAISE/CALL/CHECK/FOLDED/
-   ALL IN/SITTING OUT (wsfix31)
-   (+MUCKED/SHOWN), priority ALL IN > MUCKED/SHOWN/FOLDED > role.
-   Hero strip carries ONE button while a prompt is on: MUCK for a
-   caller at his turn, SHOW for a folded hero as the pot slides. */
+   ALL IN/SITTING OUT (+MUCKED/SHOWN from server reveal truth),
+   priority ALL IN > MUCKED/SHOWN/FOLDED > role. */
 function paintStatus(room){
   var dealer=dealerOf(room),state=String(room.state||'');
   var dealt=(room.seats||[]).filter(function(x){return x&&!x.empty&&!x.sittingOut&&
@@ -1535,6 +1375,12 @@ function paintStatus(room){
     if(order.length>=3){roles[order[0]]='DEALER';roles[order[1]]='SMALL BLIND';
       roles[order[2]]='BIG BLIND';}
     else if(order.length===2){roles[order[0]]='DEALER';roles[order[1]]='BIG BLIND';}}
+  var shownSeats={},muckedSeats={};
+  if(room.reveal){
+    (room.reveal.shown||[]).forEach(function(sd){if(sd)shownSeats[Number(sd.seat)]=true;});
+    (room.reveal.muckedSeats||[]).forEach(function(s){muckedSeats[Number(s)]=true;});}
+  if(room.lastResult&&Math.floor(Number(room.lastResult.hand)||0)===Math.floor(Number(room.hand)||0))
+    (room.lastResult.showdown||[]).forEach(function(sd){if(sd&&Array.isArray(sd.hole)&&sd.hole.length>=2)shownSeats[Number(sd.seat)]=true;});
   var bySeat={};(room.seats||[]).forEach(function(x){if(x)bySeat[x.seat]=x;});
   document.querySelectorAll('.seat').forEach(function(el){
     var idx=Number(el.getAttribute('data-index')),plate=el.querySelector('.nameplate');
@@ -1546,9 +1392,8 @@ function paintStatus(room){
     if(seat&&!seat.empty&&seat.sittingOut)status='SITTING OUT';
     else if(seat&&!seat.empty){
       if(!H.lightsOff&&allinSeats[idx])status='ALL IN';
-      else if(seq&&seq.mucked[idx])status='MUCKED';
-      else if(foldShow&&idx===foldShow.yourSeat&&foldShow.state==='mucked')status='MUCKED';
-      else if(foldShow&&idx===foldShow.yourSeat&&foldShow.state==='shown')status='SHOWN';
+      else if(muckedSeats[idx])status='MUCKED';
+      else if(shownSeats[idx])status='SHOWN';
       else if(seat.folded)status='FOLDED';
       else if(room.actionsStarted)status=seat.lastAction||'';
       else if(roles[idx])status=roles[idx];}
@@ -1556,295 +1401,32 @@ function paintStatus(room){
     if(strong&&seat&&seat.name&&
        /^(ALL[ -]?IN|FOLDED|DEALER|SMALL BLIND|BIG BLIND|CHECK|CALL|RAISE|BET|FOLD)$/.test(strong.textContent.trim()))
       strong.textContent=seat.name; /* name always visible */
-    var promptKind=(idx===Number(room.yourSeat))?heroPromptKind():null;
-    if(promptKind){
-      if(strip.getAttribute('data-prompt-kind')!==promptKind){
-        strip.setAttribute('data-prompt-kind',promptKind);
-        strip.innerHTML='<button type="button" class="ws20-'+promptKind+'">'+
-          promptKind.toUpperCase()+'</button>';
-        strip.querySelector('button').addEventListener('click',function(e){
-          e.preventDefault();e.stopPropagation();
-          if(promptKind==='muck')heroDecide('muck');else foldShowDecide();});
-        log(promptKind+'-button-in-strip',{at:Date.now(),
-          hand:promptKind==='muck'?(seq?seq.hand:null):(foldShow?foldShow.hand:null)});}
-      strip.className='ws20-strip on ws20-prompt';
-      strip.removeAttribute('data-status');
-      el.setAttribute('data-ws20-status',promptKind.toUpperCase());
-      return;}
-    if(strip.querySelector('button')){strip.innerHTML='';
-      strip.removeAttribute('data-prompt-kind');}
+    if(strip.querySelector('button'))strip.innerHTML='';
     if(strip.textContent!==status)strip.textContent=status;
-    strip.className='ws20-strip'+(status?' on':'');
-    if(status)strip.setAttribute('data-status',status);
+    var cls='ws20-strip'+(status?' on':'');
+    if(strip.className!==cls)strip.className=cls;
+    if(status){if(strip.getAttribute('data-status')!==status)strip.setAttribute('data-status',status);}
     else strip.removeAttribute('data-status');
-    el.setAttribute('data-ws20-status',status);});}
-
-/* reveal sequence: music phase, then clockwise one at a time, 2s each */
-function seqCardEl(seat){
-  var id='ws20SeqCards'+seat,el=document.getElementById(id);
-  if(!el){el=document.createElement('div');el.id=id;el.className='ws20-seq-cards';
-    el.setAttribute('data-seat',String(seat));
-    el.innerHTML='<span class="hole back"></span><span class="hole back"></span>';
-    document.body.appendChild(el);}
-  return el;}
-function paintSeq(room){
-  if(!seq)return;
-  seq._placed=[];
-  document.body.classList.toggle('ws20-seq-active',seq.phase!=='done');
-  seq.order.forEach(function(seat){
-    var hh=holeFor(room,seat);if(hh)seq.holes[seat]=hh;
-    var el=seatEl(seat);if(!el)return;
-    var overlay=document.getElementById('ws20SeqCards'+seat);
-    if(seq.mucked[seat]){el.setAttribute('data-ws20-seqhide','1');
-      if(overlay)overlay.remove();return;} /* mucked: gone, unseen, no spin */
-    el.setAttribute('data-ws20-seqhide','1');
-    overlay=seqCardEl(seat);
-    /* wsfix28 placement: 53x35 pair in a clear lane beside the seat.
-       Candidate lanes around the face/plate are tested against the
-       board, pot, every face, every nameplate+strip, the action
-       buttons and cards already placed — first lane covering
-       NOTHING wins. */
-    var W=53,Hh=35,slot=Number(el.getAttribute('data-view-slot'));
-    var plate=el.querySelector('.nameplate'),face=el.querySelector('.portrait-wrap');
-    var pr=plate?plate.getBoundingClientRect():el.getBoundingClientRect();
-    var fr=face?face.getBoundingClientRect():pr;
-    var pocket=el.querySelector('.pocket');
-    var kr=pocket?pocket.getBoundingClientRect():pr;
-    var obstacles=[];
-    document.querySelectorAll('.board-card').forEach(function(n){obstacles.push(n.getBoundingClientRect());});
-    ['potChips','potValue','flagBtn','talk'].forEach(function(id){var n=document.getElementById(id);
-      if(n)obstacles.push(n.getBoundingClientRect());});
-    document.querySelectorAll('.seat .nameplate').forEach(function(n){var r=n.getBoundingClientRect();
-      obstacles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom+22,width:r.width,height:r.height+22});});
-    document.querySelectorAll('.seat .portrait-wrap').forEach(function(n){obstacles.push(n.getBoundingClientRect());});
-    document.querySelectorAll('.action').forEach(function(n){obstacles.push(n.getBoundingClientRect());});
-    (seq._placed||[]).forEach(function(r){obstacles.push(r);});
-    function overlapArea(x,y){var a=0;obstacles.forEach(function(r){
-      var ox=Math.min(x+W,r.right)-Math.max(x,r.left);
-      var oy=Math.min(y+Hh,r.bottom)-Math.max(y,r.top);
-      if(ox>0&&oy>0)a+=ox*oy;});return a;}
-    var cands=[
-      [kr.left+kr.width/2-W/2,kr.top+kr.height/2-Hh/2],
-      [fr.left+fr.width/2-W/2,fr.top-Hh-3],
-      [pr.right+4,pr.top-2],
-      [pr.left-W-4,pr.top-2],
-      [fr.right+3,fr.top+fr.height/2-Hh/2],
-      [fr.left-W-3,fr.top+fr.height/2-Hh/2],
-      [pr.left+pr.width/2-W/2,pr.bottom+25],
-      [fr.left+fr.width/2-W/2,fr.bottom+3],
-      [pr.left+pr.width/2-W/2,pr.top-Hh-26]
-    ];
-    if(slot===0)cands=[[fr.left+fr.width/2-W/2,fr.top-Hh-4],
-      [fr.left-W-6,fr.top+6],[fr.right+6,fr.top+6]].concat(cands);
-    if(slot===4)cands=[[pr.left+pr.width/2-W/2,pr.bottom+25],
-      [pr.right+5,pr.top],[pr.left-W-5,pr.top]].concat(cands);
-    var best=null,bestScore=1e18;
-    cands.forEach(function(c){
-      var x=Math.max(2,Math.min(window.innerWidth-W-2,c[0]));
-      var y=Math.max(2,Math.min(window.innerHeight-Hh-2,c[1]));
-      var score=overlapArea(x,y);
-      if(score<bestScore){bestScore=score;best=[x,y];}
-    });
-    overlay.style.left=best[0]+'px';overlay.style.top=best[1]+'px';
-    overlay.setAttribute('data-ws26-overlap',String(Math.round(bestScore)));
-    (seq._placed=seq._placed||[]).push({left:best[0],top:best[1],
-      right:best[0]+W,bottom:best[1]+Hh,width:W,height:Hh});
-    var hole=(seat===seq.yourSeat)?(seq.heroHole||seq.holes[seat]):
-      (seq.shown[seat]?seq.holes[seat]:null);
-    var nodes=overlay.querySelectorAll('.hole');
-    if(hole){
-      var glyph={s:'\u2660',h:'\u2665',d:'\u2666',c:'\u2663'};
-      hole.slice(0,2).forEach(function(cs,ci){if(!nodes[ci])return;
-        var rank=String(cs).slice(0,-1).toUpperCase();if(rank==='T')rank='10';
-        var g=glyph[String(cs).charAt(String(cs).length-1).toLowerCase()];if(!g)return;
-        nodes[ci].className='hole'+((g==='\u2665'||g==='\u2666')?' red':'');
-        nodes[ci].textContent=rank;nodes[ci].setAttribute('data-suit',g);});
-    }else nodes.forEach(function(h){h.className='hole back';h.textContent='';
-      h.removeAttribute('data-suit');});});
-  /* opponent base pockets never face-up outside the seq overlay */
-  document.querySelectorAll('.seat').forEach(function(el){
-    var idx=Number(el.getAttribute('data-index'));
-    if(idx===Number(room.yourSeat)||(seq&&seq.shown[idx]))return;
-    el.querySelectorAll('.hole').forEach(function(h){
-      if(!h.classList.contains('back')||h.textContent||h.hasAttribute('data-suit')){
-        h.className='hole back';h.textContent='';h.removeAttribute('data-suit');}});});}
-function clearSeqPaint(){
-  document.querySelectorAll('.ws20-seq-cards').forEach(function(el){el.remove();});
-  document.querySelectorAll('.seat[data-ws20-seqhide]').forEach(function(el){
-    el.removeAttribute('data-ws20-seqhide');});
-  document.body.classList.remove('ws20-seq-active');}
-function sendChoice(room,choice){
-  var L=window.__NIKKIFLIXS_LIVE__||{};
-  if(room&&room.reveal&&Number(room.reveal.currentSeat)===Number(room.yourSeat)&&
-     L.adapter&&typeof L.adapter.sendAction==='function'){
-    L.adapter.sendAction(choice);log('reveal-choice-sent-server',{choice:choice});}}
-var seqFlipTimer=null;
-function seqStep(){
-  if(!seq||seq.phase==='done')return;
-  var room=lastRoomCache;
-  try{
-    if(seq.phase==='music'){
-      stopShowdownMusic('first-flip');H.lightsOff=true;
-      log('showdown-music-cut-at-first-flip',{hand:seq.hand,at:Date.now()-seq.startedAt});
-      seq.phase='reveal';}
-    var _next=seq.order[seq.idx];
-    /* wsfix28: one at a time clockwise. The bettor turns over first
-       with no button. When the sequence reaches a hero caller, his
-       MUCK-only window opens for ~3.5s: tap MUCK and the cards go
-       away unseen; do nothing and they auto-turn with the spin. */
-    if(_next===seq.yourSeat&&seq.heroContender&&!heroIsBettor()&&
-       !seq.heroDecision&&!seq.shown[seq.yourSeat]&&!seq.mucked[seq.yourSeat]){
-      if(!seq.heroTurn){seq.heroTurn=true;seq.heroPromptAt=Date.now();
-        seq.heroWaitPolls=0;
-        log('caller-muck-appear',{hand:seq.hand,seat:seq.yourSeat,
-          at:Date.now()-seq.startedAt});
-        paintStatus(room);}
-      /* timer-counted ~3.5s window (18 x 200ms polls) */
-      if(++seq.heroWaitPolls<18){seqFlipTimer=setTimeout(seqStep,200);return;}
-      seq.heroTurn=false;
-      log('caller-muck-timeout-auto-show',{hand:seq.hand,seat:seq.yourSeat,
-        waitedMs:3500});}
-    flipNext(room);
-    if(seq&&seq.phase!=='done')seqFlipTimer=setTimeout(seqStep,2000);
-  }catch(e){tickErr('seqStep',e);
-    if(seq&&seq.phase!=='done')seqFlipTimer=setTimeout(seqStep,500);}}
-function flipNext(room){
-  if(seq.idx>=seq.order.length){
-    seq.phase='done';seq.doneAt=Date.now();seq.heroTurn=false;
-    document.body.classList.remove('ws20-seq-active');
-    log('showdown-seq-done',{hand:seq.hand,shown:Object.keys(seq.shown),
-      mucked:Object.keys(seq.mucked),at:Date.now()-seq.startedAt});
-    /* folded hero: SHOW goes live as the chips slide to the winner
-       (payout flight starts +650ms after the gate releases) */
-    startFoldShow(seq.hand,room,0,'hand-end-showdown');
-    if(window.__WS28_GATE_DONE){var _g=window.__WS28_GATE_DONE;window.__WS28_GATE_DONE=null;_g();}
-    paintStatus(room);return;}
-  var seat=seq.order[seq.idx];seq.idx++;
-  seq.nextFlipAt=Date.now()+2000; /* 2 seconds per player */
-  var turnedOver=false,how=null;
-  if(seat===seq.yourSeat&&seq.heroDecision==='muck'&&!heroIsBettor()){
-    seq.mucked[seat]='caller-muck';sendChoice(room,'muck');
-    if(window.__WS31_noteMuck)window.__WS31_noteMuck(seat); /* wsfix31: muck = surrender, hand cannot win */
-    log('reveal-muck',{hand:seq.hand,seat:seat,how:'caller-muck',
-      at:Date.now()-seq.startedAt,flipAt:Date.now()});
-  }else{
-    how=seat===seq.yourSeat?(heroIsBettor()?'bettor-auto-show':'caller-auto-show'):
-      (seq.idx===1?'bettor-auto-show':'auto-show');
-    seq.shown[seat]=how;turnedOver=true;
-    if(seat===seq.yourSeat)sendChoice(room,'show');
-    log('reveal-flip',{hand:seq.hand,seat:seat,how:how,at:Date.now()-seq.startedAt,flipAt:Date.now()});}
-  paintSeq(room);paintStatus(room);
-  if(turnedOver)spinOverlay(seat,seq.hand,how);
-  /* every hand that turns over spins, hero included — no spin
-     means it is still face down or mucked away unseen */}
-function driveSeq(room){
-  if(!seq)return;
-  if(window.__WS28_SEQ_LIVE)window.__WS28_SEQ_LIVE('showdown '+seq.phase+' flip '+seq.idx+'/'+seq.order.length+
-    ' order '+seq.order.join(',')+' decision '+(seq.heroDecision||'none')+
-    ' age '+Math.round((Date.now()-seq.startedAt)/1000)+'s');
-  try{paintSeq(room);}catch(e){log('paint-seq-error',{msg:String(e&&e.message||e)});}
-  if(seq.phase!=='done'&&Date.now()-seq.startedAt>10000+seq.order.length*2600){log('seq-watchdog',{phase:seq.phase,idx:seq.idx});seq.heroTurn=false;while(seq&&seq.phase!=='done')flipNext(room);return;}
-  if(seq.phase==='music'&&showMusic.pendingUntil>Date.now()&&!showMusic.playing)
-    playShowdownMusic();}
-function startSeq(room,hand,contenders,source){
-  if(seq&&seq.hand===hand&&seq.phase!=='done')return;
-  stopMusic('showdown'); /* all-in music off, showdown music takes over */
-  contenders=contenders.filter(function(st){var sr=(room.seats||[]).filter(function(x){return x&&x.seat===st;})[0];
-    return !sr||(!sr.folded&&!sr.sittingOut&&!sr.empty);});
-  if(contenders.length<2)return;
-  document.querySelectorAll('.action').forEach(function(b){b.disabled=true}); /* no live CALL during showdown */
-  /* wsfix30 (Jerry): the reveal starts from the BETTOR — the first
-     bettor if nobody raised, the last raiser if somebody did; a
-     call never starts it — then continues CLOCKWISE one player at
-     a time. Bettor auto-turns with no button, callers get MUCK
-     only at their turn, folded players get SHOW only as the chips
-     slide to the winner (startFoldShow). */
-  var start=contenders.indexOf(H.aggressor)>=0?H.aggressor:contenders[0],order=[];
-  for(var k=0;k<8;k++){var s2=(start+k)%8;if(contenders.indexOf(s2)>=0)order.push(s2);}
-  seq={hand:hand,order:order,idx:0,phase:'music',startedAt:Date.now(),
-    musicDeadline:Date.now()+2000,nextFlipAt:0,shown:{},mucked:{},holes:{},
-    yourSeat:Number(room.yourSeat),heroContender:order.indexOf(Number(room.yourSeat))>=0,
-    heroDecision:null,heroTurn:false,heroPromptAt:0,heroWaitPolls:0,
-    heroHole:H.heroHole||holeFor(room,Number(room.yourSeat)),
-    aggressor:H.aggressor,source:source};
-  order.forEach(function(st){var hh=holeFor(room,st);if(hh)seq.holes[st]=hh;});
-  if(seq.heroHole)seq.holes[seq.yourSeat]=seq.heroHole;
-  var heroSeatNow=(room.seats||[]).filter(function(x){return x&&Number(x.seat)===seq.yourSeat;})[0];
-  seq.heroRole=heroIsBettor()?'bettor':(seq.heroContender?'caller':
-    (heroSeatNow&&heroSeatNow.folded&&!heroSeatNow.sittingOut?'folded':'out'));
-  log('showdown-seq-start',{hand:hand,source:source,order:order,aggressor:H.aggressor,
-    yourSeat:seq.yourSeat,heroRole:seq.heroRole,at:seq.startedAt});
-  if(heroIsBettor())log('bettor-no-button',{at:seq.startedAt,hand:hand,
-    seat:seq.yourSeat,order:order});
-  playShowdownMusic();paintSeq(room);paintStatus(room);scheduleSeq();
-  if(seqFlipTimer)clearTimeout(seqFlipTimer);
-  seqFlipTimer=setTimeout(seqStep,2000); /* 2s showdown music, then flips */}
+    if(el.getAttribute('data-ws20-status')!==status)el.setAttribute('data-ws20-status',status);});}
 
 function processRoom(room){
   if(!room||!Array.isArray(room.seats))return;
   var hand=Math.max(0,Math.floor(Number(room.hand)||0));
-  var state=String(room.state||''),board=Array.isArray(room.board)?room.board.length:0;
+  var state=String(room.state||'');
   if(hand!==H.hand){
-    H.hand=hand;H.aggressor=-1;H.prevBets={};H.streetMax=0;H.prevBoard=0;
-    H.lightsOff=false;H.heroHole=null;H.contenders=[];pendingSeq=null;
-    clearFoldShow();
-    if(seq&&hand!==seq.hand){seq=null;clearSeqPaint();stopShowdownMusic('new-hand');}
-    if(showMusic.playing&&(!seq||seq.hand!==hand))stopShowdownMusic('new-hand');}
-  var heroSeat=room.seats.filter(function(x){return x&&x.seat===Number(room.yourSeat);})[0];
-  if(heroSeat&&Array.isArray(heroSeat.hole)&&heroSeat.hole.length>=2)
-    H.heroHole=heroSeat.hole.slice(0,2);
-  if(state!=='waiting'&&state!=='reveal'){
-    var lc=room.seats.filter(function(x){return x&&!x.empty&&!x.folded&&!x.sittingOut&&
-      (x.inHand||x.hasCards||Number(x.bet)>0||x.allIn);}).map(function(x){return x.seat;});
-    if(lc.length>=2)H.contenders=lc;}
-  /* aggressor: first bettor / last raiser, calls never take it */
-  if(board!==H.prevBoard){H.prevBets={};H.streetMax=0;}
-  if(state!=='waiting'&&state!=='reveal'){
-    room.seats.forEach(function(x){
-      if(!x||x.empty||x.folded)return;
-      var bet=Math.max(0,Number(x.bet)||0);
-      if(bet>(H.prevBets[x.seat]||0)&&bet>H.streetMax&&H.aggressor!==x.seat){
-        H.aggressor=x.seat;log('aggressor',{seat:x.seat,bet:bet,hand:hand});}
-      if(bet>H.streetMax)H.streetMax=bet;});}
-  if(typeof room.aggressor==='number'&&room.aggressor>=0)H.aggressor=room.aggressor;
-  H.prevBets={};room.seats.forEach(function(x){
-    if(x&&!x.empty)H.prevBets[x.seat]=Math.max(0,Number(x.bet)||0);});
-  H.prevBoard=board;
-  /* showdown trigger: river betting done (chips in pot) or final result */
-  var lr=room.lastResult,rv=room.reveal;
+    H.hand=hand;H.lightsOff=false;
+    if(showMusic.playing)stopShowdownMusic('new-hand');}
+  var lr=room.lastResult;
   var resultDone=!!(lr&&Math.floor(Number(lr.hand)||0)===hand&&state==='waiting');
-  var acting=room.seats.some(function(x){return x&&x.acting;});
-  var bettingDone=resultDone||(!acting&&(state==='reveal'||state==='showdown'));
   if(resultDone&&lr.wonByFold&&(musicOn||pendingMusic)){stopMusic('won-by-fold');H.lightsOff=true;clearLights();}
-  /* folded hero, hand won uncontested: SHOW live as chips slide
-     (slidePotToWinner fires +650ms after the result) */
-  if(resultDone&&lr.wonByFold)startFoldShow(hand,room,0,'hand-end-won-by-fold');
-  var visualBoard=Array.prototype.filter.call(document.querySelectorAll('.board-card'),
-    function(c){return parseFloat(getComputedStyle(c).opacity)>.5;}).length;
-  if(bettingDone&&board>=5&&!(seq&&seq.hand===hand)){
-    var cont=[],source=resultDone?'lastResult':'reveal-state';
-    if(resultDone&&lr.wonByFold)cont=[];
-    else{
-      var sd=(lr&&Array.isArray(lr.showdown))?lr.showdown.map(function(x){return Number(x.seat);}):[];
-      var win=(lr&&Array.isArray(lr.winners))?lr.winners.map(function(x){
-        return Number(typeof x==='object'&&x?x.seat:x);}).filter(function(x){return x>=0&&x<8;}):[];
-      var ord=(rv&&Array.isArray(rv.order)&&rv.order.length>=2)?rv.order.map(Number):[];
-      if(sd.length>=2)cont=sd.concat(win);
-      else if(ord.length>=2)cont=ord.slice();
-      else cont=win.concat(H.contenders);
-      cont=cont.filter(function(x,i){return x>=0&&x<8&&cont.indexOf(x)===i;});}
-    if(cont.length>=2){
-      if(visualBoard>=5||(resultDone&&pendingSeq&&pendingSeq.hand===hand&&
-          Date.now()-pendingSeq.since>1500)){
-        pendingSeq=null;startSeq(room,hand,cont,source);
-      }else if(!pendingSeq||pendingSeq.hand!==hand){
-        pendingSeq={hand:hand,since:Date.now()};
-        log('showdown-waits-visual-river',{hand:hand,visualBoard:visualBoard});}}}
-  paintStatus(room);paintFoldOverlay();}
+  /* showdown music while the server reveal runs (all-in gate is in
+     the adapter sound gate); off when the hand settles */
+  if(state==='reveal'&&!showMusic.playing)playShowdownMusic();
+  if(state==='waiting'&&showMusic.playing)stopShowdownMusic('hand-settled');
+  paintStatus(room);}
 
 var lastRoomCache=null;
 function tickErr(where,e){log('tick-error',{where:where,msg:String(e&&e.message||e)});
-  if(window.__WS28_SEQ_LIVE)window.__WS28_SEQ_LIVE('tick error '+where+': '+String(e&&e.message||e));
   try{console.error('wsfix28 tick error',where,e);}catch(_e){}}
 setInterval(function(){
   var room=null;
@@ -1852,14 +1434,9 @@ setInterval(function(){
     room=L.lastRoom||(window.__WS28_LOCAL_ROOM?window.__WS28_LOCAL_ROOM():null);
     if(room)lastRoomCache=room;}catch(e){tickErr('room',e);}
   try{guardFaces(room);}catch(e){tickErr('guardFaces',e);}
-  try{guardHoleCards(room);}catch(e){tickErr('guardHoleCards',e);}
   try{trackAllin(room);}catch(e){tickErr('trackAllin',e);}
   try{processRoom(room);}catch(e){tickErr('processRoom',e);}
 },100);
-setInterval(function(){ /* reveal sequence owns its timer: nothing else can freeze it */
-  try{driveSeq(lastRoomCache);}catch(e){tickErr('driveSeq',e);}
-},100);
-
 window.__V11={state:function(){return{
   build:BUILD_STAMP,hand:curHand,allinSeats:Object.keys(allinSeats),allinCount:allinCount,
   musicOn:musicOn,pendingMusic:pendingMusic,audioReady:audioReady,
@@ -1868,14 +1445,6 @@ window.__V11={state:function(){return{
   showPlaying:showMusic.playing,pendingShow:showMusic.pendingUntil>Date.now(),
   lightSeats:Array.prototype.map.call(document.querySelectorAll('.seat.v11-allin'),
     function(el){return el.getAttribute('data-index');}),
-  seq:seq?{hand:seq.hand,order:seq.order,idx:seq.idx,phase:seq.phase,
-    shown:Object.keys(seq.shown),mucked:Object.keys(seq.mucked),
-    heroDecision:seq.heroDecision,heroTurn:seq.heroTurn,heroRole:seq.heroRole,
-    aggressor:seq.aggressor,source:seq.source}:null,
-  foldShow:foldShow?{hand:foldShow.hand,state:foldShow.state,
-    yourSeat:foldShow.yourSeat,source:foldShow.source}:null,
-  heroPromptOn:heroPromptOn(),heroPromptKind:heroPromptKind(),
-  heroIsBettor:heroIsBettor(),
   statusStrips:Array.prototype.map.call(document.querySelectorAll('.seat'),function(el){
     var plate=el.querySelector('.nameplate'),strip=el.querySelector('.ws20-strip');
     var pr=plate?plate.getBoundingClientRect():null,sr=strip?strip.getBoundingClientRect():null;
@@ -1888,16 +1457,10 @@ window.__V11={state:function(){return{
       plate:pr?{x:pr.x,y:pr.y,w:pr.width,h:pr.height,bottom:pr.bottom}:null,
       strip:sr?{x:sr.x,y:sr.y,w:sr.width,h:sr.height,bottom:sr.bottom}:null};})
 };}};
-window.__WS28_GATE=function(){log('showdown-gate',{at:Date.now()});};
-var seqLive=document.createElement('div');seqLive.id='ws24SeqLive';
-seqLive.setAttribute('role','status');seqLive.setAttribute('aria-live','polite');
-seqLive.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
-document.body.appendChild(seqLive);
-window.__WS28_SEQ_LIVE=function(t){if(seqLive.textContent!==t)seqLive.textContent=t;};
 log('v11-layer-on',{build:BUILD_STAMP});
 })();
 </script>
 
-<script src="https://129-146-136-28.sslip.io/socket.io/socket.io.js"></script><script src="live-adapter.js?v=374"></script>
+<script src="https://129-146-136-28.sslip.io/socket.io/socket.io.js"></script><script src="live-adapter.js?v=383"></script>
 </body>
 </html>
