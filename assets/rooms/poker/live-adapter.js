@@ -206,10 +206,31 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     '.seat[data-view-slot="6"]{--x:96%!important}',
     '.seat[data-view-slot="2"] .pocket{left:97px!important}',
     '.seat[data-view-slot="6"] .pocket{left:-49px!important}',
-    /* FLAG top-left out in open, visible */
-    '#flagBtn{top:calc(44px + env(safe-area-inset-top))!important;bottom:auto!important;left:8px!important;z-index:9000!important}',
+    /* FLAG back down where it was (Jerry final word Dec23 05:08) */
+    '#flagBtn{top:auto!important;bottom:150px!important;left:8px!important;z-index:9000!important}',
+    /* stray saying/toast bar under hero: never paint (text stays for targeting) */
+    '#toast{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}',
+    /* other players face-down: left card slides under right, small fan,
+       barely see two cards; right card stays put (pocket shifts right by
+       the overlap). Face-up: spread with small gap, both readable. */
+    '.seat:not([data-view-slot="0"]) .pocket{gap:3px!important}',
+    '.seat:not([data-view-slot="0"]) .pocket:has(.hole.back){margin-left:17px!important}',
+    '.seat:not([data-view-slot="0"]) .pocket .hole.back+.hole.back{margin-left:-20px!important;position:relative!important;z-index:2!important}',
+    '.seat:not([data-view-slot="0"]) .pocket .hole.back:first-child{position:relative!important;z-index:1!important}',
+    /* bet chips never cover cards: cards above, bets slide in front of
+       player toward table centre, clear of pocket lane */
+    '.seat .round-bet{z-index:3!important}',
+    '.seat[data-view-slot="3"] .round-bet,.seat[data-view-slot="4"] .round-bet,.seat[data-view-slot="5"] .round-bet{margin-top:34px!important}',
+    '.seat[data-view-slot="2"] .round-bet{margin-left:26px!important}',
+    '.seat[data-view-slot="6"] .round-bet{margin-left:-26px!important}',
+    '.seat[data-view-slot="1"] .round-bet{margin-left:18px!important;margin-top:-14px!important}',
+    '.seat[data-view-slot="7"] .round-bet{margin-left:-18px!important;margin-top:-14px!important}',
+    /* thrown item always visible flying thrower -> target */
+    '.nf-thrown{position:fixed!important;z-index:99990!important;font-size:44px!important;line-height:1!important;pointer-events:none!important;opacity:1!important;visibility:visible!important;display:block!important;filter:drop-shadow(0 3px 4px #000a)}',
     /* old show/muck buttons never paint, no stray show-cards word */
     '.ws20-show,.ws20-muck{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+    '.ws20-strip[data-status="SHOWN"],.ws20-strip[data-status="MUCKED"]{display:none!important}',
+    '.seat[data-view-slot="0"] .pocket{padding:16px 20px!important;margin:-16px -20px!important}',
     /* hero folded: own cards grayed out, locked during hand; light up after */
     '.seat[data-view-slot="0"].folded .pocket{display:flex!important;opacity:1!important;visibility:visible!important}',
     '.seat[data-view-slot="0"].folded .pocket .hole{opacity:.5!important;filter:grayscale(1)!important;visibility:visible!important}',
@@ -242,24 +263,21 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
        client seq overlay is retired from paint — it auto-flipped
        every contender with a 3-turn spin and invented the order.
        Adapter paints shown hands itself (.nf-reveal), face up and
-       readable, one clean lift when a hand is shown, SHOWN label
-       under it so hero knows his cards are up to the table.
+       readable, one clean lift when a hand is shown. No label.
        Mucked hands paint nothing: no flip, no wiggle, protected. */
     '.ws20-seq-cards{display:none!important}',
     '.nf-reveal{position:fixed;z-index:8000;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-50%)}',
     '.nf-reveal .nf-reveal-cards{display:flex;gap:3px}',
-    '.nf-reveal .nf-card{width:30px;height:42px;background:#fff;border:2px solid #222;border-radius:5px;color:#111;font:900 17px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 10px #000c}',
+    '.nf-reveal .nf-card{width:var(--nf-cw,29px);height:var(--nf-ch,41px);background:#fff;border:2px solid #222;border-radius:5px;color:#111;font:900 17px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 10px #000c}',
     '.nf-reveal .nf-card.red{color:#c8102e}',
-    '.nf-reveal.nf-hero .nf-card{width:38px;height:54px;font-size:21px}',
     '.nf-reveal.nf-winner .nf-card{border-color:#ffd968;box-shadow:0 0 14px #ffd968cc}',
-    '.nf-reveal .nf-shown{font:900 10px/1 sans-serif;letter-spacing:.12em;color:#0d2818;background:#7ee2a0;border-radius:4px;padding:2px 6px}',
     '.nf-reveal.nf-in{animation:nfRevealIn .45s ease-out}',
     '@keyframes nfRevealIn{0%{transform:translate(-50%,-38%) scale(.92);opacity:.4}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}',
     '.nf-gesture-armed{filter:drop-shadow(0 0 10px #ffd968)}',
     '.pocket,.pocket *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important;touch-action:none!important}',
-    '.nf-gesture-fly .nf-card{width:38px;height:54px;background:#fff;border:2px solid #222;border-radius:5px;color:#111;font:900 21px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 10px #000c}',
+    '.nf-gesture-fly .nf-card{width:var(--nf-cw,29px);height:var(--nf-ch,41px);background:#fff;border:2px solid #222;border-radius:5px;color:#111;font:900 18px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 10px #000c}',
     '.nf-gesture-fly .nf-card.red{color:#c8102e}',
-    '.nf-gesture-fly .nf-back{width:38px;height:54px;background:repeating-linear-gradient(45deg,#7a1020,#7a1020 6px,#a01830 6px,#a01830 12px);border:2px solid #222;border-radius:5px;box-shadow:0 3px 10px #000c}'
+    '.nf-gesture-fly .nf-back{width:var(--nf-cw,29px);height:var(--nf-ch,41px);background:repeating-linear-gradient(45deg,#7a1020,#7a1020 6px,#a01830 6px,#a01830 12px);border:2px solid #222;border-radius:5px;box-shadow:0 3px 10px #000c}'
   ].join('\n');
 
   /* Creator ADMIN geometry (fixed, right side, under the talk area).
@@ -904,8 +922,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
 (function (global) {
   'use strict';
   var SLIDE_PX = 40;        /* travel either way that commits the gesture */
-  var FLICK_MAX_MS = 300;   /* a flick is over fast... */
-  var FLICK_MIN_SPEED = 0.45;/* ...and moving fast: px per ms (700 px/s) */
 
   /* decide({dy, durationMs}) -> 'show'|'muck'|null
    * dy = signed travel: positive = pulled back/down toward the
@@ -916,12 +932,11 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
    * No travel (tap) = nothing. */
   function decide(g) {
     if (!g) return null;
+    /* Direction decides, no timing/speed trap (Jerry Dec23: muck
+       would not work at all). Pull down = SHOW, slide/flick up =
+       MUCK, any speed. */
     if (g.dy >= SLIDE_PX) return 'show';
-    if (g.dy <= -SLIDE_PX) {
-      var durationMs = Math.max(1, g.durationMs || 0);
-      var speed = -g.dy / durationMs;
-      if (durationMs <= FLICK_MAX_MS && speed >= FLICK_MIN_SPEED) return 'muck';
-    }
+    if (g.dy <= -SLIDE_PX) return 'muck';
     return null;
   }
 
@@ -933,15 +948,13 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
                revealed: t >= 0.45, stopped: t >= 0.45 && t < 0.85,
                opacity: t < 0.85 ? 1 : Math.max(0, 1 - (t - 0.85) / 0.15) };
     }
-    var v = ease(t), beyondY = cy - (y0 - cy) * 0.9;
+    var v = ease(t), beyondY = y0 - 280;
     return { x: x0 + (cx - x0) * v, y: y0 + (beyondY - y0) * v,
              revealed: false, stopped: false,
              opacity: Math.max(0, 1 - t * 0.9) };
   }
 
-  var pure = { decide: decide, frame: frame,
-               SLIDE_PX: SLIDE_PX, FLICK_MAX_MS: FLICK_MAX_MS,
-               FLICK_MIN_SPEED: FLICK_MIN_SPEED };
+  var pure = { decide: decide, frame: frame, SLIDE_PX: SLIDE_PX };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   global.NfGestureShowMuck = pure;
@@ -986,7 +999,11 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       flyer.style.cssText = 'position:fixed;z-index:8100;pointer-events:none;' +
         'transform:translate(-50%,-50%);display:flex;gap:3px;' +
         'user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
-      flyer.innerHTML = opts.cardsHtml(false);
+      flyer.innerHTML = opts.cardsHtml(kind === 'show');
+      var hr = el.querySelector('.hole');
+      if (hr) { var hrr = hr.getBoundingClientRect();
+        if (hrr.width) { flyer.style.setProperty('--nf-cw', Math.round(hrr.width * 1.1) + 'px');
+          flyer.style.setProperty('--nf-ch', Math.round(hrr.height * 1.1) + 'px'); } }
       document.body.appendChild(flyer);
       var x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
       var t0 = performance.now(), dur = kind === 'show' ? 1700 : 650, flipped = false;
@@ -1001,8 +1018,6 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
     }
 
     el.addEventListener('pointerdown', function (e) {
-      var can = opts.canAct();
-      if (!can.show && !can.muck) return;
       e.preventDefault();
       start = { x: e.clientX, y: e.clientY,
                 startT: performance.now(), dy: 0 };
@@ -1016,7 +1031,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       /* Cards follow the finger either way while sliding. */
       var travel = Math.max(-120, Math.min(start.dy, 120));
       el.style.translate = '0 ' + travel + 'px'; /* separate from transform: keeps centering */
-      el.classList.toggle('nf-gesture-armed', start.dy >= SLIDE_PX);
+      el.classList.toggle('nf-gesture-armed', Math.abs(start.dy) >= SLIDE_PX);
     });
     function end(e) {
       el.style.translate = '';
@@ -1059,7 +1074,7 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
           Number(lastRoom.reveal.currentSeat) === joinedSeat) {
         /* bettor (idx 0) already auto-shown server-side; caller may
          * show or muck. Server rejects muck for first shower. */
-        return { show: true, muck: Number(lastRoom.reveal.idx) > 0 };
+        return { show: true, muck: true };
       }
       var me = heroSeat();
       /* Reveal waiting turn: pre-muck anytime (forfeit, never revealed) */
@@ -1069,10 +1084,10 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       /* Folded hero / uncontested winner: after hand over + pot paid,
          cards light up/unlock; pull down reveals, no pull = mucked. */
       if (me && Array.isArray(me.hole) && me.hole.length >= 2 &&
-          lastRoom.lastResult &&
+          lastRoom.state === 'waiting' && lastRoom.lastResult &&
           intOr(lastRoom.lastResult.hand, 0) === intOr(lastRoom.hand, 0) &&
           heroFoldShownHand !== revealHand)
-        return { show: true, muck: false };
+        return { show: true, muck: true };
       /* In hand, not folded: flick up forfeits/mucks anytime */
       if (me && !me.folded && Array.isArray(me.hole) && me.hole.length >= 2 &&
           lastRoom.state && lastRoom.state !== 'waiting')
@@ -1097,25 +1112,53 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         var pocket = document.querySelector('.seat[data-view-slot="0"] .pocket') ||
           document.querySelector('.seat[data-index="' + joinedSeat + '"] .pocket');
         if (pocket) {
-          var unlocked = !!(lastRoom && lastRoom.lastResult &&
+          var unlocked = !!(lastRoom && lastRoom.state === 'waiting' && lastRoom.lastResult &&
             intOr(lastRoom.lastResult.hand,0) === intOr(lastRoom.hand,0));
           pocket.classList.toggle('nf-unlocked', unlocked);
+          /* Folded hero: own cards face-up grayed the WHOLE hand.
+             Master flips them to backs after a second or two; repaint
+             faces from his own server hole every tick until unlock. */
+          var meF = heroSeat();
+          if (meF && meF.folded && Array.isArray(meF.hole) && meF.hole.length >= 2 &&
+              lastRoom && lastRoom.state !== 'waiting') {
+            var holes = pocket.querySelectorAll('.hole');
+            if (holes.length >= 2) {
+              meF.hole.slice(0, 2).forEach(function (card, i) {
+                var pair = cardToPair(card), h = holes[i];
+                if (!pair || !h) return;
+                if (h.classList.contains('back') || h.textContent.indexOf(pair[0]) < 0) {
+                  h.classList.remove('back');
+                  h.classList.toggle('red', pair[1] === '\u2665' || pair[1] === '\u2666');
+                  h.setAttribute('data-suit', pair[1]);
+                  h.textContent = pair[0];
+                }
+              });
+            }
+          }
         }
         if (pocket) G.attach(pocket, {
           canAct: canAct,
           cardsHtml: cardsHtml,
           centre: function () {
-            return { x: window.innerWidth / 2, y: window.innerHeight * 0.42 };
+            /* just a little in front of the player, never out to
+               the community cards */
+            var r = pocket.getBoundingClientRect();
+            return { x: r.left + r.width / 2,
+                     y: Math.max(90, r.top - 46) };
           },
           onShow: function () {
-            if (lastRoom && lastRoom.state === 'reveal' && socket && socket.connected)
-              socket.emit('show');
-            else heroFoldShownHand = revealHand;
+            heroFoldShownHand = revealHand;
+            if (socket && socket.connected) socket.emit('show');
           },
           onMuck: function () {
+            /* after pot paid, flick up just dismisses his grayed cards */
+            if (lastRoom && lastRoom.state === 'waiting') {
+              heroFoldShownHand = -2;
+              pocket.style.visibility = 'hidden';
+              return;
+            }
             if (!socket || !socket.connected) return;
-            if (lastRoom && lastRoom.state === 'reveal') socket.emit('muck');
-            else socket.emit('fold');
+            socket.emit('muck');
           }
         });
       } catch (e) {}
@@ -1366,13 +1409,12 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
    * Now: locked seq overlay never paints (CSS). This painter owns
    * reveal presentation end to end, from server truth only:
    *   - bettor/last raiser auto-shows first (server order), face up,
-   *     readable, SHOWN label under the cards;
+   *     readable, no label;
    *   - each caller who shows (or times out) comes up the same way,
    *     in server decision order, one clean lift, no spin;
    *   - mucked hands paint NOTHING — no flip, no wiggle, bluffs
    *     protected, hole cards never leave the server;
-   *   - hero's own shown hand is bigger with a SHOWN label, so he
-   *     knows his cards are up to the table;
+   *   - hero's own shown hand paints just in front of him, normal size;
    *   - winner's shown cards get the gold border.
    * Folded hero gesture SHOW paints the same way from
    * his own hole cards, which the server already sent him. */
@@ -1413,12 +1455,17 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
           html += '<div class="nf-card' + ((pair[1] === '\u2665' || pair[1] === '\u2666') ? ' red' : '')
             + '"><span>' + pair[0] + '</span><span>' + pair[1] + '</span></div>';
         });
-        html += '</div><div class="nf-shown">SHOWN</div>';
+        html += '</div>';
         if (el.innerHTML !== html) el.innerHTML = html;
         var vs = seatEl ? seatEl.getAttribute('data-view-slot') : '';
         var outX = vs === '2' ? -18 : vs === '6' ? 18 : 0;
         el.style.left = (r.left + r.width / 2 + outX) + 'px';
-        el.style.top = (r.top + r.height / 2) + 'px';
+        el.style.top = (seat === joinedSeat ? Math.max(70, r.top - 30)
+                                            : r.top + r.height / 2) + 'px';
+        var holeEl = pocket && pocket.querySelector('.hole');
+        if (holeEl) { var hrr2 = holeEl.getBoundingClientRect();
+          if (hrr2.width) { el.style.setProperty('--nf-cw', Math.round(hrr2.width * 1.1) + 'px');
+            el.style.setProperty('--nf-ch', Math.round(hrr2.height * 1.1) + 'px'); } }
         revealPainted[seat] = true;
       });
     } catch (e) {}
@@ -1671,6 +1718,16 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
         if (!wrap) return;
         var badge = wrap.querySelector('.seat-flag');
         var glyph = s.flagGlyph;
+        /* Nobody else had a flag (Jerry Dec23): every occupied seat
+           flies one. Server assigns; this deterministic-by-name
+           fallback covers seats seated before that / no pick yet.
+           Hero keeps his own picked flag below. */
+        if (!glyph && s.seat !== joinedSeat && s.name) {
+          var FLAGS = ['\u{1F1FA}\u{1F1F8}','\u{1F1E8}\u{1F1E6}','\u{1F1EC}\u{1F1E7}','\u{1F1E6}\u{1F1FA}','\u{1F1E9}\u{1F1EA}','\u{1F1EB}\u{1F1F7}','\u{1F1EE}\u{1F1F9}','\u{1F1EA}\u{1F1F8}','\u{1F1F2}\u{1F1FD}','\u{1F1E7}\u{1F1F7}','\u{1F1EF}\u{1F1F5}','\u{1F1F0}\u{1F1F7}','\u{1F1EE}\u{1F1F3}','\u{1F1F5}\u{1F1ED}','\u{1F1FF}\u{1F1E6}','\u{1F1F3}\u{1F1FF}','\u{1F1EE}\u{1F1EA}','\u{1F1F8}\u{1F1EA}','\u{1F1F3}\u{1F1F1}','\u{1F1E8}\u{1F1ED}'];
+          var fh = 0, nm = String(s.name);
+          for (var ci = 0; ci < nm.length; ci++) fh = (fh * 31 + nm.charCodeAt(ci)) >>> 0;
+          glyph = FLAGS[fh % FLAGS.length];
+        }
         // Hero flag must always be visible (Jerry Dec16: sometimes not
         // visible at all). His picked flag is kept on this phone and
         // restored/re-sent if the server snapshot has none (rejoin).
@@ -1703,16 +1760,18 @@ navigator.serviceWorker.register('/sw.js').then(function(r){reg=r;if(r.waiting&&
       var fr0 = fromEl.getBoundingClientRect(), tr0 = toEl.getBoundingClientRect();
       if (!fr0.width || !tr0.width) return; /* never paint from 0,0 corner */
       var glyphs = { tomato: '\uD83C\uDF45', grenade: '\uD83D\uDCA3', mgun: '\uD83D\uDD2B', pistol: '\uD83D\uDD2B', sgun: '\uD83D\uDD2B', pie: '\uD83E\uDD67' };
-      var el = document.createElement('div'); el.className = 'thrown-item nf-retaliation';
+      var el = document.createElement('div'); el.className = 'nf-thrown';
       el.textContent = (typeof msg.itemGlyph === 'string' && msg.itemGlyph) ? msg.itemGlyph
         : (glyphs[msg.item] || (isGift ? '\uD83C\uDF81' : '\uD83C\uDF45'));
-      el.style.cssText = 'position:fixed;z-index:99990;font-size:44px;pointer-events:none;left:' + (fromEl.getBoundingClientRect().left + fromEl.getBoundingClientRect().width / 2 - 22) + 'px;top:' + (fromEl.getBoundingClientRect().top + fromEl.getBoundingClientRect().height / 2 - 22) + 'px';
+      el.style.cssText = 'position:fixed;z-index:99990;font-size:44px;line-height:1;pointer-events:none;opacity:1;visibility:visible;left:' + (fr0.left + fr0.width / 2 - 22) + 'px;top:' + (fr0.top + fr0.height / 2 - 22) + 'px';
       document.body.appendChild(el);
       var a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
       var dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
       if (el.animate) {
-        var an = el.animate([{ transform: 'translate(0,0) rotate(0deg)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(360deg)' }], { duration: 650, easing: 'ease-out' });
-        an.onfinish = function () { el.remove(); if (!isGift) { toEl.classList.remove('splat-shake'); void toEl.offsetWidth; toEl.classList.add('splat-shake'); } };
+        var an = el.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(360deg)', opacity: 1 }], { duration: 750, easing: 'ease-out', fill: 'forwards' });
+        var doneThrow = function () { el.remove(); if (!isGift) { toEl.classList.remove('splat-shake'); void toEl.offsetWidth; toEl.classList.add('splat-shake'); } };
+        an.onfinish = doneThrow;
+        setTimeout(function () { if (el.parentNode) doneThrow(); }, 1100);
       } else setTimeout(function () { el.remove(); }, 700);
     } catch (e) {}
   }
