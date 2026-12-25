@@ -1256,6 +1256,25 @@ body{background:#dcc49e!important}
 .seat[data-view-slot="1"] .ws20-strip,.seat[data-view-slot="2"] .ws20-strip,.seat[data-view-slot="3"] .ws20-strip{transform:translateX(-10%)!important}
 .seat[data-view-slot="5"] .ws20-strip,.seat[data-view-slot="6"] .ws20-strip,.seat[data-view-slot="7"] .ws20-strip{transform:translateX(-66%)!important}
 .seat.you .ws20-strip{left:50%!important;right:auto!important;top:100%!important;transform:translateX(-50%)!important}
+/* v18 action box: word inside filled/lit box; empty = thin outline, nothing inside.
+   CHECK/CALL/FOLD/D/SB/BB gray fill, BET/RAISE/ALL IN red fill, white word. */
+.ws20-strip{background:transparent!important;color:#111!important;box-shadow:none!important}
+.ws20-strip:not(:empty){background:#767d87!important;color:#fff!important;border-color:#4b5563!important;box-shadow:0 0 8px rgba(118,125,135,.85),0 1px 4px rgba(0,0,0,.45)!important;text-shadow:0 1px 2px #000!important}
+.ws20-strip[data-status="BET"]:not(:empty),.ws20-strip[data-status="RAISE"]:not(:empty),.ws20-strip[data-status="ALL IN"]:not(:empty){background:#c1121f!important;color:#fff!important;border-color:#7f1d1d!important;box-shadow:0 0 10px rgba(193,18,31,.9),0 1px 4px rgba(0,0,0,.45)!important;text-shadow:0 1px 2px #000!important}
+/* v18 rank gate: click pill -> ladder popup, top 3 sit, any buy-in no min/max */
+#white-rank{pointer-events:auto!important;cursor:pointer;bottom:calc(70px + env(safe-area-inset-bottom))!important;background:#111!important;color:#fff!important;border:1px solid #dc2626!important;border-radius:999px;padding:6px 12px;font:900 11px sans-serif;z-index:70!important}
+#white-rank-pop{position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.55);display:none;place-items:center;padding:18px;box-sizing:border-box}
+#white-rank-pop.open{display:grid}
+#white-rank-pop .wr-card{background:#fffdf4;color:#111;border:2px solid #111;border-radius:14px;max-width:340px;width:100%;max-height:86vh;overflow:auto;padding:14px 16px;box-sizing:border-box;font-family:sans-serif;box-shadow:0 18px 44px #000a}
+#white-rank-pop h2{margin:0 28px 4px 0;font-size:18px}
+#white-rank-pop .wr-sub{font-size:12px;font-weight:700;margin:0 0 10px}
+#white-rank-pop ol{margin:0;padding:0;list-style:none}
+#white-rank-pop li{display:flex;justify-content:space-between;gap:8px;padding:6px 9px;border:1px solid #d6cdb8;border-radius:8px;margin:5px 0;font-weight:800;font-size:13px;background:#fff}
+#white-rank-pop li.top3{background:#111;color:#fff;border-color:#dc2626}
+#white-rank-pop li .wr-tag{color:#c1121f;font-size:11px}
+#white-rank-pop li.top3 .wr-tag{color:#ffb3b3}
+#white-rank-pop .wr-x{float:right;width:30px;height:30px;border-radius:50%;border:2px solid #dc2626;background:#fff;color:#dc2626;font-weight:900;cursor:pointer}
+#white-rank-pop .wr-note{font-size:12px;font-weight:700;margin:10px 0 0}
 </style>
 
 <script>
@@ -1317,7 +1336,7 @@ body{background:#dcc49e!important}
      var cur=strip.textContent.replace(/ \u00b7 (D|SB|BB)$/,'');if(cur==='D'||cur==='SB'||cur==='BB')cur='';
      var base=(st==='DEALER'||st==='SMALL BLIND'||st==='BIG BLIND')?'':st; /* v17: empty box when no action/role, no stale text */
      var want=role?(base?base+' \u00b7 '+role:role):base;
-     strip.__whiteWant=want;
+     strip.__whiteWant=want;strip.classList.toggle('nf-act',!!want);strip.classList.toggle('nf-act-red',/^(BET|RAISE|ALL IN)/.test(want));
      if(strip.textContent!==want)strip.textContent=want;
      if(!strip.__whiteObs){strip.__whiteObs=new MutationObserver(function(){if(strip.__whiteWant!==undefined&&strip.textContent!==strip.__whiteWant)strip.textContent=strip.__whiteWant});strip.__whiteObs.observe(strip,{childList:true,characterData:true,subtree:true})}
    });
@@ -1328,13 +1347,42 @@ body{background:#dcc49e!important}
  /* v16 Jerry Dec25: scratchy overlay deal/muck REMOVED. Engine plays Jerry original deal.mp3 + jerry-original-muck.mp3 (nfJerryCardSounds in fresh-main). No overlay sound. */
  window.__whiteRanks=['Beginner','Rookie','Amateur','Club Regular','Contender','Sharp','Elite','Semi-Pro','Professional','Master','Grandmaster'];
  window.__whiteEliteGate=function(rank){return ['Professional','Master','Grandmaster'].indexOf(rank)>=0};
+ /* v18 rank gate ladder popup: many levels, top 3 sit, any buy-in, no min/max. Client gate;
+    server rank account not wired yet (plain gap). Creator (Jerry) never locked out of own table. */
+ function wrRank(){try{return localStorage.getItem('nf-rank')||''}catch(e){return ''}}
+ function wrCreator(){try{for(var i=0;i<localStorage.length;i++){var v=localStorage.getItem(localStorage.key(i))||'';if(/thecreator/i.test(v))return true}}catch(e){}return false}
+ function wrBuild(){
+   if(window.__nfNoRankGate||document.getElementById('white-rank'))return;
+   var pill=document.createElement('button');pill.id='white-rank';pill.type='button';
+   pill.textContent='RANK LADDER · TOP 3 SIT · ANY BUY-IN';
+   pill.setAttribute('aria-label','Open rank ladder. Top three ranks sit. Any buy-in, no minimum or maximum.');
+   var pop=document.createElement('div');pop.id='white-rank-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Rank ladder');
+   var rows=window.__whiteRanks.map(function(r,i){var top=i>=window.__whiteRanks.length-3;
+     return '<li class="'+(top?'top3':'')+'"><span>'+(i+1)+'. '+r+'</span><span class="wr-tag">'+(top?'CAN SIT':'LOCKED')+'</span></li>'}).join('');
+   pop.innerHTML='<div class="wr-card"><button class="wr-x" type="button" aria-label="Close rank ladder">×</button>'+
+     '<h2>Rank Ladder</h2><p class="wr-sub">White Elite: Professional, Master, Grandmaster only.</p><ol>'+rows+'</ol>'+
+     '<p class="wr-note">Any buy-in. No minimum. No maximum. Money never buys rank — earn it at the tables.</p>'+
+     '<p class="wr-note">Your rank: <span id="wr-your-rank"></span></p></div>';
+   document.body.appendChild(pill);document.body.appendChild(pop);
+   function show(){var y=document.getElementById('wr-your-rank');if(y)y.textContent=(wrRank()||'Not ranked yet')+(wrCreator()?' (creator)':'');pop.classList.add('open')}
+   function hide(){pop.classList.remove('open')}
+   pill.addEventListener('click',show);
+   pop.addEventListener('click',function(e){if(e.target===pop||e.target.classList.contains('wr-x'))hide()});
+   window.__whiteRankPopup=show;if(location.hash=='#rank'||/[?&]rank=1/.test(location.search))show();
+   document.addEventListener('click',function(e){
+     var b=e.target.closest&&e.target.closest('.sit-in,#sitIn');if(!b)return;
+     if(window.__nfNoRankGate||wrCreator()||!wrRank()||window.__whiteEliteGate(wrRank()))return; /* unset rank: server rank not wired, do not lock owner/tester out */
+     e.preventDefault();e.stopPropagation();show();
+   },true);
+ }
+ setTimeout(wrBuild,500);setTimeout(wrBuild,1600);
 })();
 </script>
 <style id="nf-clone-white"></style>
 <script>
 (function(){
  var cfg={"color": "white", "label": "White Elite 2 \u00b7 Top 3 Ranks \u00b7 Any Buy-In", "buyin": 0, "sb": 1, "bb": 2, "elite": true, "ranks": ["Beginner", "Rookie", "Amateur", "Club Regular", "Contender", "Sharp", "Elite", "Semi-Pro", "Professional", "Master", "Grandmaster"], "eliteRanks": ["Professional", "Master", "Grandmaster"]};
- window.__nfTable=cfg; window.__nfRanks=cfg.ranks;
+ window.__nfTable=cfg; if(!cfg.elite)window.__nfNoRankGate=true; window.__nfRanks=cfg.ranks;
  window.__nfEliteGate=function(rank){return !cfg.elite||cfg.eliteRanks.indexOf(rank)>=0};
  try{var q=new URLSearchParams(location.search);
   if(!q.has('sb')){q.set('game','holdem');q.set('seats','8');q.set('sb',cfg.sb);q.set('bb',cfg.bb);q.set('min',cfg.buyin);
