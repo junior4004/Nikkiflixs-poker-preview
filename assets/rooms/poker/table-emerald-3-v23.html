@@ -1496,10 +1496,10 @@ html,body{background:#dcc49e!important;background-image:none!important}
  /* bust zero sale popup — once per bust, between hands only */
  var bustShown=false;
  setInterval(function(){var s=heroSeat();if(!s)return;
-   var plate=s.querySelector('.nameplate span');var stack=plate?parseInt(plate.textContent.replace(/[^0-9]/g,''),10):NaN;
+   var stack=(window.__pokerTest&&window.__pokerTest.readStacks)?window.__pokerTest.readStacks()[0]:NaN;
    var wallet=parseInt(localStorage.getItem('nikkiflixs_bankroll')||'0',10);
    if(stack>0)bustShown=false;
-   if(!bustShown&&stack===0&&wallet<5000&&canPop()){
+   if(!bustShown&&stack===0&&wallet<=5000&&canPop()){
      if(showDeal('Out of coins?','Bust deal in the store — coin packs to get back in the game.'))bustShown=true;}
  },2000);
  /* leave room: 1-2 deal popups, then leave proceeds */
