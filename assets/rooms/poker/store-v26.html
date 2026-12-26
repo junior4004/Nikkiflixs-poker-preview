@@ -21,6 +21,31 @@ ul{line-height:1.7;font-size:17px}
 <main>
 <h2>Coin packs</h2>
 <div class="grid"><div class="card"><b>STARTER</b>1,000,000 coins<br><span>$1.99</span></div><div class="card"><b>VALUE</b>2,000,000 coins<br><span>$2.99</span></div><div class="card"><b>STACK</b>5,000,000 coins<br><span>$4.99</span></div><div class="card"><b>TABLE</b>12,000,000 coins<br><span>$9.99</span></div><div class="card"><b>HIGH ROLLER</b>30,000,000 coins<br><span>$19.99</span></div><div class="card"><b>WHALE</b>100,000,000 coins<br><span>$49.99</span></div><div class="card"><b>EMPIRE</b>250,000,000 coins<br><span>$99.99</span></div><div class="card"><b>POPS</b>Taunt + Mad Pops<br><span>6 for $1</span></div></div>
+<h2>This week's 3 specials</h2><p id="nf-week" style="font-weight:900"></p><div id="nf-specials" class="grid"></div>
+<p class="note">Specials rotate every week. Dynamite is a paid item — never free. Bundle price is cheaper than buying the coins and throwables separate.</p>
+<script>
+(function(){
+var WEEKS=[
+ [{name:'DYNAMITE DEAL',coins:'2,000,000',item:'Dynamite x3',price:'$3.99',sep:'$5.96 separate'},
+  {name:'FLAMETHROWER DEAL',coins:'5,000,000',item:'Flamethrower x2',price:'$6.99',sep:'$10.97 separate'},
+  {name:'SIX-SHOOTER DEAL',coins:'1,000,000',item:'Six-shooter bullets x6',price:'$2.99',sep:'$3.98 separate'}],
+ [{name:'DYNAMITE DEAL',coins:'5,000,000',item:'Dynamite x3',price:'$5.99',sep:'$7.96 separate'},
+  {name:'FLAMETHROWER DEAL',coins:'2,000,000',item:'Flamethrower x2',price:'$4.99',sep:'$8.97 separate'},
+  {name:'SIX-SHOOTER DEAL',coins:'2,000,000',item:'Six-shooter bullets x6',price:'$3.99',sep:'$4.98 separate'}],
+ [{name:'DYNAMITE DEAL',coins:'1,000,000',item:'Dynamite x3',price:'$2.99',sep:'$4.96 separate'},
+  {name:'FLAMETHROWER DEAL',coins:'12,000,000',item:'Flamethrower x2',price:'$12.99',sep:'$15.97 separate'},
+  {name:'SIX-SHOOTER DEAL',coins:'5,000,000',item:'Six-shooter bullets x6',price:'$5.99',sep:'$6.98 separate'}],
+ [{name:'DYNAMITE DEAL',coins:'12,000,000',item:'Dynamite x3',price:'$11.99',sep:'$12.96 separate'},
+  {name:'FLAMETHROWER DEAL',coins:'1,000,000',item:'Flamethrower x2',price:'$3.99',sep:'$7.97 separate'},
+  {name:'SIX-SHOOTER DEAL',coins:'12,000,000',item:'Six-shooter bullets x6',price:'$10.99',sep:'$11.98 separate'}]];
+var now=new Date(),day=(now.getDay()+6)%7,monday=new Date(now);monday.setDate(now.getDate()-day);
+var week=Math.floor(monday.getTime()/(7*864e5)),set=WEEKS[((week%4)+4)%4];
+var sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
+document.getElementById('nf-week').textContent='Week of '+monday.toLocaleDateString()+' – '+sunday.toLocaleDateString()+' · new specials every Monday';
+document.getElementById('nf-specials').innerHTML=set.map(function(x){return '<div class="card deal" style="color:#fff"><b>'+x.name+'</b>'+x.coins+' coins + '+x.item+'<br><span>'+x.price+'</span><br><small>'+x.sep+'</small></div>'}).join('');
+window.__nfSpecials=set;
+})();
+</script>
 <h2>Deals</h2>
 <div class="deal"><b>Welcome deal</b><p>Free start 1,000,000 coins. Daily top-up back to 1,000,000 if you are below it.</p></div>
 <div class="deal"><b>Bust deal</b><p>Hit zero? A pack gets you back in the game.</p></div>
