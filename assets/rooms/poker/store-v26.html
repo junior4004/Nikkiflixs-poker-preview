@@ -16,7 +16,10 @@ h2{color:#7d1420;margin:22px 0 10px}
 .note{background:#fff8ec;border:2px dashed #c1121f;border-radius:14px;padding:14px;margin:18px 0;line-height:1.45}
 a.back{display:block;text-align:center;background:#1a1205;color:#ffe7ad;border-radius:12px;padding:15px;font-weight:900;text-decoration:none;margin:18px 0}
 ul{line-height:1.7;font-size:17px}
-</style></head><body>
+header{position:relative;padding:18px 76px}
+.nf-x{position:fixed;top:10px;right:10px;z-index:9999;width:60px;height:60px;border-radius:50%;background:#c1121f;color:#fff;border:3px solid #fff;font-size:34px;font-weight:900;line-height:54px;text-align:center;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.nf-back{position:fixed;top:10px;left:10px;z-index:9999;min-height:60px;padding:0 16px;border-radius:30px;background:#1a1205;color:#ffe7ad;border:3px solid #fff;font-size:20px;font-weight:900;line-height:54px;text-align:center;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+</style></head><body><a class="nf-back" href="poker-room.html" aria-label="Back to tables">&#8592; BACK</a><a class="nf-x" href="poker-room.html" aria-label="Close store">&#10005;</a>
 <header><h1>NIKKIFLIXS STORE</h1><p>Gold coins · Throwables · Table deals</p></header>
 <main>
 <h2>Coin packs</h2>
@@ -59,4 +62,4 @@ window.__nfSpecials=set;
 </ul>
 <div class="note"><b>Checkout:</b> payment checkout is not wired yet — nothing is charged here today. Packs and deals above are the store lineup; buying opens when payments are switched on.</div>
 <a class="back" href="poker-room.html">BACK TO TABLES</a>
-</main></body></html>
+</main><script>document.querySelectorAll('.nf-x,.nf-back').forEach(function(a){a.addEventListener('click',function(e){if(history.length>1&&document.referrer){e.preventDefault();history.back();}})});</script></body></html>
