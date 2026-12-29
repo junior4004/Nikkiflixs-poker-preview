@@ -96,19 +96,13 @@
     if (lsGet(AGE_KEY) !== '1') steps.push('age');
     /* Recognized guest: 18+ is the only step that can still apply.
        Login, location, and avatar never re-block a guest. */
-    if (isGuest()) return steps;
+    if (isGuest()) { lsRemove(GUEST_KEY); ssRemove(GUEST_SESSION_KEY); }
     if (!lsGet(SESSION_KEY)) steps.push('login');
     if (LOCATION_GATE_ENABLED) {
       var loc = Number(lsGet(LOC_KEY) || 0);
       if (!loc || (Date.now() - loc) > LOC_TTL) steps.push('location');
     }
-    if (!restoreAvatar()) {
-      /* Signed-in session = existing account: never re-pick. Default face
-         only until /api/me restores the saved one; first-timers with no
-         session still pick their own. */
-      if (lsGet(SESSION_KEY) && !justSignedUp && ssGet('nikkiflixs_oauth_new') !== '1') rememberAvatar(avatarPathFor(3));
-      else steps.push('avatar');
-    }
+    if (!restoreAvatar()) steps.push('avatar'); /* Jerry 2026-12-29: real pick, never same default face */
     return steps;
   }
 
@@ -294,8 +288,8 @@
           var b = document.createElement('button');
           b.className = 'nk-btn nk-secondary';
           b.type = 'button';
-          b.textContent = configured ? ('CONTINUE WITH ' + label) : ('CONTINUE WITH ' + label + ' — SETUP PENDING');
-          b.disabled = !configured;
+          if (!configured) return; /* no fake buttons until provider credentials live */
+          b.textContent = 'CONTINUE WITH ' + label;
           if (configured) b.addEventListener('click', function () {
             location.href = API_BASE + '/api/oauth/' + provider + '/start?return=' + ret;
           });
@@ -304,7 +298,7 @@
         fetch(API_BASE + '/api/oauth/status').then(function (r) { return r.json(); }).then(function (j) {
           mk('google', 'GOOGLE', !!(j && j.google));
           mk('facebook', 'FACEBOOK', !!(j && j.facebook));
-        }).catch(function () { mk('google', 'GOOGLE', false); mk('facebook', 'FACEBOOK', false); });
+        }).catch(function () {});
       })();
       var doAuth = function (mode) {
         var u = (document.getElementById('nkUser').value || '').trim();
@@ -329,18 +323,15 @@
             if (x.j.role === 'creator') creatorLogin = true;
             if (mode === 'signup') justSignedUp = true;
             if (mode === 'login') {
-              /* Returning account: profile restored, no code, no avatar pick. */
-              if (!acct.avatar) rememberAvatar(avatarPathFor(3));
-              else if (!AVATAR_RE.test(serverAvatar)) saveAvatarToServer(acct.avatar);
               lsSet(AGE_KEY, '1');
-              finish();
+              if (!acct.avatar) showStep('avatar');
+              else { if (!AVATAR_RE.test(serverAvatar)) saveAvatarToServer(acct.avatar); finish(); }
             } else showStep('code');
           })
           .catch(function () { msg.textContent = 'Could not reach the server — check your connection and try again.'; });
       };
       document.getElementById('nkSignup').addEventListener('click', function () { doAuth('signup'); });
       document.getElementById('nkLogin').addEventListener('click', function () { doAuth('login'); });
-      addGuestButton();
     } else if (step === 'code') {
       /* ENTER CODE (Jerry 2026-12-14): right after signup/login success,
          before avatar/table. Signed-in only — the session token just
@@ -423,7 +414,6 @@
         }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
       };
       document.getElementById('nkLocBtn').addEventListener('click', askLoc);
-      addGuestButton();
     } else if (step === 'avatar') {
       var stored = AVATAR_RE.test(lsGet(AVATAR_KEY)) ? lsGet(AVATAR_KEY) : '';
       pickedAvatar = stored;
@@ -464,7 +454,6 @@
         } catch (e) {}
         finish();
       });
-      addGuestButton();
     }
   }
 
