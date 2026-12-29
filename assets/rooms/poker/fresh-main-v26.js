@@ -1,3 +1,4 @@
+document.write('<script src="wallet-sync-v1.js"><\/script>');
 document.write('<script src="fresh-main-v28-part1.js"><\/script>');
 document.write('<script src="fresh-main-v28-part2.js"><\/script>');
 document.write('<script src="fresh-main-v28-part3.js"><\/script>');

@@ -130,7 +130,7 @@
           if (AVATAR_RE.test(x.j.avatar || '')) { acct.avatar = x.j.avatar; lsSet(AVATAR_KEY, x.j.avatar); }
           else if (restoreAvatar()) { acct.avatar = lsGet(AVATAR_KEY); saveAvatarToServer(acct.avatar); }
           lsSet(ACCOUNT_KEY, JSON.stringify(acct));
-          if (typeof x.j.bankroll === 'number') lsSet('nikkiflixs_bankroll', String(x.j.bankroll));
+          lsRemove('nikkiflixs_bankroll'); /* server wallet only */
           lsSet(DONE_KEY, '1');
           try { var hero = document.querySelector('.seat.you .portrait'); if (hero && acct.avatar) hero.src = acct.avatar; } catch (e) {}
         }).catch(function () {});
@@ -323,7 +323,7 @@
             else if (restoreAvatar()) acct.avatar = lsGet(AVATAR_KEY);
             lsSet(ACCOUNT_KEY, JSON.stringify(acct));
             if (acct.avatar) lsSet(AVATAR_KEY, acct.avatar);
-            if (typeof x.j.bankroll === 'number') lsSet('nikkiflixs_bankroll', String(x.j.bankroll));
+            lsRemove('nikkiflixs_bankroll'); /* server wallet only */
             lsRemove(GUEST_KEY);
             ssRemove(GUEST_SESSION_KEY);
             if (x.j.role === 'creator') creatorLogin = true;
@@ -378,7 +378,7 @@
               codeMsg.textContent = (x.j && x.j.error) || 'That code did not work — check it and try again, or tap NO CODE — CONTINUE.';
               return;
             }
-            if (typeof x.j.bankroll === 'number') lsSet('nikkiflixs_bankroll', String(x.j.bankroll));
+            lsRemove('nikkiflixs_bankroll'); /* server wallet only */
             codeInput.value = '';
             skipBtn.textContent = 'CONTINUE';
             codeMsg.className = 'nk-msg nk-ok';
