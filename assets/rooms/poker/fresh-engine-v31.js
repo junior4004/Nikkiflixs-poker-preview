@@ -265,17 +265,7 @@ function sfx(kind){
     event.preventDefault();event.stopPropagation();
     unlockAlerts().then(function(){
       try{sfx('chips')}catch(e){}
-      try{
-        if(!window.__nfHostGreeted&&!(window.__nfSoundOff&&window.__nfSoundOff('host'))&&window.speechSynthesis){
-          window.__nfHostGreeted=true;
-          var u=new SpeechSynthesisUtterance('Welcome to Nicki Flicks Poker Club. Good luck!');
-          u.rate=1;u.pitch=1.1;u.volume=1;
-          var vs=speechSynthesis.getVoices()||[];
-          var fv=vs.filter(function(v){return /female|zira|samantha|google us english/i.test(v.name)})[0];
-          if(fv)u.voice=fv;
-          speechSynthesis.speak(u);
-        }
-      }catch(e){}
+      if(!window.__nfHostGreeted){window.__nfHostGreeted=true;window.__nfGoodLuckPending=true;}
       pendingUser=null;closeRaiseModal();waitingForBigBlind=false;
       if(mpMode){if(liveTransport&&typeof liveTransport.requestResume==='function'){liveTransport.requestResume()}mpJoined=true;mpSpectating=false;mpWaitingForNextHand=true;sitInHandNumber=handNumber;mpWantSeat=null;mpSyncHook();logEvent('sit-in-multiplayer',{hand:handNumber,pot:pot});return}
       if(stacks[localSeatAbsolute]<=0){if(creatorOn())holdSeatForReload(localSeatAbsolute);else releaseZeroHeroSeat(localSeatAbsolute);openModal(true);logEvent('sit-in-blocked-no-chips',{hand:handNumber,pot:pot});return}
@@ -413,7 +403,7 @@ function sfx(kind){
     function GF_dealOrder(){var button=dealerIndex(),order=[];for(var offset=1;offset<=8;offset++){var absoluteSeat=(button+offset)%8;if(GF_inHand(absoluteSeat))order.push(absoluteSeat)}return order} /* wsfix31 (Jerry): the deal starts with the first player LEFT of the dealer — never the player on the right first and continues CLOCKWISE, one card at a time around the table; the second card goes in the same clockwise order and the dealer gets his last. Betting action runs clockwise the same way (GF_actionOrder). */
     function GF_seedDisplayHands(){GF_deck=GF_newDeck();var order=GF_dealOrder();demoHands=[[],[],[],[],[],[],[],[]];boardCards=[];for(var b=0;b<5;b++)boardCards.push(GF_deck.pop());for(var h=0;h<activeConfig.holeCards;h++){order.forEach(function(seat){demoHands[seat].push(GF_deck.pop())})}/* wsfix30: one card at a time clockwise from left of dealer, dealer last — same as the real deal. wsfix28: board cards paint only when revealed (GF_revealBoard) — never written to the DOM face-down */}
     function GF_startLocalBots(){ /* wsfix28 preview: local bot game only, no server wait. Bots play the first hand now; the hero joins the NEXT hand (continuous-play law: SIT IN waits out the current hand). */
-      setTimeout(function(){if(mpMode||liveSnapshotActive||handRunning)return;logEvent('local-bot-play',{hand:handNumber});pendingJoinNextHand=true;heroStaySeated=true;GF_startHand();},350);
+      setTimeout(function(){if(mpMode||liveSnapshotActive||handRunning)return;logEvent('local-bot-play',{hand:handNumber});pendingJoinNextHand=true;heroStaySeated=true;if(!window.__nfHostGreeted){window.__nfHostGreeted=true;window.__nfGoodLuckPending=true;}GF_startHand();},350);
     }
     var liveSoloKilled=false;var liveEverSnapshot=false;var nfLastPaintSig='',nfLastPaintHand=-1,nfPaintedOnce=false,nfSpecSig='',nfSpecPainted=false;
     var nfLiveBetsPrev=null,nfLivePotPrev=0,nfLiveHandPrev=-1,nfLiveFoldedPrev={};
@@ -441,6 +431,10 @@ function sfx(kind){
       later(2050,function(){deck.className='deck';GF_deal()});
     }
     function GF_deal(){
+      if(window.__nfGoodLuckPending){window.__nfGoodLuckPending=false;window.__nfGoodLuckShown=true;
+        var b=document.createElement('div');b.id='nfGoodLuck';b.textContent='Good luck!';
+        b.style.cssText='position:fixed;right:84px;top:118px;z-index:99980;background:#fff8ec;color:#1a1205;border:2px solid #b8862f;border-radius:14px;padding:8px 14px;font:800 16px sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:none';
+        document.body.appendChild(b);setTimeout(function(){if(b.parentNode)b.remove()},2600);}
       motion.innerHTML=''; /* wsfix31: no leftover flight from the last hand may cross the table before the first card — the first card dealt goes straight to the player LEFT of the dealer, then clockwise, dealer last */
       var order=GF_dealOrder(),cards=[];
       for(var round=0;round<activeConfig.holeCards;round++){order.forEach(function(seat){cards.push(seats[seat].querySelectorAll('.hole')[round])})}
