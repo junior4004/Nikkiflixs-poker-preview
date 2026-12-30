@@ -64,10 +64,10 @@
     if (hero) hero.src = me.avatar;
   });
   if (asyncLoad || document.readyState !== 'loading') {
-    var s = document.createElement('script'); s.src = 'fresh-engine-v32.js?v=32';
+    var s = document.createElement('script'); s.src = 'fresh-engine-v32.js?v=33';
     document.body.appendChild(s);
   } else {
-    document.write('<script src="fresh-engine-v32.js?v=32"><\/script>');
+    document.write('<script src="fresh-engine-v32.js?v=33"><\/script>');
   }
   }
 })();
