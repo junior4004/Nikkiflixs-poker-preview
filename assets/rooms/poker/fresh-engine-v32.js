@@ -1,4 +1,4 @@
-/* Nikkiflixs poker engine v33 green-timer rejoin — one clean file, recloned 2026-12-29.
+/* Nikkiflixs poker engine v34 owner TOP UP + v33 green-timer rejoin — one clean file, recloned 2026-12-29.
    Root fixes: hero dealt into first hand; creator table always starts;
    bank starts at server balance; creator top-up stays local. */
 
@@ -54,6 +54,38 @@
    x.addEventListener('click',function(e){nfSaveSeat();
     if(Date.now()-armed>3500){e.preventDefault();e.stopPropagation();armed=Date.now();x.classList.add('nf-armed');x.setAttribute('aria-label','Tap again to leave the table');
      setTimeout(function(){x.classList.remove('nf-armed');x.setAttribute('aria-label','Exit to poker room')},3500);}});})();
+
+  /* v34 Jerry Dec30: owner-only TOP UP in the menu box. Server-gated:
+     button exists only when /api/me said owner; endpoint re-checks owner
+     server-side. One tap = +5,000,000 server wallet + stack (now if hero
+     is out/folded/bust, else queued cleanly to next hand, no restart). */
+  (function(){if(!window.__nfOwner)return;var menu=document.getElementById('nf-menu');if(!menu)return;
+   var b=document.createElement('button');b.id='nf-topup-btn';b.type='button';b.textContent='TOP UP +5,000,000';
+   b.style.cssText='display:block;width:100%;min-height:44px;margin:0 0 10px;border-radius:10px;border:1px solid #ffd968;background:linear-gradient(180deg,#8a6414,#5c4108);color:#fff3cf;font:800 15px/1 sans-serif;letter-spacing:.03em;cursor:pointer;-webkit-tap-highlight-color:transparent';
+   menu.insertBefore(b,menu.firstChild);
+   var busy=false;
+   b.addEventListener('click',function(ev){ev.stopPropagation();if(busy)return;busy=true;b.textContent='TOPPING UP…';
+    var tok='';try{tok=localStorage.getItem('nikkiflixs_session')||''}catch(e){}
+    fetch('https://129-146-136-28.sslip.io/api/wallet/owner-topup',{method:'POST',
+     headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},
+     body:JSON.stringify({idem:Date.now()+'-'+Math.random().toString(36).slice(2,10)})})
+    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+    .then(function(res){busy=false;
+     if(!res.ok||typeof res.j.coins!=='number'){b.textContent='TOP UP FAILED — TAP AGAIN';return}
+     bank=res.j.coins;if(window.__nfSetServerCoins)window.__nfSetServerCoins(res.j.coins);
+     var inLiveHand=handRunning&&!sittingOut[localSeatAbsolute]&&!handFolded[localSeatAbsolute]&&!seats[localSeatAbsolute].classList.contains('empty-seat')&&!seats[localSeatAbsolute].classList.contains('folded')&&!seats[localSeatAbsolute].classList.contains('out-of-chips');
+     if(inLiveHand){window.__nfPendingTopUp=(window.__nfPendingTopUp||0)+5000000;b.textContent='TOPPED UP — STACK NEXT HAND';}
+     else{var wasOut=stacks[localSeatAbsolute]<=0||seats[localSeatAbsolute].classList.contains('out-of-chips')||seats[localSeatAbsolute].classList.contains('empty-seat');
+      setStack(localSeatAbsolute,stacks[localSeatAbsolute]+5000000);
+      clearTimeout(seatHoldTimer);seatHoldTimer=null;seatHoldUntil=0;
+      seats[localSeatAbsolute].classList.remove('empty-seat','out-of-chips');
+      if(wasOut||sittingOut[localSeatAbsolute]){pendingJoinNextHand=true;heroStaySeated=true;sittingOut[localSeatAbsolute]=true;handFolded[localSeatAbsolute]=true;sitInHandNumber=handNumber;seats[localSeatAbsolute].classList.add('folded');}
+      b.textContent='TOPPED UP +5,000,000';}
+     paintHeroBalance();nfSaveSeat();
+     logEvent('owner-topup',{coins:res.j.coins,stack:stacks[localSeatAbsolute],queued:!!window.__nfPendingTopUp});
+     setTimeout(function(){b.textContent='TOP UP +5,000,000'},2600);})
+    .catch(function(){busy=false;b.textContent='TOP UP FAILED — TAP AGAIN'});});
+  })();
  /* wsfix28: once hero sits in he stays seated hand after hand — no kick-out, no re-sit-in between hands. Cleared only when he leaves the table himself. */
   function applyCreatorReset(src,force,amount){
     /* the reset itself: BETWEEN hands only; automatic resets fire only
@@ -143,6 +175,7 @@
     
   }
   function prepareNextHand(){
+    if(window.__nfPendingTopUp){var _tu=window.__nfPendingTopUp;window.__nfPendingTopUp=0;setStack(localSeatAbsolute,stacks[localSeatAbsolute]+_tu);seats[localSeatAbsolute].classList.remove('out-of-chips');logEvent('owner-topup-stack-applied',{amount:_tu,stack:stacks[localSeatAbsolute]})}
     if(pendingAdminRefill){pendingAdminRefill=false;applyCreatorReset('admin-between-hands',true,5000000)}else if(pendingCreatorReset){pendingCreatorReset=false;if(creatorOn())applyCreatorReset('auto-between-hands',false)}
     var rotatedOut=false;
     seats.forEach(function(seat,index){

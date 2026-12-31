@@ -28,6 +28,7 @@
   function start(me, asyncLoad) {
   var balance = Number(me.coins != null ? me.coins : me.bankroll) || 0;
   window.__nfServerCoins = balance;
+  window.__nfOwner = !!me.owner;
   try {
     localStorage.setItem('nikkiflixs_avatar', me.avatar);
     localStorage.setItem('nikkiflixs_account', JSON.stringify({ username: me.username, role: me.role, avatar: me.avatar }));
@@ -58,16 +59,17 @@
       return set.call(this, k, v);
     };
   } catch (e) {}
-  window.__NIKKIFLIXS_CLUB__ = { balance: function () { return balance; }, me: me };
+  window.__nfSetServerCoins = function (v) { balance = Number(v) || 0; window.__nfServerCoins = balance; };
+  window.__NIKKIFLIXS_CLUB__ = { balance: function () { return balance; }, me: me, owner: !!me.owner };
   document.addEventListener('DOMContentLoaded', function () {
     var hero = document.querySelector('.seat.you .portrait');
     if (hero) hero.src = me.avatar;
   });
   if (asyncLoad || document.readyState !== 'loading') {
-    var s = document.createElement('script'); s.src = 'fresh-engine-v32.js?v=33';
+    var s = document.createElement('script'); s.src = 'fresh-engine-v32.js?v=34';
     document.body.appendChild(s);
   } else {
-    document.write('<script src="fresh-engine-v32.js?v=33"><\/script>');
+    document.write('<script src="fresh-engine-v32.js?v=34"><\/script>');
   }
   }
 })();

@@ -73,11 +73,11 @@ async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{
 function buildTables(){
   const colors=[['Red','#a51f2a'],['Black','#222222'],['Blue','#2a6db0'],['Brown','#8a5a33'],['Emerald','#14805f'],['Gold','#c99a2e'],['Purple','#7440a8'],['Turquoise','#14919e']];
   const tiers=[1,2,3,4,5];
-  let h='<a class="tbl white" href="table-white-1-v32.html?v=33"><span>White Elite 1</span><span class="seat">PLAY</span></a>'
-      +'<a class="tbl white" href="table-white-2-v32.html?v=33"><span>White Elite 2</span><span class="seat">PLAY</span></a>'
+  let h='<a class="tbl white" href="table-white-1-v32.html?v=34"><span>White Elite 1</span><span class="seat">PLAY</span></a>'
+      +'<a class="tbl white" href="table-white-2-v32.html?v=34"><span>White Elite 2</span><span class="seat">PLAY</span></a>'
       +'<a class="tbl" style="background:linear-gradient(135deg,#c1121f,#5e0810)" href="store-v27.html"><span>Store</span><span class="seat">OPEN</span></a>';
   for(const[name,hex]of colors){h+='<h2>'+name+' tables</h2>';
-    tiers.forEach((t,i)=>{h+='<a class="tbl" style="background:linear-gradient(135deg,'+hex+',#120a06)" href="table-'+name.toLowerCase()+'-'+(i+1)+'-v32.html?v=33"><span>'+name+' '+(i+1)+'</span><span class="seat">PLAY</span></a>'})}
+    tiers.forEach((t,i)=>{h+='<a class="tbl" style="background:linear-gradient(135deg,'+hex+',#120a06)" href="table-'+name.toLowerCase()+'-'+(i+1)+'-v32.html?v=34"><span>'+name+' '+(i+1)+'</span><span class="seat">PLAY</span></a>'})}
   $('tables').innerHTML=h;
 }
 async function enter(){
