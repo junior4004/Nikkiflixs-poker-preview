@@ -12,17 +12,17 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
   }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
-  var css = 'background:linear-gradient(180deg,#241a12,#171115);border:1px solid #d8a94b;border-radius:14px;padding:14px;margin:10px 0;color:#ffe9a8;font-family:sans-serif';
-  var btn = 'display:block;width:100%;min-height:48px;margin-top:10px;border-radius:10px;border:1px solid #ffd968;background:linear-gradient(180deg,#8a6414,#5c4108);color:#fff3cf;font:800 15px/1 sans-serif;cursor:pointer';
+  var css = 'background:linear-gradient(150deg,#5b21d6,#1c0b45 60%,#7a1030);border:2px solid #ffd968;border-radius:20px;padding:16px;margin:0 0 12px;color:#fff;font-family:sans-serif;box-shadow:0 14px 34px #000b,inset 0 1px 0 #ffffff55';
+  var btn = 'display:block;width:100%;min-height:52px;margin-top:11px;border-radius:14px;border:0;background:linear-gradient(180deg,#4be363,#0e9e2e);box-shadow:0 5px 0 #076b1e,inset 0 1px 0 #ffffff88;color:#fff;font:900 16px/1 sans-serif;cursor:pointer;text-shadow:0 1px 2px #0007';
   var btnOff = btn + ';opacity:.45;cursor:default';
   function card(title, body, btnText, enabled, id) {
-    return '<div style="' + css + '"><div style="font:800 16px/1.2 sans-serif">' + title + '</div>' +
-      '<div style="font-size:14px;line-height:1.45;margin-top:6px;color:#e8ddc4">' + body + '</div>' +
+    return '<div style="' + css + '"><div style="font:900 18px/1.2 sans-serif;color:#ffd968;text-shadow:0 2px 8px #000">' + title + '</div>' +
+      '<div style="font-size:14px;line-height:1.45;margin-top:6px;color:#f7f0ff;text-shadow:0 1px 4px #000">' + body + '</div>' +
       (btnText ? '<button type="button" id="' + id + '" style="' + (enabled ? btn : btnOff) + '"' + (enabled ? '' : ' disabled') + '>' + btnText + '</button>' : '') + '</div>';
   }
   function render(st, msg) {
-    var h = '<div style="font:800 18px/1.2 sans-serif;color:#ffe9a8;margin:6px 0">BONUSES</div>';
-    if (msg) h += '<div style="background:#2c2110;border:1px solid #ffd968;border-radius:10px;padding:10px;margin:8px 0;color:#fff3cf;font:700 14px/1.4 sans-serif">' + msg + '</div>';
+    var h = '<h2 style="margin:24px 2px 11px;font:900 21px/1.2 sans-serif;letter-spacing:.05em;color:#fff;text-shadow:0 0 14px #ff2fb388,0 2px 3px #000">BONUSES &amp; QUESTS</h2>';
+    if (msg) h += '<div style="background:linear-gradient(180deg,#0e9e2e,#076b1e);border:2px solid #ffd968;border-radius:10px;padding:10px;margin:8px 0;color:#fff3cf;font:700 14px/1.4 sans-serif">' + msg + '</div>';
     h += card('Daily top-up — back to 1,000,000',
       st.daily.claimed_today ? 'Claimed today. Come back tomorrow.' :
         (st.daily.can_claim ? 'You are below 1,000,000 gold coins. Tap to top back up to 1,000,000. Once a day.' :
@@ -50,14 +50,23 @@
     wire('nf-b-daily', function () { post('/api/wallet/daily').then(function (r) { load(r.j.topped ? 'Topped up +' + fmt(r.j.added) + ' — wallet ' + fmt(r.j.coins) + '.' : (r.j.reason || 'No top-up right now.')); }); });
     wire('nf-b-bust', function () { post('/api/bonus/bust', { idem: Date.now() + '-' + Math.random().toString(36).slice(2, 10) }).then(function (r) { load(r.ok ? 'Bust bonus +' + fmt(r.j.added) + ' — wallet ' + fmt(r.j.coins) + '.' : r.j.error); }); });
     wire('nf-b-ref', function () { var code = (document.getElementById('nf-b-refcode') || {}).value || ''; post('/api/bonus/referral', { code: code }).then(function (r) { load(r.ok ? 'Referral paid — you and your friend each got 250,000.' : r.j.error); }); });
-    wire('nf-b-first', function () { location.href = 'store-v35.html?v=35'; });
-    wire('nf-b-store', function () { location.href = 'store-v35.html?v=35'; });
+    wire('nf-b-first', function () { location.href = 'store-v35.html?v=36'; });
+    wire('nf-b-store', function () { location.href = 'store-v35.html?v=36'; });
+  }
+  function syncBal() {
+    var b = document.getElementById('bal'); if (!b || !tok()) return;
+    fetch(API + '/api/me', { headers: { Authorization: 'Bearer ' + tok() } })
+      .then(function (r) { return r.json(); })
+      .then(function (me) { if (typeof me.coins === 'number') b.textContent = 'GC ' + fmt(me.coins); })
+      .catch(function () {});
   }
   function load(msg) {
+    syncBal();
     post('/api/bonus/status').then(function (r) {
       if (!r.ok) { box.innerHTML = card('Bonuses', 'Log in first — bonuses are tied to your account.', '', false, ''); return; }
       render(r.j, msg);
     }).catch(function () { box.innerHTML = card('Bonuses', 'Could not reach the server — try again in a minute.', '', false, ''); });
   }
+  document.addEventListener('nf-wallet-changed', function () { load(); });
   load();
 })();

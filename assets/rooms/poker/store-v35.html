@@ -34,21 +34,21 @@ a.back{display:block;text-align:center;background:#ffd75e;color:#1a1205;border-r
 #msg{font-size:16px;line-height:1.45;margin:10px 0 0;color:#ffe9b0}
 footer{text-align:center;color:#8a7a4d;font-size:13px;padding:0 16px 26px;line-height:1.5}
 </style></head><body>
-<a class="nf-back" href="club-v3.html?v=35" aria-label="Back to tables">&#8592; BACK</a>
-<a class="nf-x" href="club-v3.html?v=35" aria-label="Close store">&#10005;</a>
+<a class="nf-back" href="club-v3.html?v=36" aria-label="Back to tables">&#8592; BACK</a>
+<a class="nf-x" href="club-v3.html?v=36" aria-label="Close store">&#10005;</a>
 <header><h1>NIKKIFLIXS STORE</h1><p>Gold coins &middot; Throwables &middot; Table deals</p>
 <div id="bal">Gold coins: sign in to see your balance</div></header>
 <main>
 <h2>Gold coin packs</h2><p class="sub">Paid coins land in your account balance right away.</p>
 <div class="grid" id="coins"></div>
-<h2>This week&rsquo;s specials</h2><p class="sub" id="week"></p>
+<h2 id="specialsHead" style="scroll-margin-top:14px">This week&rsquo;s specials</h2><p class="sub" id="week"></p>
 <div class="grid" id="specials"></div>
 <p class="note">Specials rotate every Monday. Dynamite is a paid item &mdash; never free. A bundle costs less than the coins and throwables bought separate.</p>
 <h2>Throwables</h2><p class="sub">For throwing at the table. Yours to keep until you throw them.</p>
 <div class="grid" id="throwables"></div>
 <div id="nf-bonus-cards"></div>
 <div class="note" id="checkout-note">Loading checkout&hellip;</div>
-<a class="back" href="club-v3.html?v=35">BACK TO TABLES</a>
+<a class="back" href="club-v3.html?v=36">BACK TO TABLES</a>
 </main>
 <footer>Gold coins are for play at Nikkiflixs tables. Every game is 100% random and fair &mdash; nobody&rsquo;s coins buy better cards.</footer>
 <div id="sheet" role="dialog" aria-label="Checkout">
@@ -92,7 +92,7 @@ function card(e,deal){
  else if(!CAT.checkout_enabled){b.textContent="Checkout opens after setup";b.disabled=true}
  else{b.textContent="BUY — $"+e.price}
  b.addEventListener("click",function(){
-  if(!signedIn){location.href="club-v3.html?v=35";return}
+  if(!signedIn){location.href="club-v3.html?v=36";return}
   if(CAT.checkout_enabled)openSheet(e);
  });
  d.appendChild(b);return d;
@@ -111,6 +111,7 @@ function render(){
   CAT.checkout_enabled?
   "Checkout is PayPal. You approve the exact price in PayPal — coins and throwables land in your account as soon as PayPal confirms.":
   "Checkout opens after setup. The packs and prices above are the store lineup — nothing can be charged yet.";
+ if(location.hash==="#specials"){var sh=document.getElementById("specialsHead");if(sh)setTimeout(function(){sh.scrollIntoView()},60);}
 }
 function setBal(n){document.getElementById("bal").textContent="Your gold coins: "+fmt(n);
  try{localStorage.setItem("nikkiflixs_bankroll",String(Math.max(0,Math.floor(n))))}catch(e){}}
@@ -176,4 +177,4 @@ if(tok()){
 }
 })();
 </script>
-<script src="bonus-cards.js?v=35" defer></script></body></html>
+<script src="bonus-cards.js?v=36" defer></script></body></html>
