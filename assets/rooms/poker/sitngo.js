@@ -42,7 +42,7 @@ var handNo=0,button=0,board=[],deck=[],pot=0,currentBet=0,minRaise=0,street=0,ha
 var testElapsedShift=0;
 
 function show(id){['lobbyScreen','waitScreen','wheelScreen','tableScreen','resultScreen'].forEach(function(x){$(x).hidden=x!==id})}
-function toClub(){location.href='club-v3.html?v=36'}
+function toClub(){location.href='club-v3.html?v=37'}
 
 /* ---------- menu (owner TOP UP preserved) + X two-tap ---------- */
 var xArmed=0;

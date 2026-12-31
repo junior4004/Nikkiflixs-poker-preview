@@ -50,8 +50,8 @@
     wire('nf-b-daily', function () { post('/api/wallet/daily').then(function (r) { load(r.j.topped ? 'Topped up +' + fmt(r.j.added) + ' — wallet ' + fmt(r.j.coins) + '.' : (r.j.reason || 'No top-up right now.')); }); });
     wire('nf-b-bust', function () { post('/api/bonus/bust', { idem: Date.now() + '-' + Math.random().toString(36).slice(2, 10) }).then(function (r) { load(r.ok ? 'Bust bonus +' + fmt(r.j.added) + ' — wallet ' + fmt(r.j.coins) + '.' : r.j.error); }); });
     wire('nf-b-ref', function () { var code = (document.getElementById('nf-b-refcode') || {}).value || ''; post('/api/bonus/referral', { code: code }).then(function (r) { load(r.ok ? 'Referral paid — you and your friend each got 250,000.' : r.j.error); }); });
-    wire('nf-b-first', function () { location.href = 'store-v35.html?v=36'; });
-    wire('nf-b-store', function () { location.href = 'store-v35.html?v=36'; });
+    wire('nf-b-first', function () { location.href = 'store-v35.html?v=37'; });
+    wire('nf-b-store', function () { location.href = 'store-v35.html?v=37'; });
   }
   function syncBal() {
     var b = document.getElementById('bal'); if (!b || !tok()) return;

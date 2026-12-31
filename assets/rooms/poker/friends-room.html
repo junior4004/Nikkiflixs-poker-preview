@@ -144,8 +144,8 @@ const $=id=>document.getElementById(id);
 const tok=()=>localStorage.getItem('nikkiflixs_session')||localStorage.getItem('nikkiflixs_session_token')||'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* where BACK returns: exact page we came from (table or lobby) */
-let from=q.get('from')||'club-v3.html?v=36';
-if(!/^(club-v3|table-[a-z]+-[0-9]+-v[0-9]+)\.html(\?[^#]*)?$/.test(from))from='club-v3.html?v=36';
+let from=q.get('from')||'club-v3.html?v=37';
+if(!/^(club-v3|table-[a-z]+-[0-9]+-v[0-9]+)\.html(\?[^#]*)?$/.test(from))from='club-v3.html?v=37';
 const tableMatch=from.match(/^(table-[a-z]+-[0-9]+-v[0-9]+)\.html/);
 const myTable=tableMatch?tableMatch[1]:'';
 const prettyTable=t=>String(t||'').replace('table-','').replace(/-v[0-9]+$/,'').replace('-',' ').replace(/\b\w/g,c=>c.toUpperCase());
@@ -201,7 +201,7 @@ function renderList(){
   if(data.mail&&data.mail.length)mh+='<button class="ghost" id="mailRead">MARK READ</button>';
   $('mailBox').innerHTML=mh;
   const mr=$('mailRead');if(mr)mr.onclick=()=>api('POST','/api/mail-read',{}).then(refresh).catch(e=>toast(e.message));
-  $('mailBox').querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>location.href=b.dataset.join+'.html?v=36&hold=1');
+  $('mailBox').querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>location.href=b.dataset.join+'.html?v=37&hold=1');
   /* groups + friends, unread first then online then name */
   let h='';
   const groups=(data.groups||[]).filter(g=>!term||g.name.toLowerCase().includes(term)||g.members.some(m=>m.username.toLowerCase().includes(term)));
@@ -234,7 +234,7 @@ function renderList(){
     if(e.target.closest('[data-join]'))return;
     openFriend(r.dataset.friend);
   });
-  $('listBox').querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>location.href=b.dataset.join+'.html?v=36');
+  $('listBox').querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>location.href=b.dataset.join+'.html?v=37');
 }
 $('search').addEventListener('input',renderList);
 /* ---- thread ---- */
@@ -247,7 +247,7 @@ function openFriend(name){
   $('tStatus').textContent=statusOf(f);$('tStatus').className='st'+(f.online?'':' off');
   $('tInvite').hidden=!myTable;
   $('tJoin').hidden=!(f.online&&f.table&&f.table!==myTable);
-  if(f.table)$('tJoin').onclick=()=>location.href=f.table+'.html?v=36';
+  if(f.table)$('tJoin').onclick=()=>location.href=f.table+'.html?v=37';
   $('hTitle').textContent=name;$('hSub').textContent=statusOf(f);
   startThread();
 }

@@ -23,7 +23,7 @@ function tryRedeem(){
   api('POST','/api/invite-redeem',{token:t}).then(function(r){
     try{localStorage.removeItem('nf_invite')}catch(e){}
     banner('You are friends with '+r.inviter+(r.hold?' — your seat is held 10 minutes.':''));
-    if(r.hold&&!myTable)setTimeout(function(){location.href=r.hold.table+'.html?v=36&hold=1'},1600);
+    if(r.hold&&!myTable)setTimeout(function(){location.href=r.hold.table+'.html?v=37&hold=1'},1600);
     refresh();
   }).catch(function(){try{localStorage.removeItem('nf_invite')}catch(e){}});
 }
@@ -42,7 +42,7 @@ var pill=document.createElement('button');pill.className='nf-fr-pill';
 pill.innerHTML='FRIENDS<span class="nf-fr-badge" style="display:none"></span>';
 pill.onclick=function(){
   var here=location.pathname.split('/').pop()+location.search;
-  location.href='friends-room.html?v=36&from='+encodeURIComponent(here);
+  location.href='friends-room.html?v=37&from='+encodeURIComponent(here);
 };
 var onLobby=/club-v3\.html$/.test(location.pathname);
 function mount(){
