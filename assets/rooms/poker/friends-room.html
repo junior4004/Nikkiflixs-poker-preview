@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Friends &amp; Chat — Nikkiflixs Poker Club</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#2a1408 0%,#140806 55%,#0a0403 100%);color:#fffaf2;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(180deg,#1d0f06,#140806);border-bottom:2px solid #b8862f;flex:0 0 auto}
+.back{flex:0 0 auto;background:linear-gradient(180deg,#a01c29,#6d1119);color:#ffe9b0;border:2px solid #efc46e;border-radius:999px;padding:10px 16px;font:800 14px system-ui;letter-spacing:.04em;cursor:pointer;min-height:44px}
+.htitle{flex:1;min-width:0}
+.htitle b{display:block;font-family:Georgia,serif;color:#f5cf6d;font-size:21px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htitle small{color:#d8c9a8;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(16px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto}
+[hidden]{display:none!important}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.act{padding:14px 8px;border-radius:13px;border:2px solid #c9a24d;background:linear-gradient(180deg,#2a1a0a,#1a0f05);color:#f2c76f;font:800 14.5px system-ui;letter-spacing:.03em;cursor:pointer;min-height:52px}
+.act.hot{background:linear-gradient(180deg,#a01c29,#6d1119);color:#ffe9b0;border-color:#efc46e}
+.search{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #77592c;background:#0d0603;color:#fff;font-size:16px;margin-bottom:12px}
+h2{color:#f5cf6d;font-size:14px;letter-spacing:.14em;margin:16px 2px 8px;text-transform:uppercase}
+.row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;border-radius:15px;border:1px solid #6e5226;background:linear-gradient(170deg,#211207,#150b04);color:#fffaf2;cursor:pointer;font-family:system-ui}
+.row:active{border-color:#efc46e}
+.av{position:relative;flex:0 0 auto;width:52px;height:52px;border-radius:50%;background:linear-gradient(160deg,#8a6a34,#4a3512);border:2px solid #c9a24d;display:flex;align-items:center;justify-content:center;font:900 21px Georgia,serif;color:#ffe9b0;overflow:visible}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.dot{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#5a5a5a;border:2.5px solid #150b04}
+.dot.on{background:#37d67a}
+.gav{border-radius:16px}.gav img{border-radius:14px}
+.who{flex:1;min-width:0}
+.who b{display:block;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;color:#cbbda6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.who small.st{color:#9fe8a9;font-weight:700}
+.who small.st.off{color:#9c8a6a;font-weight:600}
+.badge{flex:0 0 auto;background:#c1121f;color:#fff;border:2px solid #efc46e;border-radius:999px;min-width:28px;height:28px;padding:0 8px;display:flex;align-items:center;justify-content:center;font:900 14px system-ui}
+.join{flex:0 0 auto;background:linear-gradient(180deg,#1e7a3c,#0f4d24);color:#eaffef;border:2px solid #37d67a;border-radius:10px;padding:10px 12px;font:900 13px system-ui;cursor:pointer;min-height:44px}
+.note{color:#d5cabe;font-size:14.5px;line-height:1.5;text-align:center;padding:22px 10px}
+.mail{display:flex;align-items:center;gap:11px;padding:12px;margin-bottom:8px;border-radius:15px;border:2px solid #efc46e;background:linear-gradient(170deg,#33190a,#1d0f06)}
+.mail .who small{white-space:normal}
+.card{background:#1d0f06;border:2px solid #b8862f;border-radius:16px;padding:16px;margin-bottom:12px}
+.card p{color:#e8dcc0;line-height:1.5;margin:0 0 12px;font-size:15px}
+.in{width:100%;padding:14px;border-radius:11px;border:1px solid #77592c;background:#0a0503;color:#fff;font-size:16px;margin:6px 0}
+.big{width:100%;padding:15px;border-radius:12px;border:2px solid #efc46e;background:linear-gradient(180deg,#a01c29,#6d1119);color:#ffe9b0;font:900 16px system-ui;letter-spacing:.04em;cursor:pointer;margin:6px 0;min-height:54px}
+.ghost{width:100%;padding:13px;border-radius:12px;border:1px solid #77592c;background:#241708;color:#f2c76f;font:800 14.5px system-ui;cursor:pointer;margin:6px 0;min-height:50px}
+.msgline{min-height:22px;color:#ffd968;font-size:14.5px;text-align:center;margin:8px 0}
+.pick{display:flex;align-items:center;gap:11px;padding:10px 12px;margin-bottom:8px;border-radius:13px;border:1px solid #6e5226;background:#170c05;cursor:pointer}
+.pick.sel{border-color:#efc46e;background:#2a1808}
+.pick .box{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid #c9a24d;display:flex;align-items:center;justify-content:center;color:#1a1005;font-weight:900}
+.pick.sel .box{background:#efc46e}
+/* thread */
+#threadView{display:flex;flex-direction:column;height:100%}
+.thead{display:flex;align-items:center;gap:10px;padding:2px 0 10px;border-bottom:1px solid #6e5226;flex:0 0 auto}
+.thead .av{width:46px;height:46px;font-size:18px}
+.thead .who{min-width:64px}
+.tbtn{flex:0 0 auto;padding:10px 12px;border-radius:10px;border:1px solid #c9a24d;background:#241708;color:#f2c76f;font:800 12.5px system-ui;cursor:pointer;min-height:44px}
+.tbtn.hot{background:linear-gradient(180deg,#a01c29,#6d1119);color:#ffe9b0;border-color:#efc46e}
+#msgs{flex:1;overflow-y:auto;padding:12px 2px;-webkit-overflow-scrolling:touch}
+.older{display:block;margin:0 auto 12px;padding:10px 18px;border-radius:999px;border:1px solid #77592c;background:#1d1108;color:#f2c76f;font:800 13px system-ui;cursor:pointer;min-height:42px}
+.mrow{display:flex;gap:8px;margin:0 0 10px;align-items:flex-end}
+.mrow.me{flex-direction:row-reverse}
+.mrow .av{width:32px;height:32px;font-size:13px;border-width:1.5px}
+.bub{max-width:76%;padding:10px 13px;border-radius:17px;font-size:15.5px;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
+.mrow.them .bub{background:#2a1c10;border:1px solid #6e5226;border-bottom-left-radius:5px}
+.mrow.me .bub{background:linear-gradient(180deg,#c99a2e,#8a6414);color:#1d1200;font-weight:600;border-bottom-right-radius:5px}
+.bub .frm{display:block;font-size:12px;font-weight:800;color:#f2c76f;margin-bottom:3px}
+.bub .tm{display:block;font-size:11px;opacity:.65;margin-top:4px;text-align:right}
+.sendrow{flex:0 0 auto;display:flex;gap:8px;padding-top:10px;border-top:1px solid #6e5226}
+.sendrow input{flex:1;min-width:0;padding:14px;border-radius:999px;border:1px solid #77592c;background:#0a0503;color:#fff;font-size:16px}
+.sendrow button{flex:0 0 auto;padding:0 22px;border-radius:999px;border:2px solid #efc46e;background:linear-gradient(180deg,#a01c29,#6d1119);color:#ffe9b0;font:900 15px system-ui;cursor:pointer;min-height:52px}
+.menu{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.menu .sheet{width:min(560px,100%);background:#1d0f06;border-top:2px solid #b8862f;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.menu h3{margin:0 0 12px;color:#f5cf6d;font-family:Georgia,serif;font-size:19px;text-align:center}
+.menu button{width:100%;padding:15px;margin:5px 0;border-radius:12px;border:1px solid #77592c;background:#241708;color:#fffaf2;font:800 15.5px system-ui;cursor:pointer;min-height:54px}
+.menu button.danger{color:#ff9d9d;border-color:#8a2a2a}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;background:#170b09;color:#ffe9b0;border:2px solid #efc46e;border-radius:13px;padding:13px 16px;font:700 14.5px system-ui;box-shadow:0 10px 30px #000;max-width:92vw;text-align:center}
+</style></head><body>
+<header>
+  <button class="back" id="backBtn">‹ BACK</button>
+  <div class="htitle"><b id="hTitle">Friends &amp; Chat</b><small id="hSub">Nikkiflixs Poker Club</small></div>
+</header>
+<main>
+  <!-- LIST -->
+  <section id="listView">
+    <div class="actions">
+      <button class="act hot" id="addBtn">＋ ADD FRIEND</button>
+      <button class="act" id="groupBtn">＋ NEW GROUP</button>
+    </div>
+    <input class="search" id="search" placeholder="Search friends and groups" autocapitalize="none">
+    <div id="mailBox"></div>
+    <div id="listBox"><p class="note">Loading your friends…</p></div>
+    <button class="ghost" id="inviteBtn">INVITE A FRIEND TO NIKKIFLIXS</button>
+    <div class="msgline" id="listMsg"></div>
+  </section>
+
+  <!-- ADD FRIEND -->
+  <section id="addView" hidden>
+    <div class="card">
+      <p>Add a friend by their exact username. They show up in your list right away, and you show up in theirs.</p>
+      <input class="in" id="addName" placeholder="Friend username" autocapitalize="none" autocomplete="off">
+      <button class="big" id="addGo">ADD FRIEND</button>
+      <div class="msgline" id="addMsg"></div>
+    </div>
+    <div class="card">
+      <p>Friend not on Nikkiflixs yet? Send them your invite link — they sign up, get 1,000,000 free coins, and you are friends right away<span id="addTableNote"></span>.</p>
+      <button class="big" id="shareGo">SHARE INVITE LINK</button>
+      <input class="in" id="inviteLink" readonly placeholder="Your invite link">
+      <button class="ghost" id="copyGo">COPY LINK</button>
+    </div>
+  </section>
+
+  <!-- NEW GROUP -->
+  <section id="groupView" hidden>
+    <div class="card">
+      <p>Name your group and pick at least two friends. Everybody in the group sees every message.</p>
+      <input class="in" id="groupName" placeholder="Group name (example: Friday Night Crew)" maxlength="40">
+    </div>
+    <h2>Pick friends</h2>
+    <div id="pickBox"></div>
+    <button class="big" id="groupGo">CREATE GROUP CHAT</button>
+    <div class="msgline" id="groupMsg"></div>
+  </section>
+
+  <!-- THREAD -->
+  <section id="threadView" hidden>
+    <div class="thead">
+      <div class="av" id="tAv"></div>
+      <div class="who"><b id="tName"></b><small class="st" id="tStatus"></small></div>
+      <button class="tbtn hot" id="tInvite" hidden>INVITE</button>
+      <button class="tbtn" id="tJoin" hidden>JOIN</button>
+      <button class="tbtn" id="tMenu" aria-label="More">•••</button>
+    </div>
+    <div id="msgs"></div>
+    <div class="sendrow">
+      <input id="sendIn" placeholder="Type a message…" maxlength="500" autocomplete="off">
+      <button id="sendBtn">SEND</button>
+    </div>
+  </section>
+</main>
+<div id="menuBox"></div>
+<div id="toastBox"></div>
+<script>
+'use strict';
+const q=new URLSearchParams(location.search);
+const API=(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)&&q.get('api'))?q.get('api'):'https://129-146-136-28.sslip.io';
+const $=id=>document.getElementById(id);
+const tok=()=>localStorage.getItem('nikkiflixs_session')||localStorage.getItem('nikkiflixs_session_token')||'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* where BACK returns: exact page we came from (table or lobby) */
+let from=q.get('from')||'club-v3.html?v=35';
+if(!/^(club-v3|table-[a-z]+-[0-9]+-v[0-9]+)\.html(\?[^#]*)?$/.test(from))from='club-v3.html?v=35';
+const tableMatch=from.match(/^(table-[a-z]+-[0-9]+-v[0-9]+)\.html/);
+const myTable=tableMatch?tableMatch[1]:'';
+const prettyTable=t=>String(t||'').replace('table-','').replace(/-v[0-9]+$/,'').replace('-',' ').replace(/\b\w/g,c=>c.toUpperCase());
+async function api(method,path,body){
+  const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json',...(tok()?{Authorization:'Bearer '+tok()}:{})},body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||'Something went wrong — try again.');
+  return j;
+}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;$('toastBox').appendChild(d);setTimeout(()=>d.remove(),4200)}
+function avHTML(name,avatar,online,group){
+  const initial=esc((name||'?').trim().charAt(0).toUpperCase()||'?');
+  return '<div class="av'+(group?' gav':'')+'">'+(avatar?'<img src="'+esc(avatar)+'" alt="" onerror="this.remove()">':initial)+
+    (online===null?'':'<span class="dot'+(online?' on':'')+'"></span>')+'</div>';
+}
+function fmtTime(ts){
+  const d=new Date(ts*1000),now=new Date();
+  const hm=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  return d.toDateString()===now.toDateString()?hm:d.toLocaleDateString([],{month:'short',day:'numeric'})+' '+hm;
+}
+let data={friends:[],groups:[],mail:[],holds:[]},me='',view='list',thread=null,lastId=0,hasOlder=false,pollTimer=null,picked=new Set();
+function show(v){
+  view=v;
+  ['list','add','group','thread'].forEach(x=>$(x+'View').hidden=x!==v);
+  $('backBtn').textContent=v==='list'?(myTable?'‹ BACK TO TABLE':'‹ BACK TO LOBBY'):'‹ BACK';
+  if(v==='list'){$('hTitle').textContent='Friends & Chat';$('hSub').textContent=me?('Signed in as '+me):'Nikkiflixs Poker Club'}
+  if(v==='add'){$('hTitle').textContent='Add a Friend';$('hSub').textContent='By username, or send your invite link'}
+  if(v==='group'){$('hTitle').textContent='New Group Chat';$('hSub').textContent='Chat with multiple friends at once'}
+  if(pollTimer&&v!=='thread'){clearInterval(pollTimer);pollTimer=null}
+  document.querySelector('main').scrollTop=0;
+}
+$('backBtn').onclick=()=>{
+  if(view==='thread'){thread=null;show('list');refresh()}
+  else if(view!=='list')show('list');
+  else location.href=from;
+};
+async function refresh(){
+  if(!tok()){$('listBox').innerHTML='<p class="note">Log in first — friends and chat live on your account.</p>';return}
+  try{data=await api('GET','/api/friends');me=data.me||me;renderList()}
+  catch(e){$('listBox').innerHTML='<p class="note">'+esc(e.message)+'</p>'}
+}
+function statusOf(f){return f.online?(f.table?('At '+prettyTable(f.table)):'Online now'):'Offline'}
+function renderList(){
+  if(me&&view==='list')$('hSub').textContent='Signed in as '+me;
+  const term=$('search').value.trim().toLowerCase();
+  /* invites / mail */
+  let mh='';
+  (data.mail||[]).forEach(m=>{
+    const tm=String(m.link||'').match(/(table-[a-z]+-[0-9]+-v[0-9]+)\.html/);
+    mh+='<div class="mail"><div class="who"><b>'+esc(m.frm)+'</b><small>'+esc(m.body)+'</small></div>'+
+      (tm?'<button class="join" data-join="'+esc(tm[1])+'">JOIN TABLE</button>':'')+'</div>';
+  });
+  if(data.mail&&data.mail.length)mh+='<button class="ghost" id="mailRead">MARK READ</button>';
+  $('mailBox').innerHTML=mh;
+  const mr=$('mailRead');if(mr)mr.onclick=()=>api('POST','/api/mail-read',{}).then(refresh).catch(e=>toast(e.message));
+  $('mailBox').querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>location.href=b.dataset.join+'.html?v=35&hold=1');
+  /* groups + friends, unread first then online then name */
+  let h='';
+  const groups=(data.groups||[]).filter(g=>!term||g.name.toLowerCase().includes(term)||g.members.some(m=>m.username.toLowerCase().includes(term)));
+  if(groups.length){
+    h+='<h2>Group chats</h2>';
+    groups.forEach(g=>{
+      const names=g.members.map(m=>m.username).join(', ');
+      const last=g.last?((g.last.frm===me?'You: ':g.last.frm+': ')+g.last.body):names;
+      h+='<button class="row" data-group="'+g.id+'">'+avHTML(g.name,'',null,true)+
+        '<span class="who"><b>'+esc(g.name)+'</b><small>'+esc(last)+'</small></span>'+
+        (g.unread?'<span class="badge">'+g.unread+'</span>':'')+'</button>';
+    });
+  }
+  const friends=(data.friends||[]).filter(f=>!term||f.username.toLowerCase().includes(term))
+    .sort((a,b)=>(b.unread-a.unread)||((b.online?1:0)-(a.online?1:0))||a.username.localeCompare(b.username));
+  h+='<h2>Friends ('+(data.friends||[]).length+')</h2>';
+  if(!(data.friends||[]).length)
+    h+='<p class="note">No friends yet.<br>Tap ADD FRIEND and type their username,<br>or send your invite link.</p>';
+  else if(!friends.length)h+='<p class="note">No friend matches that search.</p>';
+  friends.forEach(f=>{
+    const last=f.last?((f.last.frm===me?'You: ':'')+f.last.body):'Tap to chat';
+    h+='<div class="row" data-friend="'+esc(f.username)+'" role="button" tabindex="0">'+avHTML(f.username,f.avatar,f.online)+
+      '<span class="who"><b>'+esc(f.username)+'</b><small class="st'+(f.online?'':' off')+'">'+esc(statusOf(f))+'</small><small>'+esc(last)+'</small></span>'+
+      (f.unread?'<span class="badge">'+f.unread+'</span>':'')+
+      (f.online&&f.table&&f.table!==myTable?'<button class="join" data-join="'+esc(f.table)+'">JOIN</button>':'')+'</div>';
+  });
+  $('listBox').innerHTML=h;
+  $('listBox').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>openGroup(+b.dataset.group));
+  $('listBox').querySelectorAll('[data-friend]').forEach(r=>r.onclick=e=>{
+    if(e.target.closest('[data-join]'))return;
+    openFriend(r.dataset.friend);
+  });
+  $('listBox').querySelectorAll('[data-join]').forEach(b=>b.onclick=()=>location.href=b.dataset.join+'.html?v=35');
+}
+$('search').addEventListener('input',renderList);
+/* ---- thread ---- */
+function friendOf(name){return (data.friends||[]).find(f=>f.username===name)}
+function openFriend(name){
+  const f=friendOf(name)||{username:name,avatar:'',online:false,table:''};
+  thread={kind:'dm',name,avatar:f.avatar,online:f.online,table:f.table};
+  $('tAv').outerHTML=avHTML(name,f.avatar,f.online).replace('class="av','id="tAv" class="av');
+  $('tName').textContent=name;
+  $('tStatus').textContent=statusOf(f);$('tStatus').className='st'+(f.online?'':' off');
+  $('tInvite').hidden=!myTable;
+  $('tJoin').hidden=!(f.online&&f.table&&f.table!==myTable);
+  if(f.table)$('tJoin').onclick=()=>location.href=f.table+'.html?v=35';
+  $('hTitle').textContent=name;$('hSub').textContent=statusOf(f);
+  startThread();
+}
+function openGroup(id){
+  const g=(data.groups||[]).find(x=>x.id===id);if(!g)return;
+  thread={kind:'group',id:g.id,name:g.name,members:g.members};
+  $('tAv').outerHTML=avHTML(g.name,'',null,true).replace('class="av','id="tAv" class="av');
+  $('tName').textContent=g.name;
+  const on=g.members.filter(m=>m.online).length;
+  $('tStatus').textContent=g.members.length+' people · '+on+' online';$('tStatus').className='st';
+  $('tInvite').hidden=!myTable;$('tJoin').hidden=true;
+  $('hTitle').textContent=g.name;$('hSub').textContent=g.members.map(m=>m.username).join(', ');
+  startThread();
+}
+function threadPath(extra){
+  return thread.kind==='group'?('/api/chat/history?group='+thread.id+extra)
+    :('/api/chat/history?with='+encodeURIComponent(thread.name)+extra);
+}
+async function startThread(){
+  show('thread');lastId=0;hasOlder=false;
+  $('msgs').innerHTML='<p class="note">Loading messages…</p>';
+  try{
+    const r=await api('GET',threadPath('&limit=50'));
+    hasOlder=r.has_older;
+    $('msgs').innerHTML=(hasOlder?'<button class="older" id="olderBtn">LOAD OLDER MESSAGES</button>':'')+
+      (r.messages.length?'':'<p class="note" id="noMsgs">No messages yet. Say hello.</p>');
+    r.messages.forEach(m=>appendMsg(m));
+    const ob=$('olderBtn');if(ob)ob.onclick=loadOlder;
+    scrollMsgs();
+  }catch(e){$('msgs').innerHTML='<p class="note">'+esc(e.message)+'</p>'}
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(pollThread,3000);
+  setTimeout(()=>$('sendIn').focus({preventScroll:true}),350);
+}
+function appendMsg(m,prepend){
+  lastId=Math.max(lastId,m.id);
+  const mine=m.frm===me;
+  const d=document.createElement('div');d.className='mrow '+(mine?'me':'them');d.dataset.id=m.id;
+  d.innerHTML=(mine?'':avHTML(m.frm,m.avatar,null,thread&&thread.kind==='group'))+
+    '<div class="bub">'+(thread&&thread.kind==='group'&&!mine?'<span class="frm">'+esc(m.frm)+'</span>':'')+
+    esc(m.body)+'<span class="tm">'+fmtTime(m.ts)+'</span></div>';
+  const box=$('msgs');
+  if(prepend){const anchor=box.querySelector('.mrow');box.insertBefore(d,anchor||null)}
+  else box.appendChild(d);
+}
+async function loadOlder(){
+  const first=$('msgs').querySelector('.mrow');if(!first)return;
+  const box=$('msgs'),prevH=box.scrollHeight;
+  try{
+    const r=await api('GET',threadPath('&limit=50&before='+first.dataset.id));
+    hasOlder=r.has_older;
+    [...r.messages].reverse().forEach(m=>appendMsg(m,true));
+    const ob=$('olderBtn');if(ob&&!hasOlder)ob.remove();
+    box.scrollTop=box.scrollHeight-prevH;
+  }catch(e){toast(e.message)}
+}
+async function pollThread(){
+  if(view!=='thread'||!thread)return;
+  try{
+    const r=await api('GET',threadPath('&since='+lastId));
+    if(r.messages.length){
+      const nm=$('noMsgs');if(nm)nm.remove();
+      const nearBottom=$('msgs').scrollHeight-$('msgs').scrollTop-$('msgs').clientHeight<160;
+      r.messages.forEach(m=>{if(!document.querySelector('.mrow[data-id="'+m.id+'"]'))appendMsg(m)});
+      if(nearBottom)scrollMsgs();
+    }
+  }catch(e){}
+}
+function scrollMsgs(){$('msgs').scrollTop=$('msgs').scrollHeight}
+async function send(){
+  const v=$('sendIn').value.trim();if(!v||!thread)return;
+  $('sendBtn').disabled=true;
+  try{
+    const payload=thread.kind==='group'?{group:thread.id,body:v}:{to:thread.name,body:v};
+    await api('POST','/api/chat/send',payload);
+    $('sendIn').value='';await pollThread();scrollMsgs();
+  }catch(e){toast(e.message)}
+  $('sendBtn').disabled=false;$('sendIn').focus({preventScroll:true});
+}
+$('sendBtn').onclick=send;
+$('sendIn').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+$('tInvite').onclick=async()=>{
+  if(!myTable||!thread)return;
+  try{
+    if(thread.kind==='dm'){
+      await api('POST','/api/invite',{username:thread.name,table:myTable});
+      toast('Invite sent to '+thread.name+' — seat held 10 minutes at '+prettyTable(myTable)+'.');
+    }else{
+      const others=thread.members.filter(m=>m.username!==me);
+      for(const m of others)await api('POST','/api/invite',{username:m.username,table:myTable});
+      toast('Invites sent — seats held 10 minutes at '+prettyTable(myTable)+'.');
+    }
+  }catch(e){toast(e.message)}
+};
+/* ---- thread menu: block / report / unfriend / leave / add to group ---- */
+function sheet(title,items){
+  $('menuBox').innerHTML='<div class="menu"><div class="sheet"><h3>'+esc(title)+'</h3>'+
+    items.map((it,i)=>'<button data-i="'+i+'"'+(it.danger?' class="danger"':'')+'>'+esc(it.label)+'</button>').join('')+
+    '<button data-i="-1">CANCEL</button></div></div>';
+  $('menuBox').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    $('menuBox').innerHTML='';
+    const i=+b.dataset.i;if(i>=0)items[i].fn();
+  });
+  $('menuBox').querySelector('.menu').onclick=e=>{if(e.target.classList.contains('menu'))$('menuBox').innerHTML=''};
+}
+$('tMenu').onclick=()=>{
+  if(!thread)return;
+  if(thread.kind==='group'){
+    sheet(thread.name,[
+      {label:'Add a friend to this group',fn:addToGroup},
+      {label:'Leave this group',danger:true,fn:async()=>{
+        if(!confirm('Leave "'+thread.name+'"?'))return;
+        try{await api('POST','/api/group/leave',{group:thread.id});thread=null;show('list');refresh();toast('You left the group.')}
+        catch(e){toast(e.message)}
+      }}
+    ]);
+  }else{
+    const name=thread.name;
+    sheet(name,[
+      {label:'Report '+name,fn:async()=>{
+        const r=prompt('Report '+name+' — what happened?');if(!r)return;
+        try{await api('POST','/api/report',{username:name,reason:r});toast('Report sent.')}
+        catch(e){toast(e.message)}
+      }},
+      {label:'Remove friend',danger:true,fn:async()=>{
+        if(!confirm('Remove '+name+' from your friends?'))return;
+        try{await api('POST','/api/unfriend',{username:name});thread=null;show('list');refresh();toast(name+' removed.')}
+        catch(e){toast(e.message)}
+      }},
+      {label:'Block '+name,danger:true,fn:async()=>{
+        if(!confirm('Block '+name+'? They will not be able to message you.'))return;
+        try{await api('POST','/api/block',{username:name});thread=null;show('list');refresh();toast(name+' blocked.')}
+        catch(e){toast(e.message)}
+      }}
+    ]);
+  }
+};
+function addToGroup(){
+  const inGroup=new Set(thread.members.map(m=>m.username));
+  const cands=(data.friends||[]).filter(f=>!inGroup.has(f.username));
+  if(!cands.length){toast('All your friends are already in this group.');return}
+  sheet('Add to '+thread.name,cands.map(f=>({label:f.username,fn:async()=>{
+    try{await api('POST','/api/group/add',{group:thread.id,username:f.username});toast(f.username+' added to the group.');await refresh();openGroup(thread.id)}
+    catch(e){toast(e.message)}
+  }})));
+}
+/* ---- add friend / invite link ---- */
+$('addBtn').onclick=()=>{show('add');setTimeout(()=>$('addName').focus({preventScroll:true}),300)};
+$('inviteBtn').onclick=()=>show('add');
+if(myTable)$('addTableNote').textContent=' — with a seat held at your '+prettyTable(myTable)+' table for 10 minutes';
+$('addGo').onclick=async()=>{
+  const v=$('addName').value.trim();if(!v){$('addMsg').textContent='Type their username first.';return}
+  try{
+    await api('POST','/api/friend',{username:v});
+    $('addName').value='';await refresh();show('list');toast(v+' added — tap their name to chat.');
+  }catch(e){$('addMsg').textContent=e.message}
+};
+async function getInviteLink(){
+  const r=await api('POST','/api/invite-link',{table:myTable});
+  $('inviteLink').value=r.url;return r.url;
+}
+$('shareGo').onclick=async()=>{
+  try{
+    const url=await getInviteLink();
+    if(navigator.share)await navigator.share({title:'Nikkiflixs Poker Club',text:'Come play poker with me at Nikkiflixs — 1,000,000 free coins when you sign up.',url});
+    else if(navigator.clipboard){await navigator.clipboard.writeText(url);toast('Invite link copied — send it to your friend.')}
+  }catch(e){if(e.name!=='AbortError')toast(e.message)}
+};
+$('copyGo').onclick=async()=>{
+  try{const url=await getInviteLink();await navigator.clipboard.writeText(url);toast('Invite link copied.')}
+  catch(e){toast(e.message)}
+};
+/* ---- new group ---- */
+$('groupBtn').onclick=()=>{
+  picked=new Set();
+  const box=$('pickBox');
+  if(!(data.friends||[]).length)box.innerHTML='<p class="note">Add at least two friends first, then make a group.</p>';
+  else box.innerHTML=data.friends.map(f=>
+    '<div class="pick" data-pick="'+esc(f.username)+'"><span class="box"></span>'+avHTML(f.username,f.avatar,f.online)+
+    '<span class="who"><b>'+esc(f.username)+'</b><small class="st'+(f.online?'':' off')+'">'+esc(statusOf(f))+'</small></span></div>').join('');
+  box.querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>{
+    const n=el.dataset.pick;
+    if(picked.has(n))picked.delete(n);else picked.add(n);
+    el.classList.toggle('sel',picked.has(n));
+    el.querySelector('.box').textContent=picked.has(n)?'✓':'';
+  });
+  show('group');
+};
+$('groupGo').onclick=async()=>{
+  if(picked.size<2){$('groupMsg').textContent='Pick at least two friends.';return}
+  try{
+    const r=await api('POST','/api/group/create',{name:$('groupName').value.trim(),members:[...picked]});
+    $('groupName').value='';await refresh();openGroup(r.group.id);toast('Group created — say hello.');
+  }catch(e){$('groupMsg').textContent=e.message}
+};
+/* presence: keep my table showing while I am in the chat room; refresh list */
+function heartbeat(){if(tok())api('POST','/api/presence',{table:myTable}).catch(()=>{})}
+heartbeat();setInterval(heartbeat,30000);
+setInterval(()=>{if(view==='list')refresh()},15000);
+show('list');refresh();
+</script></body></html>

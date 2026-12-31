@@ -26,6 +26,11 @@ h2{color:#f5cf6d;font-size:19px;margin:20px 2px 8px;text-transform:uppercase;let
 .tbl .seat{margin-left:auto;font:900 13px system-ui;color:#2a1a00;background:#f5cf6d;border-radius:9px;padding:9px 12px}
 .tbl.white{background:linear-gradient(135deg,#fff,#ddd6c4);color:#171310}.tbl.white small{color:#4a4234}
 .note{text-align:center;color:#d5cabe;margin-top:16px}
+.tny{background:linear-gradient(135deg,#3a2405,#171310);border:2px solid #f5cf6d;border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.tny .t1{font:900 19px system-ui;color:#f5cf6d}
+.tny .t2{font:600 14px system-ui;color:#f3e7cf;margin-top:3px;line-height:1.45}
+.tny button{margin-top:11px}
+.tny .tmsg{min-height:20px;color:#ffd968;margin-top:7px;font-weight:700}
 [hidden]{display:none!important}
 </style></head><body><div class="wrap">
 <h1>Nikkiflixs Poker Club</h1>
@@ -57,7 +62,9 @@ h2{color:#f5cf6d;font-size:19px;margin:20px 2px 8px;text-transform:uppercase;let
 
 <section id="club" hidden>
 <div class="bar"><img id="myAvatar" alt=""><span class="who" id="who"></span><span class="bal" id="bal"></span><button id="logout" class="alt">LOG OUT</button></div>
+<div id="tourneys"></div>
 <div id="tables"></div>
+<div id="nf-bonus-cards"></div>
 
 </section>
 </div>
@@ -73,12 +80,70 @@ async function api(path,opts={}){const r=await fetch(API+path,{...opts,headers:{
 function buildTables(){
   const colors=[['Red','#a51f2a'],['Black','#222222'],['Blue','#2a6db0'],['Brown','#8a5a33'],['Emerald','#14805f'],['Gold','#c99a2e'],['Purple','#7440a8'],['Turquoise','#14919e']];
   const tiers=[1,2,3,4,5];
-  let h='<a class="tbl white" href="table-white-1-v32.html?v=34"><span>White Elite 1</span><span class="seat">PLAY</span></a>'
-      +'<a class="tbl white" href="table-white-2-v32.html?v=34"><span>White Elite 2</span><span class="seat">PLAY</span></a>'
-      +'<a class="tbl" style="background:linear-gradient(135deg,#c1121f,#5e0810)" href="store-v27.html"><span>Store</span><span class="seat">OPEN</span></a>';
+  let h='<h2 style="margin-top:4px">Sit &amp; Go — 3 players</h2>'
+      +'<a class="tbl" style="background:linear-gradient(135deg,#8a5f14,#2a1a00)" href="sitngo.html?tier=sng-10k&v=35"><span>Sit &amp; Go 10,000<small>Prize pool 30,000 · 1st 21,000 · 2nd 9,000 <span data-sng-wait="sng-10k"></span></small></span><span class="seat">PLAY</span></a>'
+      +'<a class="tbl" style="background:linear-gradient(135deg,#8a5f14,#2a1a00)" href="sitngo.html?tier=sng-100k&v=35"><span>Sit &amp; Go 100,000<small>Prize pool 300,000 · 1st 210,000 · 2nd 90,000 <span data-sng-wait="sng-100k"></span></small></span><span class="seat">PLAY</span></a>'
+      +'<a class="tbl" style="background:linear-gradient(135deg,#8a5f14,#2a1a00)" href="sitngo.html?tier=sng-1m&v=35"><span>Sit &amp; Go 1,000,000<small>Prize pool 3,000,000 · 1st 2,100,000 · 2nd 900,000 <span data-sng-wait="sng-1m"></span></small></span><span class="seat">PLAY</span></a>'
+      +'<a class="tbl white" href="table-white-1-v32.html?v=35"><span>White Elite 1</span><span class="seat">PLAY</span></a>'
+      +'<a class="tbl white" href="table-white-2-v32.html?v=35"><span>White Elite 2</span><span class="seat">PLAY</span></a>'
+      +'<a class="tbl" style="background:linear-gradient(135deg,#c1121f,#5e0810)" href="store-v35.html?v=35"><span>Store</span><span class="seat">OPEN</span></a>';
   for(const[name,hex]of colors){h+='<h2>'+name+' tables</h2>';
-    tiers.forEach((t,i)=>{h+='<a class="tbl" style="background:linear-gradient(135deg,'+hex+',#120a06)" href="table-'+name.toLowerCase()+'-'+(i+1)+'-v32.html?v=34"><span>'+name+' '+(i+1)+'</span><span class="seat">PLAY</span></a>'})}
+    tiers.forEach((t,i)=>{h+='<a class="tbl" style="background:linear-gradient(135deg,'+hex+',#120a06)" href="table-'+name.toLowerCase()+'-'+(i+1)+'-v32.html?v=35"><span>'+name+' '+(i+1)+'</span><span class="seat">PLAY</span></a>'})}
   $('tables').innerHTML=h;
+  api('/api/sitngo/list').then(function(res){
+    if(!res[0])return;
+    (res[1].offerings||[]).forEach(function(o){
+      var el=document.querySelector('[data-sng-wait="'+o.tier+'"]');
+      if(el&&o.waiting)el.textContent='· '+o.waiting+' waiting';
+    });
+  }).catch(function(){});
+}
+
+/* ===== TOURNAMENTS (v35 Lane C): regular freezeout hold'em, every 2 hours.
+   Server owns schedule/clock/pool; buy-in and payout move the server wallet. */
+let tourneyTimer=null;
+function fmtClock(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;
+  return h>0?h+'h '+m+'m':m>0?m+'m '+x+'s':x+'s'}
+function tourneyCard(t){
+  const when=new Date(t.start*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const paid=t.payouts.map((v,i)=>'#'+(i+1)+' GC '+v.toLocaleString()).slice(0,3).join(' · ');
+  let status,btn='';
+  if(t.you.finished){status='You finished #'+t.you.place+(t.you.payout?' — paid GC '+t.you.payout.toLocaleString():'')}
+  else if(t.status==='registering'){
+    status='Starts '+when+' — in '+fmtClock(t.secondsToStart);
+    btn=t.you.registered
+      ?'<button data-tny="unregister" data-id="'+t.id+'" class="alt">REGISTERED — TAP TO UNREGISTER (REFUND)</button>'
+      :'<button data-tny="register" data-id="'+t.id+'">REGISTER — GC '+t.buyin.toLocaleString()+'</button>';
+  }else if(t.status==='late-registration'){
+    status='RUNNING — level '+t.clock.level+', blinds '+t.clock.sb.toLocaleString()+'/'+t.clock.bb.toLocaleString()+' · late registration open';
+    btn=t.you.registered
+      ?'<button data-tny="seat" data-id="'+t.id+'">TAKE YOUR SEAT</button>'
+      :'<button data-tny="register" data-id="'+t.id+'">LATE REGISTER — GC '+t.buyin.toLocaleString()+'</button>';
+  }else{
+    status='RUNNING — level '+t.clock.level+', blinds '+t.clock.sb.toLocaleString()+'/'+t.clock.bb.toLocaleString()+' · registration closed';
+    if(t.you.registered)btn='<button data-tny="seat" data-id="'+t.id+'">TAKE YOUR SEAT</button>';
+  }
+  return '<div class="tny"><div class="t1">Hold\u2019em Tournament — GC '+t.buyin.toLocaleString()+' buy-in</div>'
+    +'<div class="t2">'+status+'<br>Prize pool GC '+t.pool.toLocaleString()+' · '+t.field+' players · top '+t.paidPlaces+' paid<br>'
+    +'Starting stack '+t.startStack.toLocaleString()+' chips · blinds up every '+(t.levelSeconds/60)+' min · freezeout, no rebuys<br>'+paid+' \u2026</div>'
+    +btn+'<div class="tmsg" id="tmsg-'+t.id+'"></div></div>';
+}
+async function loadTourneys(){
+  const[ok,j]=await api('/api/tournaments');
+  if(!ok||!j.tournaments)return;
+  $('tourneys').innerHTML='<h2>Tournaments</h2>'+j.tournaments.map(tourneyCard).join('');
+  document.querySelectorAll('[data-tny]').forEach(b=>b.onclick=()=>tourneyTap(b));
+}
+async function tourneyTap(b){
+  const id=b.dataset.id,act=b.dataset.tny;
+  if(act==='seat'){location.href='table-tournament-v35.html?t='+encodeURIComponent(id)+'&v=35';return}
+  b.disabled=true;
+  const[ok,j]=await api('/api/tournaments/'+act,{method:'POST',body:JSON.stringify({id})});
+  if(!ok){const m=$('tmsg-'+id);if(m)m.textContent=j.error||'Something went wrong.';b.disabled=false;return}
+  if(typeof j.coins==='number')$('bal').textContent='GC '+j.coins.toLocaleString();
+  if(act==='register'&&j.state&&j.state.status!=='registering'){
+    location.href='table-tournament-v35.html?t='+encodeURIComponent(id)+'&v=35';return}
+  loadTourneys();
 }
 async function enter(){
   const[ok,me]=await api('/api/me');
@@ -88,7 +153,7 @@ async function enter(){
   localStorage.setItem('nikkiflixs_account',JSON.stringify({username:me.username,role:me.role,avatar:me.avatar}));
   $('myAvatar').src=me.avatar;$('who').textContent=me.username;
   $('bal').textContent='GC '+Number(me.coins??me.bankroll??0).toLocaleString();
-  buildTables();show('club');
+  buildTables();show('club');loadTourneys();clearInterval(tourneyTimer);tourneyTimer=setInterval(()=>{if(!$('club').hidden)loadTourneys()},30000);
   const ret=new URLSearchParams(location.search).get('return');
   if(ret&&/^table-[a-z]+-[0-9]+-v26\.html$/.test(ret))location.href=ret+'?v=30';
 }
@@ -130,5 +195,6 @@ fetch(API+'/api/oauth/status').then(r=>r.json()).then(j=>{
 }).catch(()=>{});
 if(tok()){try{const a=JSON.parse(localStorage.getItem('nikkiflixs_account')||'null');if(a&&a.avatar){buildTables();$('myAvatar').src=a.avatar;$('who').textContent=a.username||'';show('club')}}catch(e){} enter();}else show(localStorage.getItem('nikkiflixs_age_ok')==='1'?'auth':'age');
 </script>
-<script src="friends-v2.js?v=32" defer></script>
+<script src="friends-pill-v3.js?v=35" defer></script>
+<script src="bonus-cards.js?v=35" defer></script>
 </body></html>

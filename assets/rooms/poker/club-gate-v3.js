@@ -49,7 +49,7 @@
           fetch(API + '/api/wallet/adjust', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok() },
-            body: JSON.stringify({ delta: delta, reason: 'table' })
+            body: JSON.stringify({ delta: delta, reason: 'table', idem: Date.now() + '-' + Math.random().toString(36).slice(2, 12) })
           }).then(function (r) { return r.json(); }).then(function (j) {
             if (typeof j.coins === 'number') { balance = j.coins; window.__nfServerCoins = balance; }
           }).catch(function () {});
@@ -66,10 +66,10 @@
     if (hero) hero.src = me.avatar;
   });
   if (asyncLoad || document.readyState !== 'loading') {
-    var s = document.createElement('script'); s.src = 'fresh-engine-v32.js?v=34';
+    var s = document.createElement('script'); s.src = 'fresh-engine-v32.js?v=35';
     document.body.appendChild(s);
   } else {
-    document.write('<script src="fresh-engine-v32.js?v=34"><\/script>');
+    document.write('<script src="fresh-engine-v32.js?v=35"><\/script>');
   }
   }
 })();

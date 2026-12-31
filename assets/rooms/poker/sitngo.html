@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sit &amp; Go — Nikkiflixs Poker Club</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="sitngo.css?v=35">
+</head><body>
+
+<div id="topbtns">
+  <button id="menuBtn" type="button" aria-label="Menu">☰</button>
+  <button id="xBtn" type="button" aria-label="Leave">✕</button>
+</div>
+<div id="menu" hidden></div>
+
+<!-- LOBBY -->
+<main id="lobbyScreen" class="wrap" hidden>
+  <h1>Sit &amp; Go</h1>
+  <p class="sub">3 players. Winner takes most. Starts as soon as your table fills.</p>
+  <div class="bar"><img id="myAvatar" alt=""><span class="who" id="who"></span><span class="bal" id="bal"></span><a href="club-v3.html?v=35">CLUB</a></div>
+  <div id="offers"></div>
+  <p class="note">1,500 starting chips. Blinds go up every 2 minutes.<br>
+  No rake — the whole prize pool is paid out: <b>70% to 1st, 30% to 2nd</b>.</p>
+  <div class="msg" id="lobbyMsg"></div>
+</main>
+
+<!-- WAITING -->
+<section id="waitScreen" class="center-screen" hidden>
+  <h2 id="waitTitle">You're in.</h2>
+  <div class="pulse-coins" aria-hidden="true"><i></i><i></i><i></i></div>
+  <p id="waitLine">Finding your table…</p>
+  <p id="waitSeats"></p>
+  <button id="waitCancel" class="bigbtn alt" type="button">CANCEL — REFUND MY BUY-IN</button>
+  <div class="msg" id="waitMsg"></div>
+</section>
+
+<!-- WHEEL -->
+<section id="wheelScreen" hidden aria-label="Opponent wheel">
+  <h2 id="wheelTitle">Who's at your table?</h2>
+  <p id="wheelSub">The wheel picks your opponent…</p>
+  <div id="wheelWrap">
+    <div id="wheelPointer"></div>
+    <div id="wheelDisc"></div>
+    <div id="wheelHub"><b>Nikkiflixs</b><span>SIT &amp; GO</span></div>
+  </div>
+  <div id="wheelResult" role="status"></div>
+  <button id="wheelGo" class="bigbtn" type="button" hidden>TAKE YOUR SEAT</button>
+</section>
+
+<!-- TABLE -->
+<section id="tableScreen" hidden aria-label="Sit and Go table">
+  <div id="hud"><div class="t1" id="hud1"></div><div class="t2" id="hud2"></div></div>
+  <div id="stage">
+    <div id="felt"><div id="feltBrand"><b>Nikkiflixs</b><span>SIT &amp; GO</span></div></div>
+    <div id="potBox" hidden><div id="potCoins"><i></i><i></i><i></i></div><div id="potVal"></div></div>
+    <div id="board"></div>
+    <div id="seats"></div>
+    <div id="toast" hidden></div>
+  </div>
+  <div id="actionBar">
+    <div id="raiseBox" hidden>
+      <div id="raiseAmt"></div>
+      <input id="raiseRange" type="range" step="10">
+      <div id="raiseQuick">
+        <button type="button" data-q="min">MIN</button>
+        <button type="button" data-q="half">½ POT</button>
+        <button type="button" data-q="pot">POT</button>
+        <button type="button" data-q="allin">ALL-IN</button>
+      </div>
+      <button id="raiseGo" type="button">RAISE</button>
+    </div>
+    <div id="turnLine"></div>
+    <div id="actions">
+      <button id="btnFold" type="button" disabled>FOLD</button>
+      <button id="btnCall" type="button" disabled>CHECK</button>
+      <button id="btnRaise" type="button" disabled>RAISE</button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="resultScreen" hidden>
+  <p id="resultPlace"></p>
+  <p id="resultPay"></p>
+  <p id="resultBal"></p>
+  <div class="row">
+    <button id="againBtn" class="bigbtn" type="button">PLAY AGAIN</button>
+    <button id="lobbyBtn" class="bigbtn alt" type="button">SIT &amp; GO LOBBY</button>
+  </div>
+  <div class="msg" id="resultMsg"></div>
+</section>
+
+<script src="sitngo.js?v=35"></script>
+<script src="friends-pill-v3.js?v=35" defer></script>
+</body></html>
