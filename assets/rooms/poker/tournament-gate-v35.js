@@ -15,7 +15,7 @@
     : 'https://129-146-136-28.sslip.io';
   var AVRE = /^\/assets\/avatars\/gallery\/avatar-(0[1-9]|1[0-9]|2[0-4])\.png$/;
   function tok() { try { return localStorage.getItem('nikkiflixs_session') || ''; } catch (e) { return ''; } }
-  function toClub() { location.replace('club-v3.html?v=37'); }
+  function toClub() { location.replace('club-v3.html?v=38'); }
   var tid = new URLSearchParams(location.search).get('t') || '';
   if (!tok() || !tid) { toClub(); return; }
   Promise.all([

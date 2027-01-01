@@ -293,7 +293,7 @@
         +'<button type="button" id="nf-tr-club">BACK TO CLUB</button></div>';
       document.body.appendChild(d);
       document.getElementById('nf-tr-club').addEventListener('click',function(){
-        location.href='club-v3.html?v=37'});
+        location.href='club-v3.html?v=38'});
     };
     if(window.__nfTourneyFinish){
       window.__nfTourneyFinish(place).then(function(r){show(r.payout,r.coins)})

@@ -34,8 +34,8 @@ a.back{display:block;text-align:center;background:#ffd75e;color:#1a1205;border-r
 #msg{font-size:16px;line-height:1.45;margin:10px 0 0;color:#ffe9b0}
 footer{text-align:center;color:#8a7a4d;font-size:13px;padding:0 16px 26px;line-height:1.5}
 </style></head><body>
-<a class="nf-back" href="club-v3.html?v=37" aria-label="Back to tables">&#8592; BACK</a>
-<a class="nf-x" href="club-v3.html?v=37" aria-label="Close store">&#10005;</a>
+<a class="nf-back" href="club-v3.html?v=38" aria-label="Back to tables">&#8592; BACK</a>
+<a class="nf-x" href="club-v3.html?v=38" aria-label="Close store">&#10005;</a>
 <header><h1>NIKKIFLIXS STORE</h1><p>Gold coins &middot; Throwables &middot; Table deals</p>
 <div id="bal">Gold coins: sign in to see your balance</div></header>
 <main>
@@ -48,7 +48,7 @@ footer{text-align:center;color:#8a7a4d;font-size:13px;padding:0 16px 26px;line-h
 <div class="grid" id="throwables"></div>
 <div id="nf-bonus-cards"></div>
 <div class="note" id="checkout-note">Loading checkout&hellip;</div>
-<a class="back" href="club-v3.html?v=37">BACK TO TABLES</a>
+<a class="back" href="club-v3.html?v=38">BACK TO TABLES</a>
 </main>
 <footer>Gold coins are for play at Nikkiflixs tables. Every game is 100% random and fair &mdash; nobody&rsquo;s coins buy better cards.</footer>
 <div id="sheet" role="dialog" aria-label="Checkout">
@@ -92,7 +92,7 @@ function card(e,deal){
  else if(!CAT.checkout_enabled){b.textContent="Checkout opens after setup";b.disabled=true}
  else{b.textContent="BUY — $"+e.price}
  b.addEventListener("click",function(){
-  if(!signedIn){location.href="club-v3.html?v=37";return}
+  if(!signedIn){location.href="club-v3.html?v=38";return}
   if(CAT.checkout_enabled)openSheet(e);
  });
  d.appendChild(b);return d;
@@ -177,4 +177,4 @@ if(tok()){
 }
 })();
 </script>
-<script src="bonus-cards.js?v=37" defer></script></body></html>
+<script src="bonus-cards.js?v=38" defer></script></body></html>
